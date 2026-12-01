@@ -1601,6 +1601,14 @@ function finishPublish(st) {
   st.o.onPublish && st.o.onPublish(v);
 }
 /* A pinned dependency: name, version picker, and v2 → v3 when it changed */
+const CHIP_X = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+/* Selected items of a multi-select, shown as chips under the field. Pinned artifacts get a tiny version picker. */
+function pinChip(st, key, rmAttr) {
+  const x = splitK(key), cur = st.d.cfg.pins[key], vs = vers(x.kind, x.id), lt = latest(x.kind, x.id), nm = nameOf(x.kind, x.id);
+  return `<span class="cq-chip" title="${esc(nm)}"><span class="cq-chip__ic">${logoOf(x.kind, x.id)}</span><span class="cq-chip__n">${esc(nm)}</span>
+    <span class="cq-chip__ver"><select data-pin="${key}" aria-label="${esc(nm)} version" title="${cur === lt.v ? 'Latest version' : 'A newer version is available: ' + esc(lt.tag)}">${vs.map(z => `<option value="${z.v}"${z.v === cur ? ' selected' : ''}>${esc(z.tag)}</option>`).join('')}</select></span>
+    <button type="button" class="cq-chip__x" ${rmAttr}="${key}" aria-label="Remove ${esc(nm)}">${CHIP_X}</button></span>`;
+}
 function pinRow(st, key, opts = {}) {
   const x = splitK(key), cur = st.d.cfg.pins[key], was = st.base.cfg.pins[key];
   const vs = vers(x.kind, x.id), lt = latest(x.kind, x.id);
@@ -1962,14 +1970,14 @@ function comboHtml(id, opts, o) {
   return `<div class="cq-combo${st.open ? ' is-open' : ''}" data-combo="${id}">
     <div class="cq-control cq-combo__field" data-combo-field>
       ${COMBO_SEARCH}
-      <span class="cq-combo__ph${picked.length ? ' has-value' : ''}">${picked.length ? esc(picked.map(x => x.label).join(', ')) : esc(o.placeholder)}</span>
+      <span class="cq-combo__ph">${esc(o.placeholder)}</span>
       <input class="cq-combo__q" data-combo-q value="${esc(st.q)}" placeholder="${esc(o.search)}" aria-label="${esc(o.search)}" autocomplete="off" role="combobox" aria-expanded="${st.open}">
       <button type="button" class="cq-btn cq-btn--primary cq-btn--sm cq-combo__new" data-combo-new>${COMBO_PLUS}${esc(o.create)}</button>
       ${CHEV}
     </div>
     <div class="cq-combo__menu" role="listbox" aria-multiselectable="true">${shown.map(x => `
       <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : `<span class="cq-vtag is-draft" title="Draft · not published yet">Draft ${esc(x.draftVer || 'v1')}</span>`}</span>`}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
-      || `<p class="cq-combo__empty">No tool called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
+      || `<p class="cq-combo__empty">No ${esc(o.noun || 'tool')} called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
   </div>`;
 }
 function comboFocus(id) { requestAnimationFrame(() => { const i = document.querySelector(`[data-combo="${id}"] [data-combo-q]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }
@@ -1996,16 +2004,17 @@ function renderSide() {
   if (k === 'tools') {
     const mine = pinsOf(c, 'tool'), left = all('tool').filter(t => !mine.includes(K('tool', t.id)));
     body.innerHTML = `
-      <div class="ag-sec">${label('Selected tools', true)}${mine.map(key => pinRow(ag, key, { remove: true, sub: TTYPE[latest('tool', splitK(key).id).cfg.ttype] })).join('') || '<span class="ag-help">No tools yet.</span>'}</div>
-      <div class="ag-sec">${label('Add a tool')}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select or create a tool', search: 'Search tools', create: 'New tool' })}</div>
+      <div class="ag-sec">${label('Select tools', true)}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select', search: 'Search tools', create: 'New tool' })}
+        <div class="cq-chips">${mine.map(key => pinChip(ag, key, 'data-unpin')).join('')}</div></div>
       <div class="ag-sec">${label('Use a tool’s output as the final answer <span class="vx-hint" style="font-weight:400">(optional)</span>')}
         <div class="cq-control"><select data-f="finaltool"><option value="">Select</option>${mine.map(key => { const n = nameOf('tool', splitK(key).id); return `<option${c.finaltool === n ? ' selected' : ''}>${esc(n)}</option>`; }).join('')}</select>${CHEV}</div>
         <span class="ag-help">Choose one of the selected tools whose result should be returned as the agent’s final answer. Leave empty to let the agent compose its own response.</span></div>`;
   }
   if (k === 'skills' || k === 'guard') {
     const key = k === 'skills' ? 'skills' : 'guards', opts = k === 'skills' ? SKILL_OPTS : GUARD_OPTS;
-    body.innerHTML = `<div class="ag-sec">${label(k === 'skills' ? 'Add skills' : 'Set boundaries')}<div class="ag-list">${opts.map(s => `
-      <button class="ag-row${(c[key] || []).includes(s) ? ' is-on' : ''}" data-toggle="${key}" data-val="${esc(s)}">${esc(s)}${tick}</button>`).join('')}</div></div>`;
+    const noun = k === 'skills' ? 'skill' : 'guardrail', picked = c[key] || [], cid = k === 'skills' ? 'agSkills' : 'agGuards';
+    body.innerHTML = `<div class="ag-sec">${label(k === 'skills' ? 'Select skills' : 'Select guardrails')}${comboHtml(cid, opts.map(s => ({ v: s, label: s, on: picked.includes(s) })), { placeholder: 'Select', search: 'Search ' + noun + 's', create: 'New ' + noun, noun })}
+      <div class="cq-chips">${picked.map(s => `<span class="cq-chip" title="${esc(s)}"><span class="cq-chip__ic" data-c="${k}">${agUse(ARMS[k].ic)}</span><span class="cq-chip__n">${esc(s)}</span><button type="button" class="cq-chip__x" data-toggle="${key}" data-val="${esc(s)}" aria-label="Remove ${esc(s)}">${CHIP_X}</button></span>`).join('')}</div></div>`;
   }
 }
 const agChanged = () => { ag.tested = false; renderGraph(); };
@@ -2018,6 +2027,14 @@ $id('agSBody').addEventListener('click', e => {
   if (t) { const k = t.dataset.toggle, list = [...(c[k] || [])], i = list.indexOf(t.dataset.val); i >= 0 ? list.splice(i, 1) : list.push(t.dataset.val); c[k] = list; renderSide(); return agChanged(); }
   const r = e.target.closest('[data-unpin]');
   if (r) { delete c.pins[r.dataset.unpin]; renderSide(); agChanged(); return; }
+  const cbx = e.target.closest('[data-combo="agSkills"], [data-combo="agGuards"]');
+  if (cbx) {
+    const id = cbx.dataset.combo, st = COMBO[id], key = id === 'agSkills' ? 'skills' : 'guards', opt = e.target.closest('[data-combo-opt]');
+    if (e.target.closest('[data-combo-new]')) { st.open = false; renderSide(); return toast(`A new ${id === 'agSkills' ? 'skill' : 'guardrail'}${st.q.trim() ? ` called “${st.q.trim()}”` : ''} opens in its library. Come back to add it here.`); }
+    if (opt) { const list = [...(c[key] || [])], v = opt.dataset.comboOpt, i = list.indexOf(v); i >= 0 ? list.splice(i, 1) : list.push(v); c[key] = list; st.open = true; renderSide(); comboFocus(id); return agChanged(); }
+    if (e.target.closest('[data-combo-field]') && !st.open) { st.open = true; renderSide(); comboFocus(id); }
+    return;
+  }
   const cb = e.target.closest('[data-combo="agTools"]');
   if (cb) {
     const st = COMBO.agTools, opt = e.target.closest('[data-combo-opt]');
