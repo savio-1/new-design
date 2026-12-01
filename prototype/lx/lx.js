@@ -1977,7 +1977,7 @@ function comboHtml(id, opts, o) {
     </div>
     <div class="cq-combo__menu" role="listbox" aria-multiselectable="true">${shown.map(x => `
       <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : `<span class="cq-vtag is-draft" title="Draft · not published yet">Draft ${esc(x.draftVer || 'v1')}</span>`}</span>`}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
-      || `<p class="cq-combo__empty">No tool called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
+      || `<p class="cq-combo__empty">No ${esc(o.noun || 'tool')} called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
   </div>`;
 }
 function comboFocus(id) { requestAnimationFrame(() => { const i = document.querySelector(`[data-combo="${id}"] [data-combo-q]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }
@@ -2012,8 +2012,9 @@ function renderSide() {
   }
   if (k === 'skills' || k === 'guard') {
     const key = k === 'skills' ? 'skills' : 'guards', opts = k === 'skills' ? SKILL_OPTS : GUARD_OPTS;
-    body.innerHTML = `<div class="ag-sec">${label(k === 'skills' ? 'Add skills' : 'Set boundaries')}<div class="ag-list">${opts.map(s => `
-      <button class="ag-row${(c[key] || []).includes(s) ? ' is-on' : ''}" data-toggle="${key}" data-val="${esc(s)}">${esc(s)}${tick}</button>`).join('')}</div></div>`;
+    const noun = k === 'skills' ? 'skill' : 'guardrail', picked = c[key] || [], cid = k === 'skills' ? 'agSkills' : 'agGuards';
+    body.innerHTML = `<div class="ag-sec">${label(k === 'skills' ? 'Select skills' : 'Select guardrails')}${comboHtml(cid, opts.map(s => ({ v: s, label: s, on: picked.includes(s) })), { placeholder: 'Select', search: 'Search ' + noun + 's', create: 'New ' + noun, noun })}
+      <div class="cq-chips">${picked.map(s => `<span class="cq-chip" title="${esc(s)}"><span class="cq-chip__ic" data-c="${k}">${agUse(ARMS[k].ic)}</span><span class="cq-chip__n">${esc(s)}</span><button type="button" class="cq-chip__x" data-toggle="${key}" data-val="${esc(s)}" aria-label="Remove ${esc(s)}">${CHIP_X}</button></span>`).join('')}</div></div>`;
   }
 }
 const agChanged = () => { ag.tested = false; renderGraph(); };
@@ -2026,6 +2027,14 @@ $id('agSBody').addEventListener('click', e => {
   if (t) { const k = t.dataset.toggle, list = [...(c[k] || [])], i = list.indexOf(t.dataset.val); i >= 0 ? list.splice(i, 1) : list.push(t.dataset.val); c[k] = list; renderSide(); return agChanged(); }
   const r = e.target.closest('[data-unpin]');
   if (r) { delete c.pins[r.dataset.unpin]; renderSide(); agChanged(); return; }
+  const cbx = e.target.closest('[data-combo="agSkills"], [data-combo="agGuards"]');
+  if (cbx) {
+    const id = cbx.dataset.combo, st = COMBO[id], key = id === 'agSkills' ? 'skills' : 'guards', opt = e.target.closest('[data-combo-opt]');
+    if (e.target.closest('[data-combo-new]')) { st.open = false; renderSide(); return toast(`A new ${id === 'agSkills' ? 'skill' : 'guardrail'}${st.q.trim() ? ` called “${st.q.trim()}”` : ''} opens in its library. Come back to add it here.`); }
+    if (opt) { const list = [...(c[key] || [])], v = opt.dataset.comboOpt, i = list.indexOf(v); i >= 0 ? list.splice(i, 1) : list.push(v); c[key] = list; st.open = true; renderSide(); comboFocus(id); return agChanged(); }
+    if (e.target.closest('[data-combo-field]') && !st.open) { st.open = true; renderSide(); comboFocus(id); }
+    return;
+  }
   const cb = e.target.closest('[data-combo="agTools"]');
   if (cb) {
     const st = COMBO.agTools, opt = e.target.closest('[data-combo-opt]');
