@@ -416,3 +416,80 @@ window.AP = (function () {
   return { head, actions, bind, toast, share, panel, sec, esc, closeMenu, details, versions, lineage, tree, tabs, builder };
 })();
 </script>
+<!-- Pill overflow: rows of artifact pills show the first 2, then "+N"; hovering or focusing +N lists the rest in a tooltip (DS: Tag/Overflow + Tooltip/Tag list) -->
+<style>
+.cq-pill-hide { display: none !important; }
+.cq-more { cursor: default; font-variant-numeric: tabular-nums; }
+.cq-more:hover, .cq-more.is-on { border-color: var(--strokes-type-focus, #0d99ff); color: var(--text-primary); }
+.cq-more:focus-visible { outline: none; box-shadow: var(--effects-focus-ring, 0 0 0 3px rgba(13,153,255,.35)); }
+.cq-pilltip { position: fixed; z-index: 400; max-width: 300px; padding: 8px 10px 10px; border-radius: 8px; background: var(--backgrounds-tooltip, #121212); color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); font: 400 12px/16px var(--font-geist); letter-spacing: -0.12px; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .12s, transform .12s; }
+.cq-pilltip.is-on { opacity: 1; transform: none; }
+.cq-pilltip__h { margin-bottom: 6px; font: 500 11px/14px var(--font-geist); color: rgba(255,255,255,.62); }
+.cq-pilltip__list { display: flex; flex-wrap: wrap; gap: 4px; }
+.cq-pilltip__item { height: 20px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 10px; white-space: nowrap;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; font: 400 12px/16px var(--font-geist); }
+.cq-pilltip__item b, .cq-pilltip__item .vu-tag { all: unset; font: 500 11px/16px var(--font-geist-mono); color: rgba(255,255,255,.62); }
+.cq-pilltip__item.is-old { border-color: rgba(232,131,58,.6); }
+.cq-pilltip__item.is-old b, .cq-pilltip__item.is-old .vu-tag { color: #f0a066; }
+</style>
+<script>
+(function () {
+  if (window.CQPills) return;
+  const SEL = '.ap-pill, .lp-pill, .lp-use', MAX = 3, KEEP = 2;
+  const isPill = el => el.nodeType === 1 && el.matches(SEL) && !el.classList.contains('cq-more');
+  function collapse(box) {
+    const kids = [...box.children];
+    const old = kids.find(k => k.classList.contains('cq-more')); if (old) old.remove();
+    kids.forEach(k => k.classList.remove('cq-pill-hide'));
+    const pills = [...box.children].filter(isPill);
+    if (pills.length <= MAX) return;
+    const rest = pills.slice(KEEP);
+    rest.forEach(p => p.classList.add('cq-pill-hide'));
+    const m = document.createElement('span');
+    m.className = [...pills[0].classList].filter(c => c !== 'is-old').join(' ') + ' cq-more';
+    m.tabIndex = 0; m.setAttribute('role', 'button');
+    const names = rest.map(p => p.textContent.replace(/\s+/g, ' ').trim());
+    m.setAttribute('aria-label', rest.length + ' more: ' + names.join(', '));
+    m.textContent = '+' + rest.length;
+    m._rest = rest;
+    rest[rest.length - 1].after(m);
+  }
+  let tip;
+  function show(m) {
+    if (!m._rest && m.dataset.more) { try { m._list = JSON.parse(m.dataset.more); } catch (e) { m._list = []; } }
+    if (!m._rest && !m._list) return;
+    if (!tip) { tip = document.createElement('div'); tip.className = 'cq-pilltip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    const n = m._rest ? m._rest.length : m._list.length;
+    tip.innerHTML = '<div class="cq-pilltip__h">' + n + ' more</div><div class="cq-pilltip__list"></div>';
+    const list = tip.lastChild;
+    if (m._rest) m._rest.forEach(p => { const i = document.createElement('span'); i.className = 'cq-pilltip__item' + (p.classList.contains('is-old') ? ' is-old' : ''); i.innerHTML = p.innerHTML; list.appendChild(i); });
+    else m._list.forEach(t => { const i = document.createElement('span'); i.className = 'cq-pilltip__item'; i.textContent = t; list.appendChild(i); });
+    m.classList.add('is-on');
+    const r = m.getBoundingClientRect(); tip.style.left = '0px'; tip.style.top = '0px'; tip.classList.add('is-on');
+    const t = tip.getBoundingClientRect();
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 8);
+    let y = r.top - t.height - 8; if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hide(m) { if (m) m.classList.remove('is-on'); if (tip) tip.classList.remove('is-on'); }
+  document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) show(m); });
+  document.addEventListener('mouseout', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m && !m.contains(e.relatedTarget)) hide(m); });
+  document.addEventListener('focusin', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) show(m); });
+  document.addEventListener('focusout', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) hide(m); });
+  document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) { e.stopPropagation(); e.preventDefault(); show(m); } }, true);
+  function scan(root) {
+    const boxes = new Set();
+    (root.matches && root.matches(SEL) ? [root] : []).concat([...(root.querySelectorAll ? root.querySelectorAll(SEL) : [])]).forEach(p => { if (p.parentElement) boxes.add(p.parentElement); });
+    boxes.forEach(collapse);
+  }
+  let queued = new Set(), raf = 0;
+  const mo = new MutationObserver(ms => {
+    for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('cq-more') && !n.classList.contains('cq-pilltip')) queued.add(n);
+    if (queued.size && !raf) raf = requestAnimationFrame(() => { raf = 0; const q = queued; queued = new Set(); q.forEach(n => { if (n.isConnected) scan(n); }); });
+  });
+  function start() { scan(document.body); mo.observe(document.body, { childList: true, subtree: true }); }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  window.CQPills = { scan, collapse };
+})();
+</script>

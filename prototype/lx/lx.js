@@ -1298,7 +1298,7 @@ function lpCard(e) {
       <span class="lp-card__desc">${esc(l.cfg.desc || l.cfg.goal || '')}</span>
     </span>
     <span class="lp-card__bottom">
-      <span class="lp-card__uses"><span class="lp-card__k">Uses</span>${uses.slice(0, 2).join('')}${uses.length > 2 ? `<span class="lp-pill" title="${esc(uses.slice(2).map(u => u.replace(/<[^>]+>/g, '')).join(', '))}">+${uses.length - 2}</span>` : ''}${uses.length ? '' : '<span class="lp-card__k">nothing yet</span>'}</span>
+      <span class="lp-card__uses"><span class="lp-card__k">Uses</span>${uses.join('')}${uses.length ? '' : '<span class="lp-card__k">nothing yet</span>'}</span>
       <span class="lp-card__props">${d ? (draftBlockers(kind, e.id).length ? `<span class="lp-wait">Waits for ${esc(draftBlockers(kind, e.id).join(', '))}</span>` : `<button class="cq-btn cq-btn--primary cq-btn--sm" data-lpopen="${key}">Open draft</button>`) : ''}
         <span class="cq-avatar" title="Updated by ${esc(l.by)}">${esc((l.by || '?')[0])}</span>
         <button class="cq-icon-btn cq-icon-btn--sm lp-more" data-lpmore="${key}" aria-label="More actions for ${esc(l.cfg.name)}" aria-haspopup="menu">${DOTS}</button></span>
