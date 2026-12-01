@@ -308,6 +308,8 @@ def treat_css(css, stats):
         sel, body = m.group(1), m.group(2)
         saved = []
         body = re.sub(r'url\((?:"[^"]*"|\'[^\']*\'|[^)]*)\)', lambda u: saved.append(u.group(0)) or f'\x00{len(saved) - 1}\x00', body)
+        # comments too: prose like "colour: white …" must not parse as a declaration
+        body = re.sub(r'/\*[\s\S]*?\*/', lambda u: saved.append(u.group(0)) or f'\x00{len(saved) - 1}\x00', body)
         is_root = re.search(r'(^|,|\s)(:root|html)(\[[^\]]*\])?\s*$', sel.strip()) is not None
         def decl(dm):
             prop, val = dm.group(1), dm.group(2)
