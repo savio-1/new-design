@@ -368,7 +368,8 @@ treat.log = []
 
 # Shared micro-interaction layer (prototype/motion.html): appended at the end of <body>
 # so it loads after every page's own styles and scripts.
-MOTION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'motion.html')).read()
+_HERE = os.path.dirname(os.path.abspath(__file__))
+MOTION = open(os.path.join(_HERE, 'builder-tweaks.html')).read() + open(os.path.join(_HERE, 'motion.html')).read()
 def add_motion(t):
     if 'id="cqMotion"' in t: return t
     i = t.rfind('</body>')
