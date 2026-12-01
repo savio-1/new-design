@@ -371,7 +371,10 @@ treat.log = []
 _HERE = os.path.dirname(os.path.abspath(__file__))
 MOTION = open(os.path.join(_HERE, 'builder-tweaks.html')).read() + open(os.path.join(_HERE, 'motion.html')).read()
 def add_motion(t):
-    if 'id="cqMotion"' in t: return t
+    # Replace, never stack: drop any earlier copy (a page merged from the live
+    # artifact already carries one) and append the current version once.
+    t = re.sub(r'<!-- ══ Builder tweaks[\s\S]*?</style>\n?', '', t)
+    t = re.sub(r'<!-- ══ CogentIQ motion layer[\s\S]*?</script>\n?', '', t)
     i = t.rfind('</body>')
     return (t[:i] + MOTION + t[i:]) if i >= 0 else t + MOTION
 
