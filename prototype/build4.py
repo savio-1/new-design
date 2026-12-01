@@ -91,6 +91,11 @@ for kind, fn, title, sub, rail in [('tool', 'tools.html', 'Tools', 'Tools your a
         if kind == 'tool':  # the Integrations page's layout
             LISTS[fn] = own_page(title, sub, "LX.mountListPage(document.getElementById('pgRoot'), 'tool', { bar: true });", rail, bar=True)
             LISTS[fn] = LISTS[fn].replace('<script>\nLX.syncMotion();', '<script>\n' + rd(os.path.join(lxd, 'tool-catalog.js')) + '</script>\n<script>\nLX.syncMotion();', 1)
+        elif kind == 'assistant':
+            # the Assistants flow follows Figma "Assistants- Builder": landing, New assistant, builder canvas, publish, chat
+            t = own_page(title, sub, '', rail, bar=True)
+            i = t.rindex('</body>')
+            LISTS[fn] = t[:i] + rd(os.path.join(lxd, 'agents-assets.html')) + rd(os.path.join(lxd, 'assistants-page.html')) + '<script>\n' + rd(os.path.join(lxd, 'assistants.js')) + '\n</script>\n' + t[i:]
         else:
             LISTS[fn] = own_page(title, sub, "LX.mountListPage(document.getElementById('pgRoot'), '" + kind + "');", rail)
     open(os.path.join(COG, fn.replace('.html', '-built.html')), 'w', encoding='utf-8').write(LISTS[fn])
