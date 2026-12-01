@@ -95,7 +95,7 @@ for kind, fn, title, sub, rail in [('tool', 'tools.html', 'Tools', 'Tools your a
             # the Assistants flow follows Figma "Assistants- Builder": landing, New assistant, builder canvas, publish, chat
             t = own_page(title, sub, '', rail, bar=True)
             i = t.rindex('</body>')
-            LISTS[fn] = t[:i] + rd(os.path.join(lxd, 'agents-assets.html')) + rd(os.path.join(lxd, 'assistants-page.html')) + '<script>\n' + rd(os.path.join(lxd, 'assistants.js')) + '\n</script>\n' + t[i:]
+            LISTS[fn] = t[:i] + rd(os.path.join(lxd, 'agents-assets.html')) + (lambda a: a[:a.index('</style>') + 8])(rd(os.path.join(lxd, 'agents-page.html'))) + '\n' + rd(os.path.join(lxd, 'assistants-page.html')) + '<script>\n' + rd(os.path.join(lxd, 'assistants.js')) + '\n</script>\n' + t[i:]
         else:
             LISTS[fn] = own_page(title, sub, "LX.mountListPage(document.getElementById('pgRoot'), '" + kind + "');", rail)
     open(os.path.join(COG, fn.replace('.html', '-built.html')), 'w', encoding='utf-8').write(LISTS[fn])
