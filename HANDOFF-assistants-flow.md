@@ -184,7 +184,16 @@ cd prototype && python3 build4.py inputs/base-shell.html inputs/builder-page.htm
 
 Existing DS pieces to reuse for pickers: Modal 6ffe9632…, Picker card/Guardrail add1cd6b…, Picker card/LLM f4003ebd…, Card/Model 3e727d48…, Dropdown/Combobox 0edeb79e…, Dropdown/Combobox field 5e6b8923…, Dropdown/Menu 3495ca77…, Dropdown/Option (local 3879:878), Menu/Filter panel 9f75e8e5…, Sidebar nav item 0a3f8c76…, Table/Row ca3f77d3…, Menu/Action menu 7ccf44d5…, Card/Context bundle f4669e62….
 
-### Still to do
-1. AI assistant file (d2Aeg6YIYnO838TlkmAkRP): `_ Local components` stand-ins for the table above (labelled "LOCAL STAND-IN — swap to library … after publish").
-2. New page `Assistants — Flow (DS)` with numbered sections 1 Landing · 2 Create · 3 Builder canvas · 4 Pickers & modals · 5 Publish lifecycle · 6 Chat (1440×820 frames, DS instances only, light mode).
-3. Ask the user to publish the library, then swap stand-ins.
+### Flow page (done) — AI assistant file, page "Assistants — Flow (DS)" (10009:38678)
+Built only from published library instances (light mode set explicitly on each screen), six numbered sections of 1440×820 frames with step labels, notes and arrows:
+1 Landing (10011:39732): 1.1 No assistants yet · 1.2 Latest assistants (Deploying/Offline tooltips, Draft)
+2 Create (10011:43937): 2.1 New assistant · 2.2 Human responses on (timeout)
+3 Builder canvas (10014:43193): 3.1 Model · 3.2 Domain & Experience · 3.3 Tools · 3.4 Skills · 3.5 Guardrails · 3.6 Context · 3.7 Ready to publish
+4 Pickers & modals (10017:45768): 4.1 Model hub · 4.2 All tools · 4.3 All guardrails · 4.4 New guardrail step 2 · 4.5 New context bundle
+5 Publish lifecycle (10019:48305): 5.1 Publishing · 5.2 Live + ⋯ menu · 5.3 Offline
+6 Chat (10019:49634): 6.1 Where should we begin? (+ Assistant configuration) · 6.2 Answer with reasoning
+No local stand-ins were needed (the library was published first).
+
+### Open items
+- Card/Assistant: the status variants' Name/Version/Description text-property bindings were fixed in the library after the publish (and descriptions now truncate to one line). Republish the library; the flow page currently overrides those texts directly.
+- Canvas dot grid is not drawn (plain Backgrounds/Canvas/builder) — the source uses thousands of ellipses per screen.
