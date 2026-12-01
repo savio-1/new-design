@@ -1590,13 +1590,13 @@ function startDraft(kind, id, o) {
   return { kind, id, base, d, o, tested: false, testing: false };
 }
 function saveDraft(st, step) {
-  setDraft(st.kind, st.id, { tag: (st.d.tag || '').trim(), cfg: clone(st.d.cfg), step, lxLevel: st.o.level, savedAt: today() });
+  setDraft(st.kind, st.id, { tag: (st.d.tag || '').trim(), note: (st.d.note || '').trim(), cfg: clone(st.d.cfg), step, lxLevel: st.o.level, savedAt: today() });
   toast(`Saved a draft of ${st.d.cfg.name}. Continue it from this list.`);
   st.o.onDraft && st.o.onDraft();
 }
 function finishPublish(st) {
   const note = Object.entries(st.d.cfg.pins).filter(([k, v]) => st.base.cfg.pins[k] !== v).map(([k, v]) => { const x = splitK(k); return `${nameOf(x.kind, x.id)} ${tagOf(x.kind, x.id, v)}`; });
-  const v = publishVersion(st.kind, st.id, st.d.tag.trim(), st.d.cfg, note.length ? 'Moved to ' + note.join(', ') : 'Updated');
+  const v = publishVersion(st.kind, st.id, st.d.tag.trim(), st.d.cfg, (st.d.note || '').trim() || (note.length ? 'Moved to ' + note.join(', ') : 'Updated'));
   toast(`Published ${st.d.cfg.name} ${st.d.tag.trim()}.`);
   st.o.onPublish && st.o.onPublish(v);
 }
@@ -1616,8 +1616,17 @@ const tagField = (st, id) => {
   const err = tagTaken(st.kind, st.id, st.d.tag) ? `${st.d.tag.trim()} is already used by an earlier version. Pick a different tag.` : '';
   return `<div class="cq-field"><label class="cq-field__label" for="${id}">Version tag<span class="vx-req">*</span></label>
     <div class="cq-control vx-tagctl">${TAG_IC}<input id="${id}" data-f="tag" value="${esc(st.d.tag)}" placeholder="e.g. ${nextTag(st.kind, st.id)}" autocomplete="off"></div>
-    <span class="cq-caption-reg ${err ? 'vx-err' : 'vx-hint'}" data-tagmsg>${err || `Must be unique. Current version: ${esc(st.base.tag)}.`}</span></div>`;
+    <span class="cq-caption-reg ${err ? 'vx-err' : 'vx-hint'}" data-tagmsg>${err || `Must be unique. Current version: ${esc(st.base.tag)}.`}</span></div>` + noteField(st, id + 'Note');
 };
+/* What changed in this version — shown in the version history. Optional: left empty, the history says what moved. */
+let NOTE_ST = null;
+const noteField = (st, id) => {
+  NOTE_ST = st;
+  return `<div class="cq-field lx-vnote"><label class="cq-field__label" for="${id}">What changed <span class="lx-opt">Optional</span></label>
+    <div class="cq-control cq-control--textarea"><textarea id="${id}" data-vnote rows="2" maxlength="160" placeholder="e.g. Tighter output format and a longer timeout">${esc(st.d.note || '')}</textarea></div>
+    <span class="cq-caption-reg vx-hint">Shown in the version history so others know what’s different in this version.</span></div>`;
+};
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-vnote]') && NOTE_ST) NOTE_ST.d.note = e.target.value; }, true);
 const tagMissing = st => !(st.d.tag || '').trim() ? 'Add a version tag' : tagTaken(st.kind, st.id, st.d.tag) ? 'Pick a version tag that isn’t already used' : '';
 function refreshTagMsg(scope, st) {
   const m = scope.querySelector('[data-tagmsg]'); if (!m) return;
@@ -1959,7 +1968,7 @@ function comboHtml(id, opts, o) {
       ${CHEV}
     </div>
     <div class="cq-combo__menu" role="listbox" aria-multiselectable="true">${shown.map(x => `
-      <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${esc(x.label)}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
+      <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'}</span>`}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
       || `<p class="cq-combo__empty">No tool called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
   </div>`;
 }
@@ -1988,7 +1997,7 @@ function renderSide() {
     const mine = pinsOf(c, 'tool'), left = all('tool').filter(t => !mine.includes(K('tool', t.id)));
     body.innerHTML = `
       <div class="ag-sec">${label('Selected tools', true)}${mine.map(key => pinRow(ag, key, { remove: true, sub: TTYPE[latest('tool', splitK(key).id).cfg.ttype] })).join('') || '<span class="ag-help">No tools yet.</span>'}</div>
-      <div class="ag-sec">${label('Add a tool')}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select or create a tool', search: 'Search tools', create: 'New tool' })}</div>
+      <div class="ag-sec">${label('Add a tool')}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select or create a tool', search: 'Search tools', create: 'New tool' })}</div>
       <div class="ag-sec">${label('Use a tool’s output as the final answer <span class="vx-hint" style="font-weight:400">(optional)</span>')}
         <div class="cq-control"><select data-f="finaltool"><option value="">Select</option>${mine.map(key => { const n = nameOf('tool', splitK(key).id); return `<option${c.finaltool === n ? ' selected' : ''}>${esc(n)}</option>`; }).join('')}</select>${CHEV}</div>
         <span class="ag-help">Choose one of the selected tools whose result should be returned as the agent’s final answer. Leave empty to let the agent compose its own response.</span></div>`;

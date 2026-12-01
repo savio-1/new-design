@@ -74,6 +74,9 @@ html.lx-motion .ax-scrim.is-open > .cq-modal { animation: axIn .34s cubic-bezier
       <div class="cq-field"><label class="cq-field__label" for="axTag">Version tag<span class="ax-req">*</span></label>
         <div class="cq-control ax-tag"><input id="axTag" autocomplete="off" placeholder="e.g. v12"></div>
         <span class="cq-caption-reg ax-hint" id="axTagHelp"></span></div>
+      <div class="cq-field lx-vnote"><label class="cq-field__label" for="axVNote">What changed <span class="lx-opt">Optional</span></label>
+        <div class="cq-control cq-control--textarea"><textarea id="axVNote" rows="2" maxlength="160" placeholder="e.g. Added an approval step before posting"></textarea></div>
+        <span class="cq-caption-reg ax-hint">Shown in the version history so others know what’s different in this version.</span></div>
     </div>
     <div class="cq-modal__foot">
       <span class="cq-caption-reg ax-foot-note" id="axNote"></span>
@@ -176,6 +179,7 @@ function openEdit(i) {
   $('axName').value = a.name;
   $('axDesc').value = a.desc;
   $('axTag').value = nextTag(a);
+  $('axVNote').value = '';
   validate();
   $('axScrim').classList.add('is-open');
   $('axScrim').setAttribute('aria-hidden', 'false');
@@ -200,7 +204,7 @@ $('axCancel').addEventListener('click', closeEdit);
 $('axGo').addEventListener('click', () => {
   const a = AUTOS[ei];
   const payload = { mode: 'edit', i: ei, at: Date.now(), name: $('axName').value.trim(), desc: $('axDesc').value.trim(),
-    tag: $('axTag').value.trim(), from: a.version, versions: tagsOf(a).slice(), base: { name: a.name, desc: a.desc },
+    tag: $('axTag').value.trim(), note: $('axVNote').value.trim(), from: a.version, versions: tagsOf(a).slice(), base: { name: a.name, desc: a.desc },
     by: a.by, steps: a.steps, usedBy: USED_BY[a.name] || [] };
   closeEdit();
   openBuilder(payload);
@@ -237,6 +241,7 @@ addEventListener('message', e => {
     const a = AUTOS.find(x => x.name === p.was) || AUTOS[p.i];
     if (!a) return;
     if (!tagsOf(a).includes(p.tag)) tagsOf(a).push(p.tag);
+    a.notes = a.notes || {}; if (p.note) a.notes[p.tag] = p.note;
     a.version = p.tag; a.name = p.name; a.desc = p.desc || a.desc;
     if (a.status === 'Draft') a.status = 'Active';
     last = { a, p };

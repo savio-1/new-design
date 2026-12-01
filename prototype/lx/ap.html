@@ -66,6 +66,16 @@
 .ap-row .k { flex: none; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
 .ap-row .v { min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); text-align: right; }
 .ap-row .v.is-long { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+/* Long text (goal, backstory, instructions): label above, one line with an ellipsis, "Show more" opens the whole text */
+.ap-row.is-text { flex-direction: column; align-items: stretch; gap: 4px; }
+.ap-mono { font: 400 13px/20px var(--font-geist-mono); color: var(--text-secondary); }
+.ap-clamp { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+.ap-clamp__t { flex: 1; min-width: 0; margin: 0; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-clamp.is-open { flex-direction: column; align-items: flex-start; gap: 2px; }
+.ap-clamp.is-open .ap-clamp__t { white-space: pre-line; overflow: visible; }
+.ap-clamp__btn { flex: none; padding: 0; border: 0; background: none; cursor: pointer; font: 500 12px/20px var(--font-geist); letter-spacing: -0.24px; color: var(--text-coloured-blue); }
+.ap-clamp__btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ap-clamp__btn:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 2px var(--strokes-type-focus, #0d99ff); }
 .ap-pill { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 12px; background: var(--backgrounds-card-bg-4); border: 1px solid var(--strokes-line-3);
   font: 400 12px/16px var(--font-geist); color: var(--text-secondary); white-space: nowrap; }
 .ap-pill b { font-family: var(--font-geist-mono); font-weight: 500; font-size: 11px; color: var(--text-teritiary); }
@@ -328,7 +338,16 @@ window.AP = (function () {
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && api.isOpen() && !document.querySelector('.is-open.lx-scrim, .lx-scrim.is-open, .ag-wrap.is-open, .lx-tp-scrim.is-open')) api.close(); });
     return api;
   }
-  const sec = (title, rows, action) => `<section class="ap-sec">${title ? (action ? `<div class="ap-sec__row"><p class="ap-sec__h">${esc(title)}</p>${action}</div>` : `<p class="ap-sec__h">${esc(title)}</p>`) : ''}<div class="ap-rows">${rows.map(([k, v, long]) => `<div class="ap-row"><span class="k">${esc(k)}</span><span class="v${long ? ' is-long' : ''}">${v}</span></div>`).join('')}</div></section>`;
+  /* v is plain text (escaped here); "Show more" appears only when the text runs past one line */
+  const textRow = (k, v) => { const t = String(v || '').trim();
+    if (!t) return `<div class="ap-row"><span class="k">${esc(k)}</span><span class="v">—</span></div>`;
+    return `<div class="ap-row is-text"><span class="k">${esc(k)}</span><div class="ap-clamp"><p class="ap-clamp__t">${esc(t)}</p><button type="button" class="ap-clamp__btn" data-apclamp aria-expanded="false" hidden>Show more</button></div></div>`; };
+  const fitClamps = el => (el || document).querySelectorAll('.ap-clamp:not(.is-open)').forEach(c => { const t = c.firstElementChild, b = c.lastElementChild; b.hidden = !(t.scrollWidth > t.clientWidth + 1 || /\n/.test(t.textContent)); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apclamp]'); if (!b) return; e.stopPropagation();
+    const c = b.parentElement, open = !c.classList.contains('is-open'); c.classList.toggle('is-open', open); b.textContent = open ? 'Show less' : 'Show more'; b.setAttribute('aria-expanded', String(open)); }, true);
+  new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('.ap-clamp, .ap-row') || n.querySelector('.ap-clamp'))))) requestAnimationFrame(() => fitClamps()); }).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', () => fitClamps());
+  const sec = (title, rows, action) => `<section class="ap-sec">${title ? (action ? `<div class="ap-sec__row"><p class="ap-sec__h">${esc(title)}</p>${action}</div>` : `<p class="ap-sec__h">${esc(title)}</p>`) : ''}<div class="ap-rows">${rows.map(([k, v, long]) => long === 'text' ? textRow(k, v) : `<div class="ap-row"><span class="k">${esc(k)}</span><span class="v${long ? ' is-long' : ''}">${v}</span></div>`).join('')}</div></section>`;
   const details = o => sec('', [['Version', `<span class="ap-pill"><b>${esc(o.ver)}</b></span>`], ['Created by', esc(o.created)], ['Last updated by', esc(o.by)], ['Last updated', esc(o.at || '—')], ['Status', `<span class="ap-status"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDIwIDIwIiBmaWxsPSJub25lIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PGNpcmNsZSBjeD0iMTAuMzMzNSIgY3k9IjEwIiByPSI0IiBmaWxsPSIjMTRBRTVDIi8+PC9zdmc+" width="16" height="16" alt="">${esc(o.status || 'Active')}</span>`]]);
   const versions = (lineageHtml, action) => `<section class="ap-sec"><div class="ap-sec__row"><p class="ap-sec__h">Version lineage</p>${action || ''}</div>${lineageHtml}</section>`;
   /* ── Version lineage as a block tree (DS: Lineage/*) ──
@@ -457,14 +476,17 @@ window.AP = (function () {
   }
   let tip;
   function show(m) {
-    if (!m._rest && m.dataset.more) { try { m._list = JSON.parse(m.dataset.more); } catch (e) { m._list = []; } }
+    if (!m._rest && (m.dataset.more || m.dataset.tiplist)) { try { m._list = JSON.parse(m.dataset.more || m.dataset.tiplist); } catch (e) { m._list = []; } }
     if (!m._rest && !m._list) return;
     if (!tip) { tip = document.createElement('div'); tip.className = 'cq-pilltip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
     const n = m._rest ? m._rest.length : m._list.length;
-    tip.innerHTML = '<div class="cq-pilltip__h">' + n + ' more</div><div class="cq-pilltip__list"></div>';
+    const head = m.dataset.tiphead ? m.dataset.tiphead : n + ' more';
+    tip.innerHTML = '<div class="cq-pilltip__h"></div><div class="cq-pilltip__list"></div>'; tip.firstChild.textContent = head;
     const list = tip.lastChild;
     if (m._rest) m._rest.forEach(p => { const i = document.createElement('span'); i.className = 'cq-pilltip__item' + (p.classList.contains('is-old') ? ' is-old' : ''); i.innerHTML = p.innerHTML; list.appendChild(i); });
-    else m._list.forEach(t => { const i = document.createElement('span'); i.className = 'cq-pilltip__item'; i.textContent = t; list.appendChild(i); });
+    else m._list.forEach(t => { const i = document.createElement('span'); i.className = 'cq-pilltip__item';
+      if (Array.isArray(t)) { i.textContent = t[0] + ' '; const b = document.createElement('b'); b.textContent = t[1] || 'Draft'; i.appendChild(b); } else i.textContent = t;
+      list.appendChild(i); });
     m.classList.add('is-on');
     const r = m.getBoundingClientRect(); tip.style.left = '0px'; tip.style.top = '0px'; tip.classList.add('is-on');
     const t = tip.getBoundingClientRect();
@@ -473,10 +495,11 @@ window.AP = (function () {
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
   function hide(m) { if (m) m.classList.remove('is-on'); if (tip) tip.classList.remove('is-on'); }
-  document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) show(m); });
-  document.addEventListener('mouseout', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m && !m.contains(e.relatedTarget)) hide(m); });
-  document.addEventListener('focusin', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) show(m); });
-  document.addEventListener('focusout', e => { const m = e.target.closest && e.target.closest('.cq-more'); if (m) hide(m); });
+  const TIP = '.cq-more, [data-tiplist]';
+  document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest(TIP); if (m) show(m); });
+  document.addEventListener('mouseout', e => { const m = e.target.closest && e.target.closest(TIP); if (m && !m.contains(e.relatedTarget)) hide(m); });
+  document.addEventListener('focusin', e => { const m = e.target.closest && e.target.closest(TIP); if (m) show(m); });
+  document.addEventListener('focusout', e => { const m = e.target.closest && e.target.closest(TIP); if (m) hide(m); });
   function scan(root) {
     const boxes = new Set();
     (root.matches && root.matches(SEL) ? [root] : []).concat([...(root.querySelectorAll ? root.querySelectorAll(SEL) : [])]).forEach(p => { if (p.parentElement) boxes.add(p.parentElement); });

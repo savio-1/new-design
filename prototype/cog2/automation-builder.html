@@ -171,6 +171,8 @@ html.ae-motion .ae-row.done .ae-cb, html.ae-motion .ae-done { animation: aePop .
 @keyframes aeModalIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes aePop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .ae-glow, .ae-bump, .ae-notice, .ae-mo__card, .ae-no__body p, .ae-no__acts { animation: none !important; } }
+.ae-opt{margin-left:6px;font-weight:400;color:var(--text-teritiary)}
+#aeVNote{min-height:56px}
 
 </style><style id="cqDsTokens">
 /* Cogentiq design system · generated from the Figma library (Variable collection, Light/Dark). Do not hand-edit values. */
@@ -537,6 +539,8 @@ label.cq-search:hover:not(:focus-within) { background: var(--backgrounds-type-se
 .lp-draft, .agl-draft, .vx-drafttag, .as-card__draft, .cq-vtag--draft, .agl-ver.is-draft, .ap-ver.is-draft, .cq-vtag.is-draft { flex: none; display: inline-flex !important; align-items: center; box-sizing: border-box; height: 16px !important; padding: 0 5px !important; border: 0 !important; border-radius: 4px !important; background: var(--backgrounds-badge-blue) !important; color: var(--text-coloured-blue) !important; font: 500 10px/16px var(--font-geist) !important; letter-spacing: 0 !important; white-space: nowrap; vertical-align: middle; }
 .vx-ver--old { color: var(--text-teritiary) !important; }
 .ax-v { font-size: 10px; }
+.cq-artopt__nm { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cq-artopt__nm > b { min-width: 0; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head><body>
 <svg id="cqDsIcons" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
@@ -2096,6 +2100,7 @@ svg{display:block}
 .tool-row .tile{
   flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;color:var(--white);
 }
+.tool-row .nm.cq-artopt__nm b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .tool-row .nm{flex:1;font-size: 14px;letter-spacing:-.3px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tool-row .kind{
   flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--line-1);
@@ -3213,6 +3218,11 @@ svg{display:block}
         <div class="row"><label class="req" for="aeTag">Version tag</label></div>
         <input type="text" id="aeTag" autocomplete="off" placeholder="e.g. v3" style="font-family:var(--mono)">
         <div class="help" id="aeTagHelp"></div>
+      </div>
+      <div class="na-field">
+        <div class="row"><label for="aeVNote">What changed <span class="ae-opt">Optional</span></label></div>
+        <textarea id="aeVNote" rows="2" maxlength="160" placeholder="e.g. Added an approval step before posting"></textarea>
+        <div class="help">Shown in the version history so others know what’s different in this version.</div>
       </div>
     </div>
     <div class="na-modal-foot">
@@ -5019,6 +5029,10 @@ const MODEL_OPTS = [
   { nm: 'Fast', ds: 'Snappy edits and small changes' },
   { nm: 'Deep', ds: 'Multi-step builds and research' },
 ];
+/* DS: Dropdown/Option · Artifact — every tool is attached at a published version; never-published ones read "Draft". */
+const TOOL_DRAFT = new Set(['ecofleet']);
+const toolVer = t => TOOL_DRAFT.has(t.id) ? '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'
+  : `<span class="cq-vtag" title="Published version">v${[...t.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 5 + 1}</span>`;
 const TOOL_OPTS = [
   { id: 'quantum-sync', nm: 'Quantum Sync Module', kind: 'NL2SQL', icon: 'nt-collator', grad: ['#ffb02f', '#ffa025'] },
   { id: 'visionlens',   nm: 'VisionLens Analytics', kind: 'Code',  icon: 'nt-code',     grad: ['#9ecc6a', '#79bb8d'] },
@@ -5600,7 +5614,7 @@ function renderBsidePanel(type){
       $('#toolList').innerHTML = list.map(t => `
         <button class="tool-row ${draft.tools.includes(t.id) ? 'on' : ''}" data-tool="${t.id}">
           <span class="tile" style="background:${t.grad ? `linear-gradient(135deg,${t.grad[0]},${t.grad[1]})` : 'var(--card-bg-3)'}">${ico(t.icon, 14)}</span>
-          <span class="nm">${t.nm}</span><span class="kind">${t.kind}</span>
+          <span class="nm cq-artopt__nm"><b>${t.nm}</b>${toolVer(t)}</span><span class="kind">${t.kind}</span>
           <span class="tick">${ico('check', 15)}</span>
         </button>`).join('');
       $$('.tool-row', $('#toolList')).forEach(r => r.addEventListener('click', () => {
@@ -6333,7 +6347,7 @@ function aeLoad(p){
   AUTO.name = p.mode === 'edit' && p.base ? p.base.name : p.name;
   AUTO.desc = p.mode === 'edit' && p.base ? p.base.desc : p.desc;
   aeTest = 'idle';
-  if (p.mode === 'edit'){ AUTO.draft = { tag: p.tag, name: p.name, desc: p.desc }; aeMode = 'edit'; }
+  if (p.mode === 'edit'){ AUTO.draft = { tag: p.tag, name: p.name, desc: p.desc, note: p.note || '' }; aeMode = 'edit'; }
   else { AUTO.draft = null; aeMode = 'view'; }
   aeDrawSteps(p.steps);
   aeRender();
@@ -6371,6 +6385,7 @@ function aeOpenModal(kind){
   $('#aeName').value = d ? d.name : AUTO.name;
   $('#aeDesc').value = d ? d.desc : AUTO.desc;
   $('#aeTag').value  = d ? d.tag  : aeNextTag(AUTO.versions);
+  $('#aeVNote').value = d ? (d.note || '') : '';
   $('#aeGo').textContent = kind === 'details' ? 'Save' : 'Start editing';
   aeValidate();
   aeDim.classList.add('show');
@@ -6396,7 +6411,7 @@ $('#aeTag').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('#aeG
 $('#aeModalX').addEventListener('click', aeCloseModal);
 $('#aeCancel').addEventListener('click', aeCloseModal);
 $('#aeGo').addEventListener('click', () => {
-  const next = { tag: $('#aeTag').value.trim(), name: $('#aeName').value.trim(), desc: $('#aeDesc').value.trim() };
+  const next = { tag: $('#aeTag').value.trim(), name: $('#aeName').value.trim(), desc: $('#aeDesc').value.trim(), note: $('#aeVNote').value.trim() };
   AUTO.draft = next;
   aeCloseModal();
   if (aeModalFor !== 'details'){ aeMode = 'edit'; aeTest = 'idle'; }
@@ -6435,7 +6450,7 @@ function aePublish(){
   aeMode = 'view'; aeTest = 'idle';
   aeRender();
   const at = Date.now();
-  share({ ['auPub_' + at]: { at, i: AUTO.i, was, name: d.name, desc: d.desc, tag: d.tag } });
+  share({ ['auPub_' + at]: { at, i: AUTO.i, was, name: d.name, desc: d.desc, tag: d.tag, note: d.note || '' } });
   aeCelebrate(d.tag, prev);
 }
 /* ── publishing feels like something happened ────────────────────── */

@@ -155,7 +155,7 @@ function aeLoad(p){
   AUTO.name = p.mode === 'edit' && p.base ? p.base.name : p.name;
   AUTO.desc = p.mode === 'edit' && p.base ? p.base.desc : p.desc;
   aeTest = 'idle';
-  if (p.mode === 'edit'){ AUTO.draft = { tag: p.tag, name: p.name, desc: p.desc }; aeMode = 'edit'; }
+  if (p.mode === 'edit'){ AUTO.draft = { tag: p.tag, name: p.name, desc: p.desc, note: p.note || '' }; aeMode = 'edit'; }
   else { AUTO.draft = null; aeMode = 'view'; }
   aeDrawSteps(p.steps);
   aeRender();
@@ -193,6 +193,7 @@ function aeOpenModal(kind){
   $('#aeName').value = d ? d.name : AUTO.name;
   $('#aeDesc').value = d ? d.desc : AUTO.desc;
   $('#aeTag').value  = d ? d.tag  : aeNextTag(AUTO.versions);
+  $('#aeVNote').value = d ? (d.note || '') : '';
   $('#aeGo').textContent = kind === 'details' ? 'Save' : 'Start editing';
   aeValidate();
   aeDim.classList.add('show');
@@ -218,7 +219,7 @@ $('#aeTag').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('#aeG
 $('#aeModalX').addEventListener('click', aeCloseModal);
 $('#aeCancel').addEventListener('click', aeCloseModal);
 $('#aeGo').addEventListener('click', () => {
-  const next = { tag: $('#aeTag').value.trim(), name: $('#aeName').value.trim(), desc: $('#aeDesc').value.trim() };
+  const next = { tag: $('#aeTag').value.trim(), name: $('#aeName').value.trim(), desc: $('#aeDesc').value.trim(), note: $('#aeVNote').value.trim() };
   AUTO.draft = next;
   aeCloseModal();
   if (aeModalFor !== 'details'){ aeMode = 'edit'; aeTest = 'idle'; }
@@ -257,7 +258,7 @@ function aePublish(){
   aeMode = 'view'; aeTest = 'idle';
   aeRender();
   const at = Date.now();
-  share({ ['auPub_' + at]: { at, i: AUTO.i, was, name: d.name, desc: d.desc, tag: d.tag } });
+  share({ ['auPub_' + at]: { at, i: AUTO.i, was, name: d.name, desc: d.desc, tag: d.tag, note: d.note || '' } });
   aeCelebrate(d.tag, prev);
 }
 /* ── publishing feels like something happened ────────────────────── */

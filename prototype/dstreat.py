@@ -151,6 +151,8 @@ def token_css():
         DT + ' { flex: none; display: inline-flex !important; align-items: center; box-sizing: border-box; height: 16px !important; padding: 0 5px !important; border: 0 !important; border-radius: 4px !important; background: var(--backgrounds-badge-blue) !important; color: var(--text-coloured-blue) !important; font: 500 10px/16px var(--font-geist) !important; letter-spacing: 0 !important; white-space: nowrap; vertical-align: middle; }',
         '.vx-ver--old { color: var(--text-teritiary) !important; }',
         '.ax-v { font-size: 10px; }',
+        '.cq-artopt__nm { display: flex; align-items: center; gap: 6px; min-width: 0; }',
+        '.cq-artopt__nm > b { min-width: 0; font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
     ]
     o.append('</style>')
     return '\n'.join(o) + '\n'

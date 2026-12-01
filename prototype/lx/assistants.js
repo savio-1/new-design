@@ -146,6 +146,12 @@ const TOOLS = [
   ['t20', 'Mail notifier', 'Emails a summary to the people who need it.', 'API', 'mail', 'Maya Iyer', '09 Oct, 2026', 'email']
 ].map(([id, name, desc, type, mk, by, at, sub]) => ({ id, name, desc, type, mk, by, at, sub }));
 const PANEL_TOOLS = ['t9', 't10', 't11', 't12', 't1'];
+/* The published version an assistant attaches. Never-published artifacts have none and read "Draft". */
+const UNPUBLISHED = new Set(['t12', 's6', 'g13', 'b4', 'h9']);
+const verOf = id => UNPUBLISHED.has(id) ? '' : 'v' + (hash(id + 'v') % 5 + 1);
+/* DS: Dropdown/Option · Artifact — name, then its version tag (or Draft) */
+const vtag = id => { const v = verOf(id); return v ? `<span class="cq-vtag" title="Published version">${esc(v)}</span>` : '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'; };
+const artNm = (id, name) => `<span class="cq-artopt__nm"><b>${esc(name)}</b>${vtag(id)}</span>`;
 const SKILLS = [
   ['s1', 'Claim Analyzer', 'Analyzes claims data to identify patterns.'], ['s2', 'Policy Tracker', 'Monitors policy renewals and changes.'],
   ['s3', 'Customer Insights', 'Aggregates customer feedback for trends.'], ['s4', 'Risk Assessor', 'Evaluates risk factors in underwriting.'],
@@ -217,11 +223,12 @@ function card(a, i) {
   const s = STAT[a.status], lx = a.lx && L.ent('assistant', a.id), d = lx && lx.draft;
   const ver = a.status === 'draft' ? '' : lx ? L.latest('assistant', a.id).tag : 'v1';
   const A = window.AG_ASSETS || {}, m = modelOf(a.model);
-  const badge = (src, n, title) => n ? `<span class="agl-badge" title="${esc(title)}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
+  const named = (ids, all) => ids.map(id => byId(all, id)).filter(Boolean).map(x => [x.name, verOf(x.id)]);
+  const badge = (src, n, title, list) => n ? `<span class="agl-badge" tabindex="0" aria-label="${esc(title)}: ${esc(list.map(x => x[0] + ' ' + (x[1] || 'Draft')).join(', '))}" data-tiphead="${esc(title)}" data-tiplist="${esc(JSON.stringify(list))}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
   const chips = (m ? `<span class="agl-chip" title="${esc(m.name)}">${prov(m.p, 16)}</span>` : '')
-    + badge(A.tools, a.tools.length, `${a.tools.length} tool${a.tools.length > 1 ? 's' : ''}`)
-    + badge(A.skill, a.skills.length, `${a.skills.length} skill${a.skills.length > 1 ? 's' : ''}`)
-    + badge(A.guard, a.guards.length, `${a.guards.length} guardrail${a.guards.length > 1 ? 's' : ''}`);
+    + badge(A.tools, a.tools.length, `${a.tools.length} tool${a.tools.length > 1 ? 's' : ''}`, named(a.tools, TOOLS))
+    + badge(A.skill, a.skills.length, `${a.skills.length} skill${a.skills.length > 1 ? 's' : ''}`, named(a.skills, SKILLS))
+    + badge(A.guard, a.guards.length, `${a.guards.length} guardrail${a.guards.length > 1 ? 's' : ''}`, named(a.guards, GUARDS));
   return `<div class="agl-card as-card${a.status === 'offline' ? ' is-off' : ''}${d ? ' has-draft' : ''}${st.sel === a.id ? ' is-selected' : ''}" data-ascard="${esc(a.id)}"${a.lx ? ` data-lpkey="assistant:${esc(a.id)}"` : ''} style="--i:${i}" role="button" tabindex="0" aria-label="Open ${esc(a.name)}">
     <div class="agl-card__top">
       <div class="agl-card__row">${logo(32, a.status === 'offline' || a.status === 'draft', a.id)}<span class="agl-name">${esc(a.name)}</span>${ver ? `<span class="agl-ver" title="Published version">${esc(ver)}</span>` : `<span class="agl-ver is-draft" title="Not published yet">Draft</span>`}${d && ver ? `<span class="agl-draft" title="A new version is saved as a draft">Draft ${esc(d.tag)}</span>` : ''}
@@ -418,25 +425,25 @@ function renderPanel() {
     const m = modelOf(a.model);
     const list = MODELS.slice(0, 5).filter(x => !st.mq || (x.name + ' ' + x.sub).toLowerCase().includes(st.mq));
     body = `<div class="asp-lab"><span>Select model<span class="as-req"> *</span></span></div>
-      ${m && !st.listOpen ? `<div class="asp-sel is-value" data-asp="reopen" role="button" tabindex="0"><span class="as-val">${prov(m.p)}${esc(m.name)}</span>${I.chevD(16)}</div>`
+      ${m && !st.listOpen ? `<div class="asp-sel is-value" data-asp="reopen" role="button" tabindex="0"><span class="as-val">${prov(m.p)}${artNm(m.id, m.name)}</span>${I.chevD(16)}</div>`
         : `<div class="asp-sel is-focus"><input id="asMq" placeholder="${m ? esc(m.name) : ''}" value="${esc(st.mq)}" aria-label="Search models" autocomplete="off"><button class="as-new" data-asp="newmodel">+New Model</button></div>
-      <div class="asp-list" role="listbox" aria-label="Models">${list.map(x => `<button class="asp-opt asp-opt--model${a.model === x.id ? ' is-sel' : ''}" role="option" aria-selected="${a.model === x.id}" data-asmodel="${x.id}"><b>${prov(x.p)}${esc(x.name)}</b><span class="as-help" style="padding-left:24px">${esc(x.sub)}</span></button>`).join('') || '<div class="asp-empty">No models match. Try View all.</div>'}
+      <div class="asp-list" role="listbox" aria-label="Models">${list.map(x => `<button class="asp-opt asp-opt--model${a.model === x.id ? ' is-sel' : ''}" role="option" aria-selected="${a.model === x.id}" data-asmodel="${x.id}"><b>${prov(x.p)}${artNm(x.id, x.name)}</b><span class="as-help" style="padding-left:24px">${esc(x.sub)}</span></button>`).join('') || '<div class="asp-empty">No models match. Try View all.</div>'}
         <button class="as-link asp-all" data-asp="hub">${I.expand(16)}View all</button></div>`}
       ${m && !st.listOpen ? `<div class="asp-note">Answers come from <b>${esc(m.name)}</b> (${esc(m.mid || m.sub)}). Change it any time; the assistant keeps its other settings.</div>` : ''}`;
   } else if (k === 'de') {
     body = rte('dom', 'Domain', a.domain, 'The subject area or industry your assistant operates in', '') + '<div style="height:8px"></div>' + rte('exp', 'Experience', a.exp, 'The level of expertise and depth of knowledge your assistant should demonstrate', 'Description', true);
   } else {
     const conf = {
-      tools: { lab: 'Select tools', nw: '+New Tool', src: PANEL_TOOLS.map(id => byId(TOOLS, id)), all: TOOLS, row: t => `${tmark(t.mk, 20)}<span class="asp-opt__txt"><b>${esc(t.name)}</b></span><span class="as-tag">${esc(t.type)}</span>`, view: 'tools' },
-      skills: { lab: 'Select skills', nw: '+New Skill', src: SKILLS, all: SKILLS, row: s => `<span style="color:var(--text-coloured-cyan);display:grid">${I.skill(18)}</span><span class="asp-opt__txt"><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></span>` },
-      guards: { lab: 'Select Guardrails', nw: '+New Guardrail', src: GUARDS.slice(0, 5), all: GUARDS, row: g => `<span style="color:var(--text-coloured-${g.tone});display:grid">${I.shield(18)}</span><span class="asp-opt__txt"><b>${esc(g.name)}</b></span>${gtag(g.type)}`, view: 'guards' },
-      ctx: { lab: 'Select context bundle', nw: '+New context', src: BUNDLES, all: BUNDLES, row: b => `<span style="color:var(--text-coloured-light-green);display:grid">${I.bulb(18)}</span><span class="asp-opt__txt"><b>${esc(b.name)}</b><span>${b.n} artifacts · ${esc(b.desc)}</span></span>`, view: 'ctx' }
+      tools: { lab: 'Select tools', nw: '+New Tool', src: PANEL_TOOLS.map(id => byId(TOOLS, id)), all: TOOLS, row: t => `${tmark(t.mk, 20)}<span class="asp-opt__txt">${artNm(t.id, t.name)}</span><span class="as-tag">${esc(t.type)}</span>`, view: 'tools' },
+      skills: { lab: 'Select skills', nw: '+New Skill', src: SKILLS, all: SKILLS, row: s => `<span style="color:var(--text-coloured-cyan);display:grid">${I.skill(18)}</span><span class="asp-opt__txt">${artNm(s.id, s.name)}<span>${esc(s.desc)}</span></span>` },
+      guards: { lab: 'Select Guardrails', nw: '+New Guardrail', src: GUARDS.slice(0, 5), all: GUARDS, row: g => `<span style="color:var(--text-coloured-${g.tone});display:grid">${I.shield(18)}</span><span class="asp-opt__txt">${artNm(g.id, g.name)}</span>${gtag(g.type)}`, view: 'guards' },
+      ctx: { lab: 'Select context bundle', nw: '+New context', src: BUNDLES, all: BUNDLES, row: b => `<span style="color:var(--text-coloured-light-green);display:grid">${I.bulb(18)}</span><span class="asp-opt__txt">${artNm(b.id, b.name)}<span>${b.n} artifacts · ${esc(b.desc)}</span></span>`, view: 'ctx' }
     }[k];
     const sel = a[k], q = st.mq;
     const extra = sel.filter(id => !conf.src.some(x => x.id === id)).map(id => byId(conf.all, id)).filter(Boolean);
     const rows = conf.src.concat(extra).filter(x => !q || x.name.toLowerCase().includes(q));
     body = `<div class="asp-lab"><span>${conf.lab}<span class="as-req"> *</span></span></div>
-      <div class="asp-sel is-focus"><span class="asp-sel__w">${sel.map(id => { const x = byId(conf.all, id); return x ? `<span class="as-chip">${esc(x.name)}<button data-asrm="${id}" aria-label="Remove ${esc(x.name)}">${I.x(12)}</button></span>` : ''; }).join('')}<input id="asMq" value="${esc(q)}" placeholder="${sel.length ? '' : 'Search'}" aria-label="${conf.lab}" autocomplete="off"></span><button class="as-new" data-asp="new-${k}">${conf.nw}</button></div>
+      <div class="asp-sel is-focus"><span class="asp-sel__w">${sel.map(id => { const x = byId(conf.all, id); return x ? `<span class="as-chip">${esc(x.name)}${vtag(x.id)}<button data-asrm="${id}" aria-label="Remove ${esc(x.name)}">${I.x(12)}</button></span>` : ''; }).join('')}<input id="asMq" value="${esc(q)}" placeholder="${sel.length ? '' : 'Search'}" aria-label="${conf.lab}" autocomplete="off"></span><button class="as-new" data-asp="new-${k}">${conf.nw}</button></div>
       <div class="asp-list" role="listbox" aria-multiselectable="true">${rows.map(x => `<button class="asp-opt${sel.includes(x.id) ? ' is-checked' : ''}" role="option" aria-selected="${sel.includes(x.id)}" data-astog="${x.id}">${cb(sel.includes(x.id))}${conf.row(x)}</button>`).join('') || '<div class="asp-empty">Nothing matches.</div>'}
       ${conf.view ? `<button class="as-link asp-all" data-asp="view-${conf.view}">${I.expand(16)}View all</button>` : ''}</div>`;
   }

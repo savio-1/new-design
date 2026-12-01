@@ -1476,6 +1476,7 @@ svg{display:block}
 .tool-row .tile{
   flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;color:#fff;
 }
+.tool-row .nm.cq-artopt__nm b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .tool-row .nm{flex:1;font-size:13px;letter-spacing:-.3px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tool-row .kind{
   flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--line-1);
@@ -4348,6 +4349,10 @@ const MODEL_OPTS = [
   { nm: 'Fast', ds: 'Snappy edits and small changes' },
   { nm: 'Deep', ds: 'Multi-step builds and research' },
 ];
+/* DS: Dropdown/Option · Artifact — every tool is attached at a published version; never-published ones read "Draft". */
+const TOOL_DRAFT = new Set(['ecofleet']);
+const toolVer = t => TOOL_DRAFT.has(t.id) ? '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'
+  : `<span class="cq-vtag" title="Published version">v${[...t.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 5 + 1}</span>`;
 const TOOL_OPTS = [
   { id: 'quantum-sync', nm: 'Quantum Sync Module', kind: 'NL2SQL', icon: 'nt-collator', grad: ['#ffb02f', '#ffa025'] },
   { id: 'visionlens',   nm: 'VisionLens Analytics', kind: 'Code',  icon: 'nt-code',     grad: ['#9ecc6a', '#79bb8d'] },
@@ -4929,7 +4934,7 @@ function renderBsidePanel(type){
       $('#toolList').innerHTML = list.map(t => `
         <button class="tool-row ${draft.tools.includes(t.id) ? 'on' : ''}" data-tool="${t.id}">
           <span class="tile" style="background:${t.grad ? `linear-gradient(135deg,${t.grad[0]},${t.grad[1]})` : 'var(--card-bg-3)'}">${ico(t.icon, 14)}</span>
-          <span class="nm">${t.nm}</span><span class="kind">${t.kind}</span>
+          <span class="nm cq-artopt__nm"><b>${t.nm}</b>${toolVer(t)}</span><span class="kind">${t.kind}</span>
           <span class="tick">${ico('check', 15)}</span>
         </button>`).join('');
       $$('.tool-row', $('#toolList')).forEach(r => r.addEventListener('click', () => {

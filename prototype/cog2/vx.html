@@ -1042,6 +1042,10 @@ const tagField = () => {
     err: t && used.includes(t.toLowerCase()) ? `${t} is already used by an earlier version. Pick a different tag.` : '',
   });
 };
+/* What changed in this version — optional, shown in the version history. */
+const noteFieldHTML = () => `<div class="cq-field full lx-vnote"><label class="cq-field__label" for="vxf_note">What changed <span class="lx-opt">Optional</span></label>
+    <div class="cq-control cq-control--textarea"><textarea id="vxf_note" data-vxnote rows="2" maxlength="160" placeholder="e.g. Moved to OAuth and a longer timeout">${esc(ed.draft.note || '')}</textarea></div>
+    <span class="cq-caption-reg vx-hint">Shown in the version history so others know what’s different in this version.</span></div>`;
 const configFields = () => ed.kind === 'integration' ? SCHEMA[ed.key] : CONFIG[ed.kind];
 
 function renderEditor() {
@@ -1056,7 +1060,7 @@ function renderEditor() {
     /* Name and description first, then the version tag, then any toggles. */
     const basic = BASIC[ed.kind];
     const text = basic.filter(f => f.type !== 'toggle'), toggles = basic.filter(f => f.type === 'toggle');
-    $$('vxForm').innerHTML = [...text, tagField(), ...toggles].map(fieldHTML).join('');
+    $$('vxForm').innerHTML = [...text, tagField()].map(fieldHTML).join('') + noteFieldHTML() + toggles.map(fieldHTML).join('');
   } else {
     $$('vxForm').innerHTML = `<div class="vx-grid">${configFields().map(fieldHTML).join('')}</div>`;
   }
@@ -1159,6 +1163,7 @@ function setField(t) {
   if (t.type === 'range' || (t.type === 'number' && k === 'maxiter')) $$('vxForm').querySelectorAll(`[data-field="${k}"]`).forEach(n => { if (n !== t) n.value = val; });
   renderChanges(); renderFoot();
 }
+$$('vxForm').addEventListener('input', e => { if (ed && e.target.matches('[data-vxnote]')) ed.draft.note = e.target.value; });
 $$('vxForm').addEventListener('input', e => { if (ed && e.target.dataset.field && e.target.type !== 'checkbox' && e.target.type !== 'radio') setField(e.target); });
 $$('vxForm').addEventListener('change', e => { if (ed && (e.target.dataset.uses || e.target.type === 'checkbox' || e.target.type === 'radio' || e.target.tagName === 'SELECT')) setField(e.target); });
 $$('vxForm').addEventListener('click', e => {
@@ -1188,7 +1193,7 @@ $$('vxPrimary').addEventListener('click', () => {
 $$('vxDraft').addEventListener('click', () => {
   if (!ed) return;
   const e = ENT[ed.key];
-  e.draft = { tag: (ed.draft.tag || '').trim(), cfg: clone(ed.draft.cfg), step: ed.step, savedAt: today() };
+  e.draft = { tag: (ed.draft.tag || '').trim(), note: (ed.draft.note || '').trim(), cfg: clone(ed.draft.cfg), step: ed.step, savedAt: today() };
   const o = ed.o;
   closeEditor();
   o.onDraft && o.onDraft();
@@ -1199,7 +1204,7 @@ function publish() {
   const ch = draftChanges();
   const labels = ch.map(c => c.k.toLowerCase());
   const note = labels.length ? 'Changed ' + (labels.length > 1 ? labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1] : labels[0]) : 'Published';
-  e.versions.push({ v, tag: ed.draft.tag.trim(), from: e.versions[e.versions.length - 1].v, date: today(), by: ME, note, cfg: clone(ed.draft.cfg) });
+  e.versions.push({ v, tag: ed.draft.tag.trim(), from: e.versions[e.versions.length - 1].v, date: today(), by: ME, note: (ed.draft.note || '').trim() || note, cfg: clone(ed.draft.cfg) });
   e.draft = null;
   const o = ed.o;
   closeEditor();

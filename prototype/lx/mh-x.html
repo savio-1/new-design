@@ -92,6 +92,11 @@ $('fDesc').closest('.mm-block').insertAdjacentHTML('afterend', `
       <span class="control"><input id="fTag" type="text" placeholder="e.g. v4" autocomplete="off" /></span>
       <span class="mx-help" id="fTagHelp"></span>
     </div>
+    <div class="field">
+      <label class="field-label t-body2-reg" for="fNote">What changed <span class="lx-opt">Optional</span></label>
+      <span class="control is-textarea"><textarea id="fNote" rows="2" maxlength="160" placeholder="e.g. Lower temperature for steadier answers"></textarea></span>
+      <span class="mx-help">Shown in the version history so others know what’s different in this version.</span>
+    </div>
   </div>`);
 $('modalTitle').insertAdjacentHTML('afterend', '<span class="mx-from" id="mxFrom" hidden></span>');
 const tagBad = () => { const t = $('fTag').value.trim(); return !t ? 'empty' : L.vers('model', MODELS[vm.i].lxId).some(x => x.tag.toLowerCase() === t.toLowerCase()) ? 'dup' : ''; };
@@ -104,6 +109,7 @@ function editAsNew(i) {
   $('mxFrom').textContent = `From ${verOf(m)}`;
   $('mxTagBlock').hidden = false;
   $('fTag').value = 'v' + (L.latest('model', m.lxId).v + 1);
+  $('fNote').value = '';
   refreshModal();
 }
 const baseOpen = openModal;
@@ -153,7 +159,7 @@ publishModel = function () {
   basePublish();
   const m = MODELS[i];
   m.lxId = id;
-  L.publishVersion('model', id, tag, { name: m.name, provider: m.provider, vendorModel: m.vendorModel, temp: m.temp }, 'Updated configuration');
+  L.publishVersion('model', id, tag, { name: m.name, provider: m.provider, vendorModel: m.vendorModel, temp: m.temp }, $('fNote').value.trim() || 'Updated configuration');
   renderCards();
   const card = document.querySelector(`#cardArea .card[data-index="${i}"]`);
   L.publishMoment({ kind: 'model', id, name: m.name, tag, el: card }).then(() => {

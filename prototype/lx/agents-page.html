@@ -36,7 +36,9 @@
 .agl-chip { flex: none; display: inline-flex; align-items: center; padding: 4px; border-radius: 6px; background: var(--backgrounds-card-bg-4, #323232); }
 .agl-chip img, .agl-chip svg { display: block; width: 16px; height: 16px; }
 .agl-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 80px; background: var(--backgrounds-card-bg-4, #323232);
-  font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; color: var(--text-primary); white-space: nowrap; }
+  font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; color: var(--text-secondary); white-space: nowrap; }
+.agl-badge[data-tiplist] { cursor: default; }
+.agl-badge[data-tiplist]:hover, .agl-badge[data-tiplist].is-on { color: var(--text-primary); }
 .agl-badge img { display: block; width: 16px; height: 16px; }
 .agl-badge.is-sub { font-weight: 400; color: var(--text-secondary); max-width: 150px; }
 .agl-badge.is-sub span { overflow: hidden; text-overflow: ellipsis; }
@@ -71,7 +73,9 @@ function modelChip(cfg) {
   const id = k.slice(6), m = L.latest('model', id), src = m && PROV[m.cfg.provider];
   return `<span class="agl-chip" title="${esc(L.nameOf('model', id))} ${esc(L.tagOf('model', id, cfg.pins[k]))}">${src ? `<img src="${src}" width="16" height="16" alt="">` : `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.8l1.5 4.1 4.1 1.5-4.1 1.5L8 13.2 6.5 8.9 2.4 7.4l4.1-1.5L8 1.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`}</span>`;
 }
-const badge = (src, n, title) => n ? `<span class="agl-badge" title="${esc(title)}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
+/* A resource count; hover (or focus) lists what it is — name and version — in the DS tag-list tooltip */
+const badge = (src, n, title, list) => n ? `<span class="agl-badge" tabindex="0" aria-label="${esc(title)}: ${esc((list || []).map(x => Array.isArray(x) ? x.join(' ') : x).join(', '))}" data-tiphead="${esc(title)}" data-tiplist="${esc(JSON.stringify(list || []))}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
+const SKILL_POOL = ['Claim Analyzer', 'Policy Tracker', 'Customer Insights', 'Risk Assessor', 'Fraud Detector', 'Report Writer', 'Tone Checker'];
 function card(e, i) {
   const l = L.latest('agent', e.id), c = (e.draft ? e.draft.cfg : l.cfg), key = 'agent:' + e.id, orch = isOrch(e), d = e.draft;
   const icon = (orch ? A.orch : A.single)[hash(e.id) % 7];
@@ -80,7 +84,12 @@ function card(e, i) {
   if (orch) {
     const subs = subsOf(e);
     chips += `<span class="agl-badge is-sub" title="Sub-agent"><img src="${A.subagent}" width="16" height="16" alt=""><span>${esc(L.nameOf('agent', subs[0].id))}</span></span>${subs.length > 1 ? `<span class="agl-badge is-more cq-more" tabindex="0" role="button" aria-label="${subs.length - 1} more sub-agents: ${esc(subs.slice(1).map(s => L.nameOf('agent', s.id)).join(', '))}" data-more="${esc(JSON.stringify(subs.slice(1).map(s => L.nameOf('agent', s.id))))}">+${subs.length - 1}</span>` : ''}`;
-  } else chips += badge(A.tools, nt, `${nt} tool${nt > 1 ? 's' : ''}`) + badge(A.skill, ns, `${ns} skill${ns > 1 ? 's' : ''}`) + badge(A.guard, ng, `${ng} guardrail${ng > 1 ? 's' : ''}`);
+  } else {
+    const tl = pins(c, 'tool').map(k => [L.nameOf('tool', k.slice(5)), L.tagOf('tool', k.slice(5), c.pins[k])]);
+    const sl = (c.skills || []).length ? c.skills.map(s => [s, 'v' + (hash(s) % 4 + 1)]) : Array.from({ length: ns }, (_, j) => { const s = SKILL_POOL[(hash(e.id) + j) % SKILL_POOL.length]; return [s, 'v' + (hash(s) % 4 + 1)]; });
+    const gl = (c.guards || []).map(g => [g, 'v' + (hash(g) % 3 + 1)]);
+    chips += badge(A.tools, nt, `${nt} tool${nt > 1 ? 's' : ''}`, tl) + badge(A.skill, ns, `${ns} skill${ns > 1 ? 's' : ''}`, sl) + badge(A.guard, ng, `${ng} guardrail${ng > 1 ? 's' : ''}`, gl);
+  }
   return `<div class="agl-card${d ? ' has-draft' : ''}${selKey === key ? ' is-selected' : ''}" data-agkey="${key}" style="--i:${i}" role="button" tabindex="0">
     ${orch ? '<span class="agl-corner">Orchestrator</span>' : ''}
     <div class="agl-card__top">
@@ -127,7 +136,12 @@ function openPanel(key) {
   const model = pins(c, 'model').map(pill).join('') || '—', tools = pins(c, 'tool').map(pill).join('') || '—';
   const skills = (c.skills || []).length ? c.skills.map(s => `<span class="ap-pill">${esc(s)}</span>`).join('') : '—';
   const guards = (c.guards || []).length ? c.guards.map(s => `<span class="ap-pill">${esc(s)}</span>`).join('') : '—';
-  const rows = [['Model', model], ['Tools', tools], ...(orch ? [['Sub-agents', subsOf(e).map(s => `<span class="ap-pill">${esc(L.nameOf('agent', s.id))}</span>`).join('')]] : []), ['Skills', skills], ['Guardrails', guards], ['Instructions', esc(String(c.instructions || '').split('\n')[0]), true]];
+  /* Everything the agent is built from (Figma · Agents building): the brief, the task, then what it's connected to */
+  const rows = [['Goal', c.goal, 'text'], ['Backstory', c.backstory, 'text'], ['Model', model],
+    ['Task instructions', c.instructions, 'text'], ['Expected output', c.expected, 'text'], ['Output parameter', c.outparam ? `<span class="ap-mono">${esc(c.outparam)}</span>` : '—'],
+    ['Context', c.context, 'text'], ['Tools', tools], ...(orch ? [['Sub-agents', subsOf(e).map(s => `<span class="ap-pill">${esc(L.nameOf('agent', s.id))}</span>`).join('')]] : []),
+    ['Skills', skills], ['Guardrails', guards], ...(orch ? [] : [['Sub-agent', c.subagent === 'true' ? 'Yes · used under an orchestrator' : 'No']]),
+    ['Max. iterations', esc(c.maxiter || '20')], ['Planning before executing', c.planning === 'true' ? 'On' : 'Off']];
   panel.open({ tags: [{ t: orch ? 'Orchestrator' : 'Agent', tone: orch ? 'indigo' : 'blue' }, ...(e.draft ? [{ t: `Draft ${e.draft.tag}`, tone: 'cyan' }] : [])],
     logo: `<img src="${icon}" width="32" height="32" alt="">`, title: c.name, ver: l.tag, desc: c.goal || '',
     key, tabs: [{ label: 'Configuration', html: () => AP.sec('Agent configuration', rows, AP.builder('Agent')) + L.apDetails('agent', id) }, L.apVersions('agent', id)] },
