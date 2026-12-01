@@ -361,9 +361,18 @@ def treat(t, name=''):
         m = re.search(r'<body[^>]*>', t)
         if m: t = t[:m.end()] + '\n' + SPRITE + t[m.end():]
         else: t = t.replace(TOKENS, TOKENS + SPRITE, 1)
+    t = add_motion(t)
     treat.log.append((name, stats))
     return t
 treat.log = []
+
+# Shared micro-interaction layer (prototype/motion.html): appended at the end of <body>
+# so it loads after every page's own styles and scripts.
+MOTION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'motion.html')).read()
+def add_motion(t):
+    if 'id="cqMotion"' in t: return t
+    i = t.rfind('</body>')
+    return (t[:i] + MOTION + t[i:]) if i >= 0 else t + MOTION
 
 if __name__ == '__main__':
     print(len(TOKENS), len(SPRITE), len(SEM), 'semantic', len(PRIM), 'primitives')
