@@ -1158,8 +1158,7 @@ function lpUses(kind, id, cfg) {
 function lpRow(e) {
   const kind = LP.kind, l = latest(kind, e.id), d = e.draft, first = vers(kind, e.id)[0];
   return `<div class="lp-row${d ? ' has-draft' : ''}" data-lpkey="${K(kind, e.id)}" role="button" tabindex="0">
-    <span class="vu-src">${logoOf(kind, e.id)}<span class="nm"><b class="cq-body1-med">${esc(l.cfg.name)}</b><span class="cq-caption-reg">${esc(l.cfg.desc || l.cfg.goal || '')}</span></span></span>
-    <span class="lp-ver">${d ? `<span class="lp-draft">Draft ${esc(d.tag || '')}</span><span class="cq-caption-reg">Live <span class="vu-tag">${esc(l.tag)}</span> · saved ${esc(d.savedAt || today())}</span>` : `<span class="vu-tag">${esc(l.tag)}</span>`}</span>
+    <span class="vu-src">${logoOf(kind, e.id)}<span class="nm"><span class="lp-nmrow"><b class="cq-body1-med">${esc(l.cfg.name)}</b><span class="vu-tag" title="Published version">${esc(l.tag)}</span>${d ? `<span class="lp-draft" title="Draft saved ${esc(d.savedAt || today())}">Draft ${esc(d.tag || '')}</span>` : ''}</span><span class="cq-caption-reg">${esc(l.cfg.desc || l.cfg.goal || '')}</span></span></span>
     <span class="lp-uses">${lpUses(kind, e.id, d ? d.cfg : l.cfg)}</span>
     <span class="vu-by"><span class="cq-body2-reg">${esc(l.by)}</span><span class="cq-caption-reg">Created by ${esc(first.by)}</span></span>
     <span class="lp-act">${d ? (draftBlockers(kind, e.id).length ? `<span class="lp-wait" title="Publish ${esc(draftBlockers(kind, e.id).join(', '))} first">Waits for ${esc(draftBlockers(kind, e.id).join(', '))}</span>` : `<button class="cq-btn cq-btn--primary cq-btn--sm" data-lpopen="${K(kind, e.id)}">Open draft</button>`) : `<button class="cq-btn cq-btn--ghost cq-btn--sm" data-lpedit="${K(kind, e.id)}">Edit as new version</button>`}</span>
@@ -1359,7 +1358,7 @@ function apOpen(key) {
     key, tabs: [{ label: 'Configuration', html: () => window.AP.sec(`${LABEL[x.kind]} configuration`, rows, BUILT_KINDS.includes(x.kind) && window.AP.builder ? window.AP.builder(LABEL[x.kind]) : '') + apDetails(x.kind, x.id) }, apVersions(x.kind, x.id)] },
     { edit: () => openDraft(key), builder: () => { apP.close(); openDraft(key); }, duplicate: () => toast(`Duplicated ${c.name} as a new ${LABEL[x.kind].toLowerCase()}.`), delete: () => { apP.close(); toast(`Deleted ${c.name} and its versions.`); } });
 }
-const lpHead = () => `<div class="lp-row lp-head cq-caption-med"><span>Name</span><span>Version</span><span>Uses</span><span>Last updated by</span><span></span></div>`;
+const lpHead = () => `<div class="lp-row lp-head cq-caption-med"><span>Name</span><span>Uses</span><span>Last updated by</span><span></span></div>`;
 function mountListPage(root, kind, o = {}) {
   Object.assign(LP, { root, kind, draftsOnly: !!o.draftsOnly, bar: !!o.bar });
   host.listKind = kind;

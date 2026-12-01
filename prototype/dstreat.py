@@ -141,6 +141,17 @@ def token_css():
         '.cq-btn--text { background: transparent; color: var(--text-coloured-blue); padding-left: 4px; padding-right: 4px; }',
         '.cq-btn--text:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }',
     ]
+    # Version tag (DS Version tag · Size=Compact): one look for the version beside every artifact name, on every page.
+    # Neutral grey for a published version, blue "Draft" for an artifact that has no published version yet
+    # (or "Draft v3" when a new version is saved but not published). 16px, 10px Geist Mono, 4px corners.
+    VT = '.agl-ver, .ap-ver, .mx-ver, .lp-card__v, .vx-ver, .vu-tag, .cq-vtag, .ae-rnm .ae-vtg'
+    DT = '.lp-draft, .agl-draft, .vx-drafttag, .as-card__draft, .cq-vtag--draft, .agl-ver.is-draft, .ap-ver.is-draft, .cq-vtag.is-draft'
+    o += [
+        VT + ' { flex: none; display: inline-flex !important; align-items: center; box-sizing: border-box; height: 16px !important; min-width: 0; padding: 0 4px !important; border: 0 !important; border-radius: 4px !important; background: var(--backgrounds-badge-grey) !important; color: var(--text-secondary) !important; font: 500 10px/16px var(--font-geist-mono) !important; letter-spacing: 0 !important; white-space: nowrap; vertical-align: middle; text-transform: none; }',
+        DT + ' { flex: none; display: inline-flex !important; align-items: center; box-sizing: border-box; height: 16px !important; padding: 0 5px !important; border: 0 !important; border-radius: 4px !important; background: var(--backgrounds-badge-blue) !important; color: var(--text-coloured-blue) !important; font: 500 10px/16px var(--font-geist) !important; letter-spacing: 0 !important; white-space: nowrap; vertical-align: middle; }',
+        '.vx-ver--old { color: var(--text-teritiary) !important; }',
+        '.ax-v { font-size: 10px; }',
+    ]
     o.append('</style>')
     return '\n'.join(o) + '\n'
 

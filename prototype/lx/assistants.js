@@ -215,7 +215,7 @@ const STAT = { publishing: ['Assistant is getting deployed. Please try after som
 function card(a, i) {
   /* same anatomy and metrics as the Agents card (agents-page.html): 32px icon, name + version, description, resource chips, owner + ⋯ */
   const s = STAT[a.status], lx = a.lx && L.ent('assistant', a.id), d = lx && lx.draft;
-  const ver = lx ? L.latest('assistant', a.id).tag : (a.status === 'draft' ? '' : 'v1');
+  const ver = a.status === 'draft' ? '' : lx ? L.latest('assistant', a.id).tag : 'v1';
   const A = window.AG_ASSETS || {}, m = modelOf(a.model);
   const badge = (src, n, title) => n ? `<span class="agl-badge" title="${esc(title)}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
   const chips = (m ? `<span class="agl-chip" title="${esc(m.name)}">${prov(m.p, 16)}</span>` : '')
@@ -224,8 +224,8 @@ function card(a, i) {
     + badge(A.guard, a.guards.length, `${a.guards.length} guardrail${a.guards.length > 1 ? 's' : ''}`);
   return `<div class="agl-card as-card${a.status === 'offline' ? ' is-off' : ''}${d ? ' has-draft' : ''}${st.sel === a.id ? ' is-selected' : ''}" data-ascard="${esc(a.id)}"${a.lx ? ` data-lpkey="assistant:${esc(a.id)}"` : ''} style="--i:${i}" role="button" tabindex="0" aria-label="Open ${esc(a.name)}">
     <div class="agl-card__top">
-      <div class="agl-card__row">${logo(32, a.status === 'offline' || a.status === 'draft', a.id)}<span class="agl-name">${esc(a.name)}</span>${ver ? `<span class="agl-ver">${esc(ver)}</span>` : ''}${d ? `<span class="agl-draft">Draft ${esc(d.tag)}</span>` : ''}
-        <span class="as-card__state">${s ? `<span class="as-stat" tabindex="0" aria-label="${esc(s[0])}">${s[1](18)}<span class="as-tip" role="tooltip">${esc(s[0])}</span></span>` : ''}${a.status === 'draft' ? '<span class="as-card__draft">Draft</span>' : ''}</span></div>
+      <div class="agl-card__row">${logo(32, a.status === 'offline' || a.status === 'draft', a.id)}<span class="agl-name">${esc(a.name)}</span>${ver ? `<span class="agl-ver" title="Published version">${esc(ver)}</span>` : `<span class="agl-ver is-draft" title="Not published yet">Draft</span>`}${d && ver ? `<span class="agl-draft" title="A new version is saved as a draft">Draft ${esc(d.tag)}</span>` : ''}
+        <span class="as-card__state">${s ? `<span class="as-stat" tabindex="0" aria-label="${esc(s[0])}">${s[1](18)}<span class="as-tip" role="tooltip">${esc(s[0])}</span></span>` : ''}</span></div>
       <div class="agl-desc"><span>${esc(a.desc || 'No description yet')}</span></div>
     </div>
     <div class="agl-card__bottom">
@@ -353,7 +353,7 @@ function renderTop() {
   else if (s === 'offline') acts = `<span class="asb-state is-off"><i></i>Offline<button data-asb="online">Bring online</button></span><button class="cq-btn cq-btn--outline2" data-asb="chat" disabled title="Chat opens once it is live">${I.chatPlus(18)}Launch chat</button><button class="cq-btn cq-btn--primary" data-asb="publish"${r ? '' : ' disabled'}>Publish</button>`;
   else acts = `<button class="cq-btn cq-btn--outline2" data-asb="chat"${r ? '' : ' disabled title="Pick a model and fill Domain & Experience to try it"'}>${I.chatPlus(18)}Launch chat</button><button class="cq-btn cq-btn--tonal" data-asb="draft">Draft</button><button class="cq-btn cq-btn--primary" data-asb="publish"${r ? '' : ' disabled title="Model and Domain & Experience are required"'}>Publish</button>`;
   $('#asbTop').innerHTML = `<div class="asb-crumb"><button class="as-sq" data-asb="back" aria-label="Back to assistants">${I.chevL(14)}</button>
-      <span class="as-home" data-asb="back">${I.asst(18)}Assistants</span><span>/</span>${st.rename ? `<input id="asRen" value="${esc(a.name)}" aria-label="Assistant name" maxlength="60">` : `<b>${esc(a.name)}</b><button class="as-pen" data-asb="rename" aria-label="Rename">${I.pen(16)}</button>`}</div>
+      <span class="as-home" data-asb="back">${I.asst(18)}Assistants</span><span>/</span>${st.rename ? `<input id="asRen" value="${esc(a.name)}" aria-label="Assistant name" maxlength="60">` : `<b>${esc(a.name)}</b>${(() => { const v = s === 'draft' || a.isNew ? '' : a.lx && L.ent('assistant', a.id) ? L.latest('assistant', a.id).tag : 'v1'; return v ? `<span class="cq-vtag" title="Published version">${esc(v)}</span>` : '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'; })()}<button class="as-pen" data-asb="rename" aria-label="Rename">${I.pen(16)}</button>`}</div>
     <div class="asb-seg" role="tablist" aria-label="View"><button class="${st.mode === 'editor' ? 'is-on' : ''}" data-asb="editor" role="tab" aria-selected="${st.mode === 'editor'}">${I.editor(18)}Editor</button><button class="${st.mode === 'logs' ? 'is-on' : ''}" data-asb="logs" role="tab" aria-selected="${st.mode === 'logs'}">${I.logs(18)}Logs</button></div>
     <div class="asb-act">${acts}<button class="as-dots" data-asb="more" aria-label="More options" aria-haspopup="menu" aria-expanded="false">${I.dotsV(20)}</button></div>`;
   if (st.rename) { const i = $('#asRen'); i.focus(); i.select(); }
