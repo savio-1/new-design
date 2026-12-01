@@ -152,3 +152,39 @@ cd prototype && python3 build4.py inputs/base-shell.html inputs/builder-page.htm
    Use 1440×820 frames, arrows/labels between steps, and DS instances only.
 4. Implement the same flow in the artifact (`prototype/`), build, test with Playwright, publish to the same URL.
 5. Tell the user to publish the DS library, then swap the stand-ins.
+
+---
+
+## Progress log — session 2 (1 Dec 2026)
+
+### Artifact (done, published v58 to the same URL)
+- `prototype/lx/assistants-page.html` + `prototype/lx/assistants.js` implement the whole flow (landing, new modal, builder canvas + node panels + pickers, publish lifecycle, chat). Test: `node tests/t-assistants.js [light|dark] <outDir>` (all checks pass, both themes).
+- Landing cards reuse the Agents card CSS (`agl-*`, injected by build4.py from `lx/agents-page.html`), so spacing/metrics match the Agents page (430×130 cards, 12px grid gap).
+- Card + chat-hero icons = DS builder assistant icons (`Illustration/AI assistant`, PNG exports in `prototype/assets/asst-*.png`); hub orb = new round variant (`assets/assistant-orb-blue-violet.png`).
+- dstreat.py fix: CSS comments are shielded before declaration parsing (a comment containing "colour: white" had turned `--white` into a self-reference on every page).
+- Old tests `t-agent.js` etc. fail on the pre-fix build too (stale selectors), not regressions.
+
+### DS library (HimR0mebP9NQmNK0LQ9MQC) — added/changed, NOT yet published
+| Component | Node id | Page |
+|---|---|---|
+| Assistant builder/Config node (Kind×State, 18) | 4090:507 | ↳ Assistant builder (4090:2) |
+| Assistant builder/Hub node | 4092:207 | ↳ Assistant builder |
+| Assistant builder/Connector (Shape×State, 6) | 4092:227 | ↳ Assistant builder |
+| Assistant builder/Panel header | 4109:424 | ↳ Assistant builder |
+| Assistant builder/Resource option (4) | 4109:496 | ↳ Assistant builder |
+| Input/Rich text field (4 states) | 4110:457 | ↳ Assistant builder |
+| Illustration/AI assistant · Round (6 colours × S/M/L) | 4097:319 (L Blue violet 4097:127) | ↳ Iconography |
+| Icons Underline / List bullets / List numbers | 4094:106 / 4094:114 / 4094:121 | ↳ Iconography |
+| Card/Assistant — now Agent-card anatomy + Status (Live/Deploying/Offline/Draft) × State | 3903:561 | ↳ Cards |
+| Shell/Nav bar · Assistant — now a set, Stage=Draft/Ready/Publishing/Live/Offline | 4107:2681 | ↳ Platform shell |
+| Chat/Welcome hero | 4112:927 | ↳ Assistant & chat |
+| Chat/User message | 4112:942 | ↳ Assistant & chat |
+| Chat/Answer (Reasoning Collapsed/Expanded) | 4112:1066 | ↳ Assistant & chat |
+| Chat/Assistant configuration panel | 4112:1067 | ↳ Assistant & chat |
+
+Existing DS pieces to reuse for pickers: Modal 6ffe9632…, Picker card/Guardrail add1cd6b…, Picker card/LLM f4003ebd…, Card/Model 3e727d48…, Dropdown/Combobox 0edeb79e…, Dropdown/Combobox field 5e6b8923…, Dropdown/Menu 3495ca77…, Dropdown/Option (local 3879:878), Menu/Filter panel 9f75e8e5…, Sidebar nav item 0a3f8c76…, Table/Row ca3f77d3…, Menu/Action menu 7ccf44d5…, Card/Context bundle f4669e62….
+
+### Still to do
+1. AI assistant file (d2Aeg6YIYnO838TlkmAkRP): `_ Local components` stand-ins for the table above (labelled "LOCAL STAND-IN — swap to library … after publish").
+2. New page `Assistants — Flow (DS)` with numbered sections 1 Landing · 2 Create · 3 Builder canvas · 4 Pickers & modals · 5 Publish lifecycle · 6 Chat (1440×820 frames, DS instances only, light mode).
+3. Ask the user to publish the library, then swap stand-ins.
