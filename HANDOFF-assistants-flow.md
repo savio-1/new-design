@@ -195,5 +195,5 @@ Built only from published library instances (light mode set explicitly on each s
 No local stand-ins were needed (the library was published first).
 
 ### Open items
-- Card/Assistant: the status variants' Name/Version/Description text-property bindings were fixed in the library after the publish (and descriptions now truncate to one line). Republish the library; the flow page currently overrides those texts directly.
+- Card/Assistant property fix republished (1 Dec); all 36 flow-page cards now use the Name/Version/Description properties (no direct text overrides).
 - Canvas dot grid is not drawn (plain Backgrounds/Canvas/builder) — the source uses thousands of ellipses per screen.
