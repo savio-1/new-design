@@ -362,7 +362,7 @@ function nodeFilled(k, a) {
   return k === 'model' ? !!a.model : k === 'de' ? !!(a.domain.trim() && a.exp.trim()) : !!(a[k] && a[k].length);
 }
 function nodeVal(k, a) {
-  const chips = (arr, src, mark) => { const f = byId(src, arr[0]); return `<span class="as-chip">${mark(f)}<span>${esc(f.name)}</span></span>${arr.length > 1 ? `<span class="as-more">+${arr.length - 1}</span>` : ''}`; };
+  const chips = (arr, src, mark) => { const f = byId(src, arr[0]); return `<span class="as-chip">${mark(f)}<span>${esc(f.name)}</span></span>${arr.length > 1 ? `<span class="as-more cq-more" tabindex="0" role="button" aria-label="${arr.length - 1} more: ${esc(arr.slice(1).map(id => (byId(src, id) || {}).name).filter(Boolean).join(', '))}" data-more="${esc(JSON.stringify(arr.slice(1).map(id => (byId(src, id) || {}).name).filter(Boolean)))}">+${arr.length - 1}</span>` : ''}`; };
   if (k === 'model') { const m = modelOf(a.model); return `<span class="as-chip">${prov(m.p)}<span>${esc(m.name)}</span></span>`; }
   if (k === 'de') return `<span class="as-chip"><span>${esc(a.domain.replace(/\s+/g, ' ').trim())}</span></span>`;
   if (k === 'tools') return chips(a.tools, TOOLS, t => tmark(t.mk, 18));
