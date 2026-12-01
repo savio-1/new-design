@@ -70,12 +70,14 @@
 .ap-row.is-text .k { padding-top: 2px; }
 /* Long text keeps the row's layout: label left, value right on one line with an ellipsis; "Show more" opens it in the same right-hand column */
 .ap-mono { font: 400 13px/20px var(--font-geist-mono); color: var(--text-secondary); }
-.ap-clamp { flex: 0 1 auto; min-width: 0; max-width: 72%; margin-left: auto; display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+.ap-clamp { flex: 0 1 auto; min-width: 0; max-width: 72%; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .ap-clamp__t { min-width: 0; margin: 0; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap-clamp.is-open { flex-direction: column; align-items: flex-end; gap: 2px; }
 .ap-clamp.is-open .ap-clamp__t { white-space: pre-line; overflow: visible; text-align: left; }
-.ap-clamp__btn { flex: none; padding: 0; border: 0; background: none; cursor: pointer; font: 500 12px/20px var(--font-geist); letter-spacing: -0.24px; color: var(--text-coloured-blue); }
-.ap-clamp__btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ap-clamp__btn { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; color: var(--strokes-icon-default, #616161); }
+.ap-clamp__btn svg { display: block; transition: transform .18s ease; }
+.ap-clamp__btn:hover { background: var(--backgrounds-hover, rgba(0,0,0,.05)); color: var(--text-primary); }
+.ap-clamp.is-open .ap-clamp__btn svg { transform: rotate(180deg); }
 .ap-clamp__btn:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 2px var(--strokes-type-focus, #0d99ff); }
 .ap-pill { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 12px; background: var(--backgrounds-card-bg-4); border: 1px solid var(--strokes-line-3);
   font: 400 12px/16px var(--font-geist); color: var(--text-secondary); white-space: nowrap; }
@@ -342,10 +344,10 @@ window.AP = (function () {
   /* v is plain text (escaped here); "Show more" appears only when the text runs past one line */
   const textRow = (k, v) => { const t = String(v || '').trim();
     if (!t) return `<div class="ap-row"><span class="k">${esc(k)}</span><span class="v">—</span></div>`;
-    return `<div class="ap-row is-text"><span class="k">${esc(k)}</span><div class="ap-clamp"><p class="ap-clamp__t">${esc(t)}</p><button type="button" class="ap-clamp__btn" data-apclamp aria-expanded="false" hidden>Show more</button></div></div>`; };
+    return `<div class="ap-row is-text"><span class="k">${esc(k)}</span><div class="ap-clamp"><p class="ap-clamp__t">${esc(t)}</p><button type="button" class="ap-clamp__btn" data-apclamp aria-expanded="false" aria-label="Show the full ${esc(k.toLowerCase())}" title="Show all" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>`; };
   const fitClamps = el => (el || document).querySelectorAll('.ap-clamp:not(.is-open)').forEach(c => { const t = c.firstElementChild, b = c.lastElementChild; b.hidden = !(t.scrollWidth > t.clientWidth + 1 || /\n/.test(t.textContent)); });
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apclamp]'); if (!b) return; e.stopPropagation();
-    const c = b.parentElement, open = !c.classList.contains('is-open'); c.classList.toggle('is-open', open); b.textContent = open ? 'Show less' : 'Show more'; b.setAttribute('aria-expanded', String(open)); }, true);
+    const c = b.parentElement, open = !c.classList.contains('is-open'); c.classList.toggle('is-open', open); b.title = open ? 'Show less' : 'Show all'; b.setAttribute('aria-expanded', String(open)); }, true);
   new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('.ap-clamp, .ap-row') || n.querySelector('.ap-clamp'))))) requestAnimationFrame(() => fitClamps()); }).observe(document.documentElement, { childList: true, subtree: true });
   addEventListener('resize', () => fitClamps());
   const sec = (title, rows, action) => `<section class="ap-sec">${title ? (action ? `<div class="ap-sec__row"><p class="ap-sec__h">${esc(title)}</p>${action}</div>` : `<p class="ap-sec__h">${esc(title)}</p>`) : ''}<div class="ap-rows">${rows.map(([k, v, long]) => long === 'text' ? textRow(k, v) : `<div class="ap-row"><span class="k">${esc(k)}</span><span class="v${long ? ' is-long' : ''}">${v}</span></div>`).join('')}</div></section>`;
