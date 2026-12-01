@@ -225,8 +225,11 @@ window.AP = (function () {
     del: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.33334 5.83333H16.6667" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M4.16666 5.83333L4.99999 15.8333C4.99999 16.2754 5.17558 16.6993 5.48815 17.0118C5.80071 17.3244 6.22463 17.5 6.66666 17.5H13.3333C13.7754 17.5 14.1993 17.3244 14.5118 17.0118C14.8244 16.6993 15 16.2754 15 15.8333L15.8333 5.83333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
   };
   /* the row of actions alone, for panels that keep their own top part */
-  const actions = name => `<div class="ap-actions">
-      <button class="ap-btn ap-btn--primary" data-apact="edit">${I.edit}Edit as new version</button>
+  /* agents, assistants and automations are edited in their builder, so that is their primary action */
+  const BUILT = o => /^(agent|assistant|auto|automation):/.test((o && o.key) || '');
+  const actions = (name, built) => `<div class="ap-actions">
+      ${built ? `<button class="ap-btn ap-btn--primary" data-apact="builder" title="Open in the builder. Changes there are saved as a new version.">${BUILD_IC}Open builder</button>`
+        : `<button class="ap-btn ap-btn--primary" data-apact="edit">${I.edit}Edit as new version</button>`}
       <button class="ap-btn ap-btn--secondary ap-btn--split" data-apact="share" aria-haspopup="menu" aria-expanded="false"><span class="ap-btn__l">${I.share}Share</span><span class="ap-btn__chev">${I.chev}</span></button>
       <button class="ap-more" data-apact="more" aria-label="More options for ${esc(name || 'this item')}" aria-haspopup="menu" aria-expanded="false">${I.dots}</button>
     </div>`;
@@ -241,7 +244,7 @@ window.AP = (function () {
           ${o.desc ? `<p class="ap-desc">${esc(o.desc)}</p>` : ''}
         </div>
       </div>
-      ${actions(o.title)}
+      ${actions(o.title, BUILT(o))}
     </div>`;
   }
   let menu = null, menuH = null, menuBtn = null;
@@ -430,7 +433,8 @@ window.AP = (function () {
   /* Agents, automations and assistants are built on a canvas: their Configuration tab leads with a way into the builder */
   /* DS icon: External link (348:138511) */
   const BUILD_IC = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 5H5a1.67 1.67 0 0 0-1.67 1.67V15A1.67 1.67 0 0 0 5 16.67h8.33A1.67 1.67 0 0 0 15 15v-5M9.17 10.83l7.5-7.5M12.5 3.33h4.17V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const builder = kindLabel => `<button class="ap-btn ap-builder__btn" data-apact="builder" title="Open this ${esc(kindLabel.toLowerCase())} in the builder. Changes there are saved as a new version.">${BUILD_IC}Open builder</button>`;
+  /* the builder is opened from the header's primary button now; the section keeps no button of its own */
+  const builder = () => '';
   const tabs = (kindLabel, rows, det, versionsHtml) => [
     { label: 'Configuration', html: () => sec(`${kindLabel} configuration`, rows, /^(Automation|Agent|Assistant)$/.test(kindLabel) ? builder(kindLabel) : '') + details(det) },
     { label: 'Versions', html: () => versionsHtml() },
