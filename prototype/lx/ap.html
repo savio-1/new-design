@@ -34,8 +34,8 @@
 .ap-builder__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ap-builder__t b { font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-primary); }
 .ap-builder__t span { font: 400 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
-.ap-builder__btn { flex: none; height: 28px; padding: 4px 10px; font-size: 13px; background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); }
-.ap-builder__btn:hover { background: var(--backgrounds-button-hover-tonal-1); }
+.ap-builder__btn { flex: none; height: 28px; padding: 4px 10px; font-size: 13px; background: var(--backgrounds-button-primary); color: var(--text-button-white); }
+.ap-builder__btn:hover { background: var(--backgrounds-button-primary); filter: brightness(.92); }
 .ap-more { width: 32px; height: 32px; flex: none; border-radius: 8px; display: grid; place-items: center; color: var(--text-teritiary); cursor: pointer; transition: background .15s ease; }
 .ap-more:hover, .ap-more[aria-expanded="true"] { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
 .ap-menu { position: fixed; z-index: 140; width: 200px; display: none; flex-direction: column; padding: 6px; border-radius: 10px; box-sizing: border-box;
@@ -61,7 +61,7 @@
 .ap-sec:last-child { border-bottom: 0; }
 .ap-sec__h { margin: 0; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); text-transform: uppercase; }
 .ap-rows { display: flex; flex-direction: column; }
-.ap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--strokes-line-3); }
+.ap-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 8px 0; border-bottom: 1px solid var(--strokes-line-3); }
 .ap-row:last-child { border-bottom: 0; }
 .ap-row .k { flex: none; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
 .ap-row .v { min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); text-align: right; }
@@ -465,9 +465,21 @@ window.AP = (function () {
     const old = kids.find(k => k.classList.contains('cq-more')); if (old) old.remove();
     kids.forEach(k => k.classList.remove('cq-pill-hide'));
     const pills = [...box.children].filter(isPill);
-    /* side panel rows: more than 2 → 2 pills + "+N"; elsewhere more than 3 */
-    if (pills.length <= (box.closest('.ap-panel') ? KEEP : MAX)) return;
-    const rest = pills.slice(KEEP);
+    /* side panel rows: as many pills as fit on one line beside the label, then "+N".
+       Cards and lists: more than 3 → 2 pills + "+N". */
+    let keep = KEEP;
+    if (box.closest('.ap-panel')) {
+      const row = box.closest('.ap-row'), k = row && row.querySelector('.k');
+      const avail = row ? row.clientWidth - (k ? k.offsetWidth : 0) - 24 : box.clientWidth;
+      if (!avail || avail < 60) { if ((box._tries = (box._tries || 0) + 1) < 20) requestAnimationFrame(() => collapse(box)); return; }
+      const GAP = 4, MORE = 40; let used = 0; keep = 0;
+      for (let i = 0; i < pills.length; i++) {
+        const w = pills[i].offsetWidth + (i ? GAP : 0), last = i === pills.length - 1;
+        if (i === 0 || used + w + (last ? 0 : GAP + MORE) <= avail) { used += w; keep = i + 1; } else break;
+      }
+      if (keep >= pills.length) return;
+    } else if (pills.length <= MAX) return;
+    const rest = pills.slice(keep);
     rest.forEach(p => p.classList.add('cq-pill-hide'));
     const m = document.createElement('span');
     m.className = [...pills[0].classList].filter(c => c !== 'is-old').join(' ') + ' cq-more';
