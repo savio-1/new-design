@@ -194,6 +194,8 @@ const DOMAIN_EX = 'You are an expert in commercial and personal insurance claims
 const EXP_EX = 'Senior claims adjuster with 10+ years of experience. Explain decisions in plain language, cite the policy clause, and flag anything that needs a human review.';
 
 /* ── state ── */
+/* panels whose picks show as chips under a floating option list */
+const MULTI = ['tools', 'skills', 'guards', 'ctx'];
 const st = { tab: 'workspace', q: '', empty: false, cur: null, view: 'list', node: null, panel: null, zoom: 1, pan: [0, 0], mode: 'editor', menu: null, pop: null, hist: [], fut: [], ret: 'list', listOpen: true, mq: '' };
 const AS = {};
 const blank = (id, name, desc) => ({ id, name, desc, status: 'draft', model: null, domain: '', exp: '', tools: [], skills: [], guards: [], ctx: [], human: false, timeout: 30, notes: '', by: 'Savio Govindu', chats: [], dirty: false, isNew: true });
@@ -413,7 +415,7 @@ function fit() {
 
 /* ── node panels ── */
 function openNode(k) {
-  st.node = k; st.listOpen = true; st.mq = '';
+  st.node = k; st.listOpen = !(MULTI.includes(k) && cur()[k] && cur()[k].length); st.mq = '';
   renderCanvas();
   const P = $('#asbPanel');
   if (!k) { P.hidden = true; return; }
@@ -445,10 +447,12 @@ function renderPanel() {
     const extra = sel.filter(id => !conf.src.some(x => x.id === id)).map(id => byId(conf.all, id)).filter(Boolean);
     const rows = conf.src.concat(extra).filter(x => !q || x.name.toLowerCase().includes(q));
     body = `<div class="asp-lab"><span>${conf.lab}<span class="as-req"> *</span></span></div>
-      <div class="asp-sel is-focus"><span class="asp-sel__w"><input id="asMq" value="${esc(q)}" placeholder="Search" aria-label="${conf.lab}" autocomplete="off"></span><button class="as-new" data-asp="new-${k}">${conf.nw}</button></div>
-      <div class="cq-chips">${sel.map(id => { const x = byId(conf.all, id); return x ? `<span class="cq-chip" title="${esc(x.name)}"><span class="cq-chip__ic">${conf.ic(x)}</span><span class="cq-chip__n">${esc(x.name)}</span>${vtag(x.id)}<button type="button" class="cq-chip__x" data-asrm="${id}" aria-label="Remove ${esc(x.name)}">${I.x(12)}</button></span>` : ''; }).join('')}</div>
-      <div class="asp-list" role="listbox" aria-multiselectable="true">${rows.map(x => `<button class="asp-opt${sel.includes(x.id) ? ' is-checked' : ''}" role="option" aria-selected="${sel.includes(x.id)}" data-astog="${x.id}">${cb(sel.includes(x.id))}${conf.row(x)}</button>`).join('') || '<div class="asp-empty">Nothing matches.</div>'}
-      ${conf.view ? `<button class="as-link asp-all" data-asp="view-${conf.view}">${I.expand(16)}View all</button>` : ''}</div>`;
+      <div class="asp-dd${st.listOpen ? ' is-open' : ''}">
+        <div class="asp-sel${st.listOpen ? ' is-focus' : ''}" aria-expanded="${st.listOpen}"><span class="asp-sel__w"><input id="asMq" value="${esc(q)}" placeholder="Search" aria-label="${conf.lab}" autocomplete="off"></span><button class="as-new" data-asp="new-${k}">${conf.nw}</button></div>
+        <div class="asp-list" role="listbox" aria-multiselectable="true">${rows.map(x => `<button class="asp-opt${sel.includes(x.id) ? ' is-checked' : ''}" role="option" aria-selected="${sel.includes(x.id)}" data-astog="${x.id}">${cb(sel.includes(x.id))}${conf.row(x)}</button>`).join('') || '<div class="asp-empty">Nothing matches.</div>'}
+      ${conf.view ? `<button class="as-link asp-all" data-asp="view-${conf.view}">${I.expand(16)}View all</button>` : ''}</div>
+      </div>
+      <div class="cq-chips">${sel.map(id => { const x = byId(conf.all, id); return x ? `<span class="cq-chip" title="${esc(x.name)}"><span class="cq-chip__ic">${conf.ic(x)}</span><span class="cq-chip__n">${esc(x.name)}</span>${vtag(x.id)}<button type="button" class="cq-chip__x" data-asrm="${id}" aria-label="Remove ${esc(x.name)}">${I.x(12)}</button></span>` : ''; }).join('')}</div>`;
   }
   P.innerHTML = panelHead(n) + `<div class="asp-body">${body}</div>`;
   P.style.cssText = TONE(n.tone);
@@ -693,10 +697,11 @@ function wireBuilder() {
     const z = e.target.closest('[data-aszoom]'); if (z) { st.pop = null; if (z.dataset.aszoom === 'fit') return fit(); st.zoom = +z.dataset.aszoom; applyZoom(); return renderTb(); }
     const n = e.target.closest('[data-asnode]'); if (n && !st.moved) return openNode(n.dataset.asnode);
     const P = $('#asbPanel');
+    if (MULTI.includes(st.node) && st.listOpen && !e.target.closest('.asp-dd')) { st.listOpen = false; st.focusMq = false; renderPanel(); }
     if (P.contains(e.target)) {
       const a = cur();
       const mo = e.target.closest('[data-asmodel]'); if (mo) { st.listOpen = false; commit(x => { x.model = mo.dataset.asmodel; }); return renderPanel(); }
-      const tg = e.target.closest('[data-astog]'); if (tg) { const id = tg.dataset.astog; st.focusMq = false; commit(x => { x[st.node] = x[st.node].includes(id) ? x[st.node].filter(y => y !== id) : x[st.node].concat(id); }); return renderPanel(); }
+      const tg = e.target.closest('[data-astog]'); if (tg) { const id = tg.dataset.astog; st.focusMq = true; commit(x => { x[st.node] = x[st.node].includes(id) ? x[st.node].filter(y => y !== id) : x[st.node].concat(id); }); return renderPanel(); }
       const rm = e.target.closest('[data-asrm]'); if (rm) { const id = rm.dataset.asrm; commit(x => { x[st.node] = x[st.node].filter(y => y !== id); }); return renderPanel(); }
       const ex = e.target.closest('[data-asex]'); if (ex) { const ed = P.querySelector(`[data-f="${ex.dataset.asex}"]`); ed.innerText = ex.dataset.asex === 'dom' ? DOMAIN_EX : EXP_EX; st.hist.push(snapshot()); st.fut = []; ed.dispatchEvent(new Event('input')); renderTb(); return; }
       const p = e.target.closest('[data-asp]');
@@ -710,13 +715,19 @@ function wireBuilder() {
         if (v === 'newmodel') return toast('New models are added in the Model hub. Opening it there keeps this assistant as a draft.');
         return toast(v === 'new-tools' ? 'New tools are built in the Tools library.' : 'New skills are written in the Skills library.');
       }
-      const sel = e.target.closest('.asp-sel'); if (sel && !e.target.closest('button')) { const i = sel.querySelector('input'); if (i) i.focus(); }
+      const sel = e.target.closest('.asp-sel'); if (sel && !e.target.closest('button')) {
+        if (MULTI.includes(st.node) && !st.listOpen) { st.listOpen = true; st.focusMq = true; return renderPanel(); }
+        const i = sel.querySelector('input'); if (i) i.focus(); }
     }
   });
   B.addEventListener('input', e => {
-    if (e.target.id === 'asMq') { st.mq = e.target.value.trim().toLowerCase(); st.focusMq = true; renderPanel(); }
+    if (e.target.id === 'asMq') { st.mq = e.target.value.trim().toLowerCase(); st.focusMq = true; st.listOpen = true; renderPanel(); }
   });
   B.addEventListener('keydown', e => {
+    if (MULTI.includes(st.node) && e.target.closest && e.target.closest('.asp-dd')) {
+      if (e.key === 'Escape' && st.listOpen) { e.preventDefault(); st.listOpen = false; st.focusMq = true; return renderPanel(); }
+      if (e.target.id === 'asMq' && (e.key === 'ArrowDown' || e.key === 'Enter') && !st.listOpen) { e.preventDefault(); st.listOpen = true; st.focusMq = true; return renderPanel(); }
+    }
     if (e.target.id === 'asRen') { if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Enter' && e.target.value.trim()) { cur().name = e.target.value.trim(); renderCanvas(); renderList(); } st.rename = false; renderTop(); } return; }
     const n = e.target.closest('.asb-pill'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openNode(n.closest('[data-asnode]').dataset.asnode); }
   });
