@@ -6629,6 +6629,28 @@ else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask
 })();
 </script>
 
+<!-- ══ Builder tweaks ═════════════════════════════════════════════════
+     Applied to every page that carries the agent or assistant builder.
+     Loaded after each page's own styles so equal-specificity rules win. -->
+<style id="cqBuilderTweaks">
+/* Canvas fields sit on a dotted canvas of nearly the same grey, so they
+   carry the popover shadow (Effects/Shadow/Popover) for contrast. The
+   selected and focus rings stack on top of it. */
+.ag-card { box-shadow: var(--shadow-pop); transition: border-color var(--motion-fast, .14s) ease, background-color var(--motion-fast, .14s) ease, box-shadow var(--motion-base, .2s) ease; }
+.ag-node.is-sel .ag-card { box-shadow: 0 0 0 1px var(--blue-500), var(--shadow-pop); }
+.asb-pill { box-shadow: var(--shadow-pop); transition: border-color var(--motion-fast, .14s) ease, box-shadow var(--motion-base, .2s) ease; }
+.asb-node.is-focus .asb-pill { box-shadow: 0 0 0 2px var(--effects-focus-ring), var(--shadow-pop); }
+
+/* The agent builder is a full-screen workspace, like the assistant builder:
+   it covers the left navigation instead of sitting beside it. */
+.ag-wrap { left: 0; }
+body:has(.ag-wrap.is-open) .rail { z-index: 1; }
+
+/* Model options in the assistant builder use the same type as every other
+   picker option (Body2/Reg name, Caption line under it). */
+.asp-opt--model { gap: 2px; }
+.asp-opt--model b { font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; }
+</style>
 <!-- ══ CogentIQ motion layer ══════════════════════════════════════════
      One shared set of micro-interactions for every page. Durations and
      easings are tokens (mirrored in the design system's Motion page).
@@ -6648,6 +6670,17 @@ else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease-in: cubic-bezier(.4, 0, 1, 1);
   --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+  --motion-lift: 2px;        /* card hover */
+  --motion-pop: 4px;         /* popover and menu travel */
+  --motion-rise: 8px;        /* grid entrance travel */
+  --motion-modal: 10px;      /* modal travel */
+  --motion-toast: 12px;      /* toast travel */
+  --motion-press: .97;       /* buttons while pressed */
+  --motion-press-icon: .9;   /* icon buttons while pressed */
+  --motion-press-card: .995; /* cards while pressed */
+  --motion-enter-pop: .98;   /* popover starting scale */
+  --motion-enter-modal: .97; /* modal starting scale */
+  --motion-stagger: 28ms;    /* grid entrance step */
 }
 
 /* ── 1 · Every interactive surface eases its colours ─────────────── */
@@ -6675,8 +6708,8 @@ else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask
 }
 
 /* ── 2 · Buttons: soft press, quick release ──────────────────────── */
-:where(button, [role="button"], [class*="btn"]):where(:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"])):active { scale: .97; }
-:where([class*="icon-btn"], .ap-close, .ap-more, .ap-clamp__btn, .cq-icon-btn, [class*="-close"]):where(:not(:disabled)):active { scale: .9; }
+:where(button, [role="button"], [class*="btn"]):where(:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"])):active { scale: var(--motion-press); }
+:where([class*="icon-btn"], .ap-close, .ap-more, .ap-clamp__btn, .cq-icon-btn, [class*="-close"]):where(:not(:disabled)):active { scale: var(--motion-press-icon); }
 :where(.cq-btn--primary, .ap-btn--primary, .btn-primary, .ap-builder__btn):where(:not(:disabled)):hover { box-shadow: 0 2px 10px -2px rgba(13, 153, 255, .45); }
 
 /* ── 3 · Fields: the border and ring ease in on focus ────────────── */
@@ -6697,10 +6730,10 @@ else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask
     opacity var(--motion-base) var(--ease-standard);
 }
 :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .lx-mo__card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover {
-  translate: 0 -2px;
+  translate: 0 calc(var(--motion-lift) * -1);
   box-shadow: 0 6px 18px -8px rgba(18, 18, 18, .18), 0 2px 4px -2px rgba(18, 18, 18, .06);
 }
-:where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .lx-mo__card, .vx-card, .mx-card, [data-ascard], [data-agkey]):active { scale: .995; translate: 0 -1px; }
+:where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .lx-mo__card, .vx-card, .mx-card, [data-ascard], [data-agkey]):active { scale: var(--motion-press-card); translate: 0 calc(var(--motion-lift) * -.5); }
 :root[data-mode="dark"] :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover,
 :root:not([data-mode="light"]) :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover { box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .6); }
 :root[data-mode="light"] :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover { box-shadow: 0 6px 18px -8px rgba(18, 18, 18, .18), 0 2px 4px -2px rgba(18, 18, 18, .06); }
@@ -6720,12 +6753,12 @@ else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask
 .cq-enter-modal { animation: cq-modal var(--motion-slow) var(--ease-out) backwards; }
 .cq-enter-fade  { animation: cq-fade var(--motion-slow) var(--ease-standard) backwards; }
 .cq-enter-toast { animation: cq-toast var(--motion-slow) var(--ease-spring) backwards; }
-.cq-enter-rise  { animation: cq-rise var(--motion-xslow) var(--ease-out) backwards; animation-delay: calc(var(--cq-i, 0) * 28ms); }
-@keyframes cq-pop   { from { opacity: 0; translate: 0 -4px; scale: .98; } }
-@keyframes cq-modal { from { opacity: 0; translate: 0 10px; scale: .97; } }
+.cq-enter-rise  { animation: cq-rise var(--motion-xslow) var(--ease-out) backwards; animation-delay: calc(var(--cq-i, 0) * var(--motion-stagger)); }
+@keyframes cq-pop   { from { opacity: 0; translate: 0 calc(var(--motion-pop) * -1); scale: var(--motion-enter-pop); } }
+@keyframes cq-modal { from { opacity: 0; translate: 0 var(--motion-modal); scale: var(--motion-enter-modal); } }
 @keyframes cq-fade  { from { opacity: 0; } }
-@keyframes cq-toast { from { opacity: 0; translate: 0 12px; scale: .96; } }
-@keyframes cq-rise  { from { opacity: 0; translate: 0 8px; } }
+@keyframes cq-toast { from { opacity: 0; translate: 0 var(--motion-toast); scale: .96; } }
+@keyframes cq-rise  { from { opacity: 0; translate: 0 var(--motion-rise); } }
 
 /* tooltips and popovers that switch with opacity get a gentle travel too */
 :where(.cq-pilltip) { transition: opacity var(--motion-base) var(--ease-standard), translate var(--motion-base) var(--ease-out) !important; translate: 0 3px; }

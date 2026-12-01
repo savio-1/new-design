@@ -1958,7 +1958,7 @@ function closeSide() { if (!ag) return; ag.side = null; $id('agWrap').classList.
 const tick = `<svg class="tick" width="16" height="16"><use href="#ag-i-check"/></svg>`;
 /* ── Combobox (DS: Dropdown/Combobox) ──
    Closed it reads like a select. Clicked, it turns into a search field with a typing caret and an
-   inline action ("+ New …"), with multi-select options (checkbox at the end) underneath. */
+   inline action ("+ New …"), with multi-select options underneath (checkbox first, then the item's icon tile, name and caption — the same row in every picker). */
 const COMBO = {};
 const COMBO_SEARCH = '<svg class="cq-combo__ic" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const COMBO_PLUS = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
@@ -1976,7 +1976,7 @@ function comboHtml(id, opts, o) {
       ${CHEV}
     </div>
     <div class="cq-combo__menu" role="listbox" aria-multiselectable="true">${shown.map(x => `
-      <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : `<span class="cq-vtag is-draft" title="Draft · not published yet">Draft ${esc(x.draftVer || 'v1')}</span>`}</span>`}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
+      <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__cb">${COMBO_TICK}</span>${x.ic ? `<span class="cq-combo__tile"${x.c ? ` data-c="${x.c}"` : ''}>${x.ic}</span>` : ''}<span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : `<span class="cq-vtag is-draft" title="Draft · not published yet">Draft ${esc(x.draftVer || 'v1')}</span>`}</span>`}${x.sub ? `<span class="cq-combo__sub">${esc(x.sub)}</span>` : ''}</span></button>`).join('')
       || `<p class="cq-combo__empty">No ${esc(o.noun || 'tool')} called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
   </div>`;
 }
@@ -2004,7 +2004,7 @@ function renderSide() {
   if (k === 'tools') {
     const mine = pinsOf(c, 'tool'), left = all('tool').filter(t => !mine.includes(K('tool', t.id)));
     body.innerHTML = `
-      <div class="ag-sec">${label('Select tools', true)}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select', search: 'Search tools', create: 'New tool' })}
+      <div class="ag-sec">${label('Select tools', true)}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', ic: logoOf('tool', t.id), sub: TTYPE[latest('tool', t.id).cfg.ttype], on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select', search: 'Search tools', create: 'New tool' })}
         <div class="cq-chips">${mine.map(key => pinChip(ag, key, 'data-unpin')).join('')}</div></div>
       <div class="ag-sec">${label('Use a tool’s output as the final answer <span class="vx-hint" style="font-weight:400">(optional)</span>')}
         <div class="cq-control"><select data-f="finaltool"><option value="">Select</option>${mine.map(key => { const n = nameOf('tool', splitK(key).id); return `<option${c.finaltool === n ? ' selected' : ''}>${esc(n)}</option>`; }).join('')}</select>${CHEV}</div>
@@ -2013,7 +2013,7 @@ function renderSide() {
   if (k === 'skills' || k === 'guard') {
     const key = k === 'skills' ? 'skills' : 'guards', opts = k === 'skills' ? SKILL_OPTS : GUARD_OPTS;
     const noun = k === 'skills' ? 'skill' : 'guardrail', picked = c[key] || [], cid = k === 'skills' ? 'agSkills' : 'agGuards';
-    body.innerHTML = `<div class="ag-sec">${label(k === 'skills' ? 'Select skills' : 'Select guardrails')}${comboHtml(cid, opts.map(s => ({ v: s, label: s, on: picked.includes(s) })), { placeholder: 'Select', search: 'Search ' + noun + 's', create: 'New ' + noun, noun })}
+    body.innerHTML = `<div class="ag-sec">${label(k === 'skills' ? 'Select skills' : 'Select guardrails')}${comboHtml(cid, opts.map(s => ({ v: s, label: s, ic: agUse(ARMS[k].ic), c: k, sub: k === 'skills' ? 'Skill' : 'Guardrail', on: picked.includes(s) })), { placeholder: 'Select', search: 'Search ' + noun + 's', create: 'New ' + noun, noun })}
       <div class="cq-chips">${picked.map(s => `<span class="cq-chip" title="${esc(s)}"><span class="cq-chip__ic" data-c="${k}">${agUse(ARMS[k].ic)}</span><span class="cq-chip__n">${esc(s)}</span><button type="button" class="cq-chip__x" data-toggle="${key}" data-val="${esc(s)}" aria-label="Remove ${esc(s)}">${CHIP_X}</button></span>`).join('')}</div></div>`;
   }
 }
