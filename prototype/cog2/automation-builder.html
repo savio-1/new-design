@@ -6629,4 +6629,239 @@ else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask
 })();
 </script>
 
+<!-- ══ CogentIQ motion layer ══════════════════════════════════════════
+     One shared set of micro-interactions for every page. Durations and
+     easings are tokens (mirrored in the design system's Motion page).
+     Base transitions sit inside :where() so they carry no specificity:
+     any component that already defines its own transition, transform or
+     shadow keeps it. Movement uses the individual `translate` / `scale`
+     properties, which compose with a component's own `transform` instead
+     of replacing it. Everything stops for prefers-reduced-motion. -->
+<style id="cqMotion">
+:root {
+  --motion-instant: 80ms;    /* press feedback */
+  --motion-fast: 140ms;      /* colour, border, icon */
+  --motion-base: 200ms;      /* shadows, lifts, popovers */
+  --motion-slow: 280ms;      /* modals, panels, theme */
+  --motion-xslow: 420ms;     /* page and grid entrances */
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+}
+
+/* ── 1 · Every interactive surface eases its colours ─────────────── */
+:where(button, a, summary, label, input, select, textarea,
+  [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"],
+  [class*="btn"], [class*="card"], [class*="chip"], [class*="pill"], [class*="tag"], [class*="badge"],
+  [class*="row"], [class*="opt"], [class*="tile"], [class*="seg"], [class*="tab"], [class*="field"], [class*="control"],
+  [class*="item"], [class*="link"], [class*="toggle"], [class*="switch"], [class*="check"], [class*="node"], [class*="crumb"]) {
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    fill var(--motion-fast) var(--ease-standard),
+    stroke var(--motion-fast) var(--ease-standard),
+    outline-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard),
+    filter var(--motion-fast) var(--ease-standard),
+    scale var(--motion-instant) var(--ease-standard),
+    translate var(--motion-base) var(--ease-out);
+}
+/* icons inside controls: chevrons rotate, glyphs recolour */
+:where(button, [role="button"], [class*="btn"], summary, [class*="toggle"], [class*="head"]) :where(svg) {
+  transition: transform var(--motion-base) var(--ease-out), color var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+
+/* ── 2 · Buttons: soft press, quick release ──────────────────────── */
+:where(button, [role="button"], [class*="btn"]):where(:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"])):active { scale: .97; }
+:where([class*="icon-btn"], .ap-close, .ap-more, .ap-clamp__btn, .cq-icon-btn, [class*="-close"]):where(:not(:disabled)):active { scale: .9; }
+:where(.cq-btn--primary, .ap-btn--primary, .btn-primary, .ap-builder__btn):where(:not(:disabled)):hover { box-shadow: 0 2px 10px -2px rgba(13, 153, 255, .45); }
+
+/* ── 3 · Fields: the border and ring ease in on focus ────────────── */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, .cq-control, .cq-search, .control, [class*="search-field"]):focus-within {
+  transition-duration: var(--motion-base);
+}
+:where(input, textarea, select)::placeholder { transition: opacity var(--motion-base) var(--ease-standard); }
+:where(input, textarea):focus::placeholder { opacity: .55; }
+
+/* ── 4 · Cards and rows: a 2px lift with a deeper shadow ─────────── */
+:where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .mon-card, .lx-mo__card, .cq-card[role="button"], .cq-card[data-i], .vx-card, .hm-card, .mx-card, [data-ascard], [data-agkey], [data-lpkey].lp-card, .tool-row) {
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    translate var(--motion-base) var(--ease-out),
+    scale var(--motion-instant) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard);
+}
+:where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .lx-mo__card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover {
+  translate: 0 -2px;
+  box-shadow: 0 6px 18px -8px rgba(18, 18, 18, .18), 0 2px 4px -2px rgba(18, 18, 18, .06);
+}
+:where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .lx-mo__card, .vx-card, .mx-card, [data-ascard], [data-agkey]):active { scale: .995; translate: 0 -1px; }
+:root[data-mode="dark"] :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover,
+:root:not([data-mode="light"]) :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover { box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .6); }
+:root[data-mode="light"] :where(.agl-card, .lp-card, .au-card, .intg-card, .ac-card, .ck-card, .vx-card, .mx-card, [data-ascard], [data-agkey]):hover { box-shadow: 0 6px 18px -8px rgba(18, 18, 18, .18), 0 2px 4px -2px rgba(18, 18, 18, .06); }
+
+/* ── 5 · Toggles: switches glide, checks pop ─────────────────────── */
+:where(input[type="checkbox"], input[type="radio"], .vx-switch, [class*="switch"], [class*="check"], [role="switch"])::before,
+:where(input[type="checkbox"], input[type="radio"], .vx-switch, [class*="switch"], [class*="check"], [role="switch"])::after {
+  transition: transform var(--motion-base) var(--ease-spring), translate var(--motion-base) var(--ease-spring), left var(--motion-base) var(--ease-spring),
+    background-color var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard), scale var(--motion-base) var(--ease-spring);
+}
+/* only the box that was just clicked pops, not every checked box on load */
+:where(input[type="checkbox"], input[type="radio"]):checked:focus { animation: cq-check var(--motion-base) var(--ease-spring); }
+@keyframes cq-check { 40% { scale: .86; } }
+
+/* ── 6 · Overlays enter (added by the script when they open) ─────── */
+.cq-enter-pop   { animation: cq-pop var(--motion-base) var(--ease-out) backwards; }
+.cq-enter-modal { animation: cq-modal var(--motion-slow) var(--ease-out) backwards; }
+.cq-enter-fade  { animation: cq-fade var(--motion-slow) var(--ease-standard) backwards; }
+.cq-enter-toast { animation: cq-toast var(--motion-slow) var(--ease-spring) backwards; }
+.cq-enter-rise  { animation: cq-rise var(--motion-xslow) var(--ease-out) backwards; animation-delay: calc(var(--cq-i, 0) * 28ms); }
+@keyframes cq-pop   { from { opacity: 0; translate: 0 -4px; scale: .98; } }
+@keyframes cq-modal { from { opacity: 0; translate: 0 10px; scale: .97; } }
+@keyframes cq-fade  { from { opacity: 0; } }
+@keyframes cq-toast { from { opacity: 0; translate: 0 12px; scale: .96; } }
+@keyframes cq-rise  { from { opacity: 0; translate: 0 8px; } }
+
+/* tooltips and popovers that switch with opacity get a gentle travel too */
+:where(.cq-pilltip) { transition: opacity var(--motion-base) var(--ease-standard), translate var(--motion-base) var(--ease-out) !important; translate: 0 3px; }
+:where(.cq-pilltip.is-on) { translate: 0 0; }
+
+/* ── 7 · Theme switch cross-fades instead of flashing ────────────── */
+html.cq-theme-fade, html.cq-theme-fade *, html.cq-theme-fade *::before, html.cq-theme-fade *::after {
+  transition: background-color var(--motion-slow) var(--ease-standard), color var(--motion-slow) var(--ease-standard),
+    border-color var(--motion-slow) var(--ease-standard), fill var(--motion-slow) var(--ease-standard),
+    stroke var(--motion-slow) var(--ease-standard), box-shadow var(--motion-slow) var(--ease-standard) !important;
+}
+
+/* the view-transition version of the same cross-fade */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--motion-slow); animation-timing-function: var(--ease-standard); }
+
+/* ── 8 · Focus ring travels in rather than snapping ──────────────── */
+:where(button, a, input, select, textarea, [role="button"], [role="tab"], [tabindex]):focus-visible { transition-property: outline-color, outline-offset, box-shadow, background-color, border-color, color; }
+
+html { scroll-behavior: smooth; }
+
+/* ── Reduced motion: keep colour changes, drop movement ──────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cq-enter-pop, .cq-enter-modal, .cq-enter-toast, .cq-enter-rise { animation-name: cq-fade !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  :where(*):active, :where(*):hover { scale: none !important; translate: none !important; }
+  :where(input[type="checkbox"], input[type="radio"]):checked:focus { animation: none; }
+}
+</style>
+<script id="cqMotionJs">
+(function () {
+  if (window.CQMotion) return;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* What counts as an overlay, and which entrance it gets */
+  var KINDS = [
+    ['toast', '[class*="toast"], [role="status"].is-on, .cq-notice'],
+    ['modal', '.cq-modal, [class*="-modal"]:not([class*="__"]):not([class*="scrim"]), [class*="modal-box"], .ag-box, [role="dialog"]:not(.ap-panel):not([class*="scrim"])'],
+    ['fade', '.cq-scrim, [class*="scrim"]:not([class*="__"])'],
+    ['pop', '[role="menu"], [role="tooltip"]:not(.cq-pilltip), .cq-pop, .ap-menu, .cq-menu, .cq-combo__menu, .tag-pop, [class*="dropdown__menu"], [class*="-pop"]:not([class*="__"]):not([class*="pop-i"]), [class*="popover"], [class*="__menu"]:not([class*="item"])']
+  ];
+  var SEL = KINDS.map(function (k) { return k[1]; }).join(',');
+  function kindOf(el) { for (var i = 0; i < KINDS.length; i++) { try { if (el.matches(KINDS[i][1])) return KINDS[i][0]; } catch (e) {} } return null; }
+  function visible(el) { if (!el.isConnected) return false; var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.hidden; }
+  function enter(el) {
+    var k = kindOf(el); if (!k || !visible(el) || el._cqIn) return;
+    /* leave alone anything that already animates its own entrance */
+    var cs = getComputedStyle(el);
+    if (cs.animationName !== 'none' && !/^cq-/.test(cs.animationName)) return;
+    var dur = Math.max.apply(null, cs.transitionDuration.split(',').map(parseFloat));
+    if (!/outline-color/.test(cs.transitionProperty) && /(^|,\s*)(opacity|transform|all)\s*(,|$)/.test(cs.transitionProperty) && dur > 0) return;
+    var cls = 'cq-enter-' + k; el._cqIn = true;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    var done = function () { el.classList.remove(cls); el._cqIn = false; el.removeEventListener('animationend', done); };
+    el.addEventListener('animationend', done); setTimeout(done, 700);
+  }
+  /* an element that just opened, plus any overlays inside it that are now showing */
+  function opened(root) {
+    if (root.nodeType !== 1) return;
+    if (root.matches && root.matches(SEL)) enter(root);
+    if (root.querySelectorAll) root.querySelectorAll(SEL).forEach(function (n) { if (n.offsetParent || getComputedStyle(n).position === 'fixed') enter(n); });
+  }
+  var OPEN = /(^|\s)(is-open|is-on|open|is-visible|is-shown|show|active)(\s|$)/;
+  function watch() {
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === 'attributes') {
+          var el = m.target;
+          if (m.attributeName === 'hidden' && m.oldValue !== null && !el.hidden) opened(el);
+          else if (m.attributeName === 'class' && OPEN.test(el.className && el.className.baseVal === undefined ? el.className : '') && !OPEN.test(m.oldValue || '')) opened(el);
+          else if (m.attributeName === 'aria-hidden' && m.oldValue === 'true' && el.getAttribute('aria-hidden') === 'false') opened(el);
+          else if (m.attributeName === 'style' && /display:\s*none/.test(m.oldValue || '') && !/display:\s*none/.test(el.getAttribute('style') || '')) opened(el);
+        } else {
+          /* toasts, menus and modals that are created when they open */
+          m.addedNodes.forEach(function (n) {
+            if (n.nodeType !== 1 || !n.matches) return;
+            var k = kindOf(n); if (k === 'toast' || k === 'modal' || (k === 'pop' && n.parentNode === document.body)) requestAnimationFrame(function () { enter(n); });
+          });
+        }
+      });
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'aria-hidden', 'style'] });
+    /* Theme switches cross-fade. Where the browser has view transitions, the
+       switch runs inside one: the old and new screens are snapshotted and
+       dissolved on the GPU, which stays smooth however many elements change
+       colour. The toggle click and the shell's theme message are caught in the
+       capture phase, ahead of the page's own handlers, and replayed inside the
+       transition. Elsewhere a short colour transition on every element does
+       the same job, and the observer below covers any other route. */
+    var replay = false, vtOn = false;
+    function fadeTheme() {
+      if (vtOn) return;
+      var h = document.documentElement; h.classList.add('cq-theme-fade'); clearTimeout(h._cqT);
+      /* the timer starts once the new colours have painted, so a slow first frame cannot cut the fade short */
+      requestAnimationFrame(function () { requestAnimationFrame(function () { h._cqT = setTimeout(function () { h.classList.remove('cq-theme-fade'); }, 340); }); });
+    }
+    function inTransition(run) {
+      if (reduce || !document.startViewTransition) return false;
+      replay = true; vtOn = true;
+      try {
+        var vt = document.startViewTransition(function () { try { run(); } finally { replay = false; } });
+        vt.finished.then(function () { vtOn = false; }, function () { vtOn = false; });
+      } catch (err) { replay = false; vtOn = false; return false; }
+      return true;
+    }
+    var THEME_CTL = '#themeToggle, button[data-pref], [data-theme-toggle], [data-theme-set], [data-mode-set]';
+    document.addEventListener('click', function (e) {
+      if (replay || !e.target.closest) return;
+      var t = e.target.closest(THEME_CTL); if (!t || t.getAttribute('aria-pressed') === 'true') return;
+      if (document.startViewTransition && !reduce) { e.stopImmediatePropagation(); e.preventDefault(); inTransition(function () { t.click(); }); }
+      else fadeTheme();
+    }, true);
+    window.addEventListener('message', function (e) {
+      var d = e.data; if (replay || !d || !d.cqTheme || d.cqTheme === document.documentElement.getAttribute('data-mode')) return;
+      if (document.startViewTransition && !reduce && document.visibilityState === 'visible') {
+        e.stopImmediatePropagation();
+        inTransition(function () { window.dispatchEvent(new MessageEvent('message', { data: d, origin: e.origin, source: e.source })); });
+      } else fadeTheme();
+    }, true);
+    new MutationObserver(function (ms) {
+      if (!ms.some(function (m) { return m.attributeName === 'data-mode' || m.attributeName === 'data-theme' || (m.attributeName === 'class' && /dark|light/.test((m.oldValue || '') + document.documentElement.className)); })) return;
+      fadeTheme();
+    }).observe(document.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ['data-mode', 'data-theme', 'class'] });
+  }
+  /* first paint: card grids and list rows rise in with a short stagger, once */
+  function stagger() {
+    var groups = document.querySelectorAll('.agl-grid, .lp-grid, .cq-card-grid, #auGrid, .au-grid, .vx-grid, .mx-grid, .cq-pm-grid, .lx-rcards, .lp-table, .cq-table tbody, #auRows, .vu-list');
+    groups.forEach(function (g) {
+      [].slice.call(g.children, 0, 18).forEach(function (c, i) {
+        if (c.nodeType !== 1 || c._cqRose) return; c._cqRose = true;
+        c.style.setProperty('--cq-i', i); c.classList.add('cq-enter-rise');
+        c.addEventListener('animationend', function f() { c.classList.remove('cq-enter-rise'); c.removeEventListener('animationend', f); });
+      });
+    });
+  }
+  function start() { watch(); if (!reduce) { stagger(); [120, 400, 900].forEach(function (d) { setTimeout(stagger, d); }); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.CQMotion = { enter: enter, stagger: stagger };
+})();
+</script>
 </body></html>

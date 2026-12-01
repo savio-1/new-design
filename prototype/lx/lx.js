@@ -1601,6 +1601,14 @@ function finishPublish(st) {
   st.o.onPublish && st.o.onPublish(v);
 }
 /* A pinned dependency: name, version picker, and v2 → v3 when it changed */
+const CHIP_X = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+/* Selected items of a multi-select, shown as chips under the field. Pinned artifacts get a tiny version picker. */
+function pinChip(st, key, rmAttr) {
+  const x = splitK(key), cur = st.d.cfg.pins[key], vs = vers(x.kind, x.id), lt = latest(x.kind, x.id), nm = nameOf(x.kind, x.id);
+  return `<span class="cq-chip" title="${esc(nm)}"><span class="cq-chip__ic">${logoOf(x.kind, x.id)}</span><span class="cq-chip__n">${esc(nm)}</span>
+    <span class="cq-chip__ver"><select data-pin="${key}" aria-label="${esc(nm)} version" title="${cur === lt.v ? 'Latest version' : 'A newer version is available: ' + esc(lt.tag)}">${vs.map(z => `<option value="${z.v}"${z.v === cur ? ' selected' : ''}>${esc(z.tag)}</option>`).join('')}</select></span>
+    <button type="button" class="cq-chip__x" ${rmAttr}="${key}" aria-label="Remove ${esc(nm)}">${CHIP_X}</button></span>`;
+}
 function pinRow(st, key, opts = {}) {
   const x = splitK(key), cur = st.d.cfg.pins[key], was = st.base.cfg.pins[key];
   const vs = vers(x.kind, x.id), lt = latest(x.kind, x.id);
@@ -1962,7 +1970,7 @@ function comboHtml(id, opts, o) {
   return `<div class="cq-combo${st.open ? ' is-open' : ''}" data-combo="${id}">
     <div class="cq-control cq-combo__field" data-combo-field>
       ${COMBO_SEARCH}
-      <span class="cq-combo__ph${picked.length ? ' has-value' : ''}">${picked.length ? esc(picked.map(x => x.label).join(', ')) : esc(o.placeholder)}</span>
+      <span class="cq-combo__ph">${esc(o.placeholder)}</span>
       <input class="cq-combo__q" data-combo-q value="${esc(st.q)}" placeholder="${esc(o.search)}" aria-label="${esc(o.search)}" autocomplete="off" role="combobox" aria-expanded="${st.open}">
       <button type="button" class="cq-btn cq-btn--primary cq-btn--sm cq-combo__new" data-combo-new>${COMBO_PLUS}${esc(o.create)}</button>
       ${CHEV}
@@ -1996,8 +2004,8 @@ function renderSide() {
   if (k === 'tools') {
     const mine = pinsOf(c, 'tool'), left = all('tool').filter(t => !mine.includes(K('tool', t.id)));
     body.innerHTML = `
-      <div class="ag-sec">${label('Selected tools', true)}${mine.map(key => pinRow(ag, key, { remove: true, sub: TTYPE[latest('tool', splitK(key).id).cfg.ttype] })).join('') || '<span class="ag-help">No tools yet.</span>'}</div>
-      <div class="ag-sec">${label('Add a tool')}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select or create a tool', search: 'Search tools', create: 'New tool' })}</div>
+      <div class="ag-sec">${label('Select tools', true)}${comboHtml('agTools', all('tool').map(t => ({ v: t.id, label: nameOf('tool', t.id), ver: t.versions.length ? latest('tool', t.id).tag : '', on: mine.includes(K('tool', t.id)) })), { placeholder: 'Select', search: 'Search tools', create: 'New tool' })}
+        <div class="cq-chips">${mine.map(key => pinChip(ag, key, 'data-unpin')).join('')}</div></div>
       <div class="ag-sec">${label('Use a tool’s output as the final answer <span class="vx-hint" style="font-weight:400">(optional)</span>')}
         <div class="cq-control"><select data-f="finaltool"><option value="">Select</option>${mine.map(key => { const n = nameOf('tool', splitK(key).id); return `<option${c.finaltool === n ? ' selected' : ''}>${esc(n)}</option>`; }).join('')}</select>${CHEV}</div>
         <span class="ag-help">Choose one of the selected tools whose result should be returned as the agent’s final answer. Leave empty to let the agent compose its own response.</span></div>`;
