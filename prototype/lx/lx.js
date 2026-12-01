@@ -1642,7 +1642,7 @@ function openTool(id, o) {
   tl.step = tl.d.step || 1;
   $id('lxToolType').innerHTML = `<span class="lx-kic" data-k="tool">${ICON.tool}</span>`;
   $id('lxToolTitle').textContent = `${TTYPE[tl.d.cfg.ttype]} · ${tl.base.cfg.name}`;
-  $id('lxToolFrom').textContent = ent('tool', id).draft ? 'Draft' : `From ${tl.base.tag} → new version`;
+  $id('lxToolFrom').textContent = ent('tool', id).draft ? `Draft ${tl.d && tl.d.tag ? tl.d.tag : 'v1'}` : `From ${tl.base.tag} → new version`;
   renderTool();
   $id('lxToolScrim').classList.add('is-open');
   $id('lxToolScrim').setAttribute('aria-hidden', 'false');
@@ -1753,7 +1753,7 @@ function openMini(kind, id, o) {
   mi = startDraft(kind, id, o);
   $id('lxMiniIc').innerHTML = `<span class="lx-kic" data-k="${kind}">${ICON[kind]}</span>`;
   $id('lxMiniTitle').textContent = `Update ${mi.base.cfg.name}`;
-  $id('lxMiniFrom').textContent = ent(kind, id).draft ? 'Draft' : `From ${mi.base.tag} → new version`;
+  $id('lxMiniFrom').textContent = ent(kind, id).draft ? `Draft ${mi.d && mi.d.tag ? mi.d.tag : 'v1'}` : `From ${mi.base.tag} → new version`;
   renderMini();
   $id('lxMiniScrim').classList.add('is-open');
   $id('lxMiniScrim').setAttribute('aria-hidden', 'false');
@@ -1968,7 +1968,7 @@ function comboHtml(id, opts, o) {
       ${CHEV}
     </div>
     <div class="cq-combo__menu" role="listbox" aria-multiselectable="true">${shown.map(x => `
-      <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'}</span>`}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
+      <button type="button" class="cq-combo__opt${x.on ? ' is-on' : ''}" role="option" aria-selected="${!!x.on}" data-combo-opt="${esc(x.v)}"><span class="cq-combo__lbl">${x.ver === undefined ? esc(x.label) : `<span class="cq-artopt__nm"><b>${esc(x.label)}</b>${x.ver ? `<span class="cq-vtag" title="Published version">${esc(x.ver)}</span>` : `<span class="cq-vtag is-draft" title="Draft · not published yet">Draft ${esc(x.draftVer || 'v1')}</span>`}</span>`}</span><span class="cq-combo__cb">${COMBO_TICK}</span></button>`).join('')
       || `<p class="cq-combo__empty">No tool called “${esc(st.q)}”. Use ${esc(o.create)} to make one.</p>`}</div>
   </div>`;
 }

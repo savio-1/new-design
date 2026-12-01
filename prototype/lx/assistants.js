@@ -146,11 +146,13 @@ const TOOLS = [
   ['t20', 'Mail notifier', 'Emails a summary to the people who need it.', 'API', 'mail', 'Maya Iyer', '09 Oct, 2026', 'email']
 ].map(([id, name, desc, type, mk, by, at, sub]) => ({ id, name, desc, type, mk, by, at, sub }));
 const PANEL_TOOLS = ['t9', 't10', 't11', 't12', 't1'];
-/* The published version an assistant attaches. Never-published artifacts have none and read "Draft". */
+/* The version an assistant attaches. A never-published artifact still has a version — its first draft — and reads "Draft v1". */
 const UNPUBLISHED = new Set(['t12', 's6', 'g13', 'b4', 'h9']);
 const verOf = id => UNPUBLISHED.has(id) ? '' : 'v' + (hash(id + 'v') % 5 + 1);
-/* DS: Dropdown/Option · Artifact — name, then its version tag (or Draft) */
-const vtag = id => { const v = verOf(id); return v ? `<span class="cq-vtag" title="Published version">${esc(v)}</span>` : '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'; };
+const draftVer = id => 'v1';
+const DRAFT_TAG = v => `<span class="cq-vtag is-draft" title="Draft · not published yet">Draft ${esc(v || 'v1')}</span>`;
+/* DS: Dropdown/Option · Artifact — name, then its version tag (or “Draft vN”) */
+const vtag = id => { const v = verOf(id); return v ? `<span class="cq-vtag" title="Published version">${esc(v)}</span>` : DRAFT_TAG(); };
 const artNm = (id, name) => `<span class="cq-artopt__nm"><b>${esc(name)}</b>${vtag(id)}</span>`;
 const SKILLS = [
   ['s1', 'Claim Analyzer', 'Analyzes claims data to identify patterns.'], ['s2', 'Policy Tracker', 'Monitors policy renewals and changes.'],
@@ -224,14 +226,14 @@ function card(a, i) {
   const ver = a.status === 'draft' ? '' : lx ? L.latest('assistant', a.id).tag : 'v1';
   const A = window.AG_ASSETS || {}, m = modelOf(a.model);
   const named = (ids, all) => ids.map(id => byId(all, id)).filter(Boolean).map(x => [x.name, verOf(x.id)]);
-  const badge = (src, n, title, list) => n ? `<span class="agl-badge" tabindex="0" aria-label="${esc(title)}: ${esc(list.map(x => x[0] + ' ' + (x[1] || 'Draft')).join(', '))}" data-tiphead="${esc(title)}" data-tiplist="${esc(JSON.stringify(list))}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
+  const badge = (src, n, title, list) => n ? `<span class="agl-badge" tabindex="0" aria-label="${esc(title)}: ${esc(list.map(x => x[0] + ' ' + (x[1] || 'Draft v1')).join(', '))}" data-tiphead="${esc(title)}" data-tiplist="${esc(JSON.stringify(list))}"><img src="${src}" width="16" height="16" alt="">${n}</span>` : '';
   const chips = (m ? `<span class="agl-chip" title="${esc(m.name)}">${prov(m.p, 16)}</span>` : '')
     + badge(A.tools, a.tools.length, `${a.tools.length} tool${a.tools.length > 1 ? 's' : ''}`, named(a.tools, TOOLS))
     + badge(A.skill, a.skills.length, `${a.skills.length} skill${a.skills.length > 1 ? 's' : ''}`, named(a.skills, SKILLS))
     + badge(A.guard, a.guards.length, `${a.guards.length} guardrail${a.guards.length > 1 ? 's' : ''}`, named(a.guards, GUARDS));
   return `<div class="agl-card as-card${a.status === 'offline' ? ' is-off' : ''}${d ? ' has-draft' : ''}${st.sel === a.id ? ' is-selected' : ''}" data-ascard="${esc(a.id)}"${a.lx ? ` data-lpkey="assistant:${esc(a.id)}"` : ''} style="--i:${i}" role="button" tabindex="0" aria-label="Open ${esc(a.name)}">
     <div class="agl-card__top">
-      <div class="agl-card__row">${logo(32, a.status === 'offline' || a.status === 'draft', a.id)}<span class="agl-name">${esc(a.name)}</span>${ver ? `<span class="agl-ver" title="Published version">${esc(ver)}</span>` : `<span class="agl-ver is-draft" title="Not published yet">Draft</span>`}${d && ver ? `<span class="agl-draft" title="A new version is saved as a draft">Draft ${esc(d.tag)}</span>` : ''}
+      <div class="agl-card__row">${logo(32, a.status === 'offline' || a.status === 'draft', a.id)}<span class="agl-name">${esc(a.name)}</span>${ver ? `<span class="agl-ver" title="Published version">${esc(ver)}</span>` : `<span class="agl-ver is-draft" title="Draft · not published yet">Draft ${esc(a.draftTag || 'v1')}</span>`}${d && ver ? `<span class="agl-draft" title="A new version is saved as a draft">Draft ${esc(d.tag)}</span>` : ''}
         <span class="as-card__state">${s ? `<span class="as-stat" tabindex="0" aria-label="${esc(s[0])}">${s[1](18)}<span class="as-tip" role="tooltip">${esc(s[0])}</span></span>` : ''}</span></div>
       <div class="agl-desc"><span>${esc(a.desc || 'No description yet')}</span></div>
     </div>
@@ -360,7 +362,7 @@ function renderTop() {
   else if (s === 'offline') acts = `<span class="asb-state is-off"><i></i>Offline<button data-asb="online">Bring online</button></span><button class="cq-btn cq-btn--outline2" data-asb="chat" disabled title="Chat opens once it is live">${I.chatPlus(18)}Launch chat</button><button class="cq-btn cq-btn--primary" data-asb="publish"${r ? '' : ' disabled'}>Publish</button>`;
   else acts = `<button class="cq-btn cq-btn--outline2" data-asb="chat"${r ? '' : ' disabled title="Pick a model and fill Domain & Experience to try it"'}>${I.chatPlus(18)}Launch chat</button><button class="cq-btn cq-btn--tonal" data-asb="draft">Draft</button><button class="cq-btn cq-btn--primary" data-asb="publish"${r ? '' : ' disabled title="Model and Domain & Experience are required"'}>Publish</button>`;
   $('#asbTop').innerHTML = `<div class="asb-crumb"><button class="as-sq" data-asb="back" aria-label="Back to assistants">${I.chevL(14)}</button>
-      <span class="as-home" data-asb="back">${I.asst(18)}Assistants</span><span>/</span>${st.rename ? `<input id="asRen" value="${esc(a.name)}" aria-label="Assistant name" maxlength="60">` : `<b>${esc(a.name)}</b>${(() => { const v = s === 'draft' || a.isNew ? '' : a.lx && L.ent('assistant', a.id) ? L.latest('assistant', a.id).tag : 'v1'; return v ? `<span class="cq-vtag" title="Published version">${esc(v)}</span>` : '<span class="cq-vtag is-draft" title="Not published yet">Draft</span>'; })()}<button class="as-pen" data-asb="rename" aria-label="Rename">${I.pen(16)}</button>`}</div>
+      <span class="as-home" data-asb="back">${I.asst(18)}Assistants</span><span>/</span>${st.rename ? `<input id="asRen" value="${esc(a.name)}" aria-label="Assistant name" maxlength="60">` : `<b>${esc(a.name)}</b>${(() => { const v = s === 'draft' || a.isNew ? '' : a.lx && L.ent('assistant', a.id) ? L.latest('assistant', a.id).tag : 'v1'; return v ? `<span class="cq-vtag" title="Published version">${esc(v)}</span>` : DRAFT_TAG(); })()}<button class="as-pen" data-asb="rename" aria-label="Rename">${I.pen(16)}</button>`}</div>
     <div class="asb-seg" role="tablist" aria-label="View"><button class="${st.mode === 'editor' ? 'is-on' : ''}" data-asb="editor" role="tab" aria-selected="${st.mode === 'editor'}">${I.editor(18)}Editor</button><button class="${st.mode === 'logs' ? 'is-on' : ''}" data-asb="logs" role="tab" aria-selected="${st.mode === 'logs'}">${I.logs(18)}Logs</button></div>
     <div class="asb-act">${acts}<button class="as-dots" data-asb="more" aria-label="More options" aria-haspopup="menu" aria-expanded="false">${I.dotsV(20)}</button></div>`;
   if (st.rename) { const i = $('#asRen'); i.focus(); i.select(); }
@@ -434,9 +436,9 @@ function renderPanel() {
     body = rte('dom', 'Domain', a.domain, 'The subject area or industry your assistant operates in', '') + '<div style="height:8px"></div>' + rte('exp', 'Experience', a.exp, 'The level of expertise and depth of knowledge your assistant should demonstrate', 'Description', true);
   } else {
     const conf = {
-      tools: { lab: 'Select tools', nw: '+New Tool', src: PANEL_TOOLS.map(id => byId(TOOLS, id)), all: TOOLS, row: t => `${tmark(t.mk, 20)}<span class="asp-opt__txt">${artNm(t.id, t.name)}</span><span class="as-tag">${esc(t.type)}</span>`, view: 'tools' },
+      tools: { lab: 'Select tools', nw: '+New Tool', src: PANEL_TOOLS.map(id => byId(TOOLS, id)), all: TOOLS, row: t => `${tmark(t.mk, 28)}<span class="asp-opt__txt">${artNm(t.id, t.name)}<span class="asp-opt__meta">${esc(t.type)}</span></span>`, view: 'tools' },
       skills: { lab: 'Select skills', nw: '+New Skill', src: SKILLS, all: SKILLS, row: s => `<span style="color:var(--text-coloured-cyan);display:grid">${I.skill(18)}</span><span class="asp-opt__txt">${artNm(s.id, s.name)}<span>${esc(s.desc)}</span></span>` },
-      guards: { lab: 'Select Guardrails', nw: '+New Guardrail', src: GUARDS.slice(0, 5), all: GUARDS, row: g => `<span style="color:var(--text-coloured-${g.tone});display:grid">${I.shield(18)}</span><span class="asp-opt__txt">${artNm(g.id, g.name)}</span>${gtag(g.type)}`, view: 'guards' },
+      guards: { lab: 'Select Guardrails', nw: '+New Guardrail', src: GUARDS.slice(0, 5), all: GUARDS, row: g => `<span class="as-lt28" style="color:var(--text-coloured-${g.tone})">${I.shield(16)}</span><span class="asp-opt__txt">${artNm(g.id, g.name)}<span class="asp-opt__meta">${esc(g.type)}</span></span>`, view: 'guards' },
       ctx: { lab: 'Select context bundle', nw: '+New context', src: BUNDLES, all: BUNDLES, row: b => `<span style="color:var(--text-coloured-light-green);display:grid">${I.bulb(18)}</span><span class="asp-opt__txt">${artNm(b.id, b.name)}<span>${b.n} artifacts · ${esc(b.desc)}</span></span>`, view: 'ctx' }
     }[k];
     const sel = a[k], q = st.mq;
