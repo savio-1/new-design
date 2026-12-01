@@ -1,0 +1,274 @@
+<style>
+/* ══ Automation versions — row menu, "Edit as new version" modal ══ */
+.ax-menu {
+  position: fixed; z-index: 90; width: 236px; display: none; flex-direction: column; padding: 6px;
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
+}
+.ax-menu.is-open { display: flex; }
+.ax-menu .cq-option { padding: 0 10px; height: 36px; gap: 10px; border-radius: var(--radius-md); }
+.ax-menu .cq-option:hover, .ax-menu .cq-option:focus-visible { background: var(--backgrounds-seg-control-tabs-1); color: var(--text-primary); outline: none; }
+.ax-menu .cq-option svg { flex: none; color: var(--text-teritiary); }
+.ax-menu .cq-option:hover svg { color: var(--text-primary); }
+.ax-menu .ax-sep { height: 1px; margin: 4px 2px; background: var(--strokes-line-1); }
+.ax-menu .ax-danger, .ax-menu .ax-danger svg { color: #f24822 !important; }
+.ax-scrim { z-index: 120; }
+.ax-modal { width: 476px; }
+.ax-modal .cq-modal__head b { display: flex; align-items: center; gap: 10px; }
+.ax-modal .cq-modal__head b svg { color: var(--text-coloured-blue); }
+.ax-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.ax-req { color: #f24822; margin-left: 2px; }
+.ax-hint { color: var(--text-teritiary); }
+.ax-err { color: #f24822; }
+.ax-tag input { font-family: var(--font-geist-mono); }
+.ax-foot-note { margin-right: auto; color: var(--text-teritiary); }
+.ax-modal--sm { width: 420px; }
+.ax-modal--sm p { margin: 0; color: var(--text-secondary); }
+.ax-del { background: #f24822 !important; color: #fff !important; }
+.ax-toast {
+  position: fixed; left: 50%; top: 16px; z-index: 140; transform: translate(-50%, -16px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; max-width: min(620px, calc(100vw - 32px)); padding: 10px 14px; border-radius: var(--radius-lg);
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); box-shadow: var(--shadow-pop); color: var(--text-primary);
+  transition: opacity .2s ease, transform .25s ease;
+}
+.ax-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.ax-toast svg { flex: none; color: var(--text-coloured-green); }
+.au-prev__meta .ax-v { font-family: var(--font-geist-mono); }
+html.lx-motion .ax-flash { animation: axFlash 2s ease-out; }
+html.lx-motion .ax-flash .ax-v { display: inline-block; animation: axBump .6s .2s cubic-bezier(.2,1.6,.4,1); color: var(--text-coloured-green); }
+@keyframes axFlash { 0% { box-shadow: 0 0 0 2px var(--text-coloured-green), 0 0 40px rgba(34,164,71,.35); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes axBump { 35% { transform: scale(1.4); } }
+html.lx-motion .ax-menu.is-open { animation: axPop .16s ease-out; transform-origin: top right; }
+html.lx-motion .ax-scrim.is-open { animation: axFade .2s ease-out; }
+html.lx-motion .ax-scrim.is-open > .cq-modal { animation: axIn .34s cubic-bezier(.2,.9,.25,1); }
+@keyframes axPop { from { opacity: 0; transform: translateY(-4px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes axFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes axIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ax-flash, .ax-flash .ax-v, .ax-menu.is-open, .ax-scrim.is-open, .ax-scrim.is-open > .cq-modal { animation: none; } }
+</style>
+
+<div class="cq ax-menu" id="axMenu" role="menu" aria-label="Automation options">
+  <button class="cq-option cq-body2-reg" role="menuitem" data-act="edit">
+    <svg width="16" height="16" viewBox="0 0 16 16"><use href="#i-pencil"/></svg>Edit as new version</button>
+  <button class="cq-option cq-body2-reg" role="menuitem" data-act="market">
+    <svg width="16" height="16" viewBox="0 0 16 16"><use href="#i-layers"/></svg>Publish to marketplace</button>
+  <button class="cq-option cq-body2-reg" role="menuitem" data-act="dup">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" stroke="currentColor" stroke-width="1.3"/></svg>Duplicate</button>
+  <div class="ax-sep"></div>
+  <button class="cq-option cq-body2-reg ax-danger" role="menuitem" data-act="del">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.7 4.7h10.6M6.4 4.7V3.4c0-.4.3-.7.7-.7h1.8c.4 0 .7.3.7.7v1.3M4.1 4.7l.6 8c0 .4.4.7.8.7h5c.4 0 .8-.3.8-.7l.6-8M6.7 7.4v3.6M9.3 7.4v3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Delete</button>
+</div>
+
+<div class="cq cq-scrim ax-scrim" id="axScrim" aria-hidden="true">
+  <div class="cq-modal ax-modal" role="dialog" aria-modal="true" aria-labelledby="axTitle">
+    <div class="cq-modal__head">
+      <b class="cq-body1-med" id="axTitle"><svg width="18" height="18" viewBox="0 0 16 16"><use href="#i-flow"/></svg>Edit as new version</b>
+      <span class="cq-badge" data-tone="blue" id="axFrom" style="margin-right:auto"></span>
+      <button class="cq-icon-btn" id="axClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="ax-body">
+      <div class="cq-field"><label class="cq-field__label" for="axName">Automation name<span class="ax-req">*</span></label>
+        <div class="cq-control"><input id="axName" autocomplete="off" placeholder="Name this automation"></div></div>
+      <div class="cq-field"><label class="cq-field__label" for="axDesc">Description</label>
+        <div class="cq-control cq-control--textarea"><textarea id="axDesc" placeholder="What this automation does"></textarea></div></div>
+      <div class="cq-field"><label class="cq-field__label" for="axTag">Version tag<span class="ax-req">*</span></label>
+        <div class="cq-control ax-tag"><input id="axTag" autocomplete="off" placeholder="e.g. v12"></div>
+        <span class="cq-caption-reg ax-hint" id="axTagHelp"></span></div>
+    </div>
+    <div class="cq-modal__foot">
+      <span class="cq-caption-reg ax-foot-note" id="axNote"></span>
+      <button class="cq-btn cq-btn--tonal" id="axCancel">Cancel</button>
+      <button class="cq-btn cq-btn--primary cq-btn--wide" id="axGo" disabled>Start editing</button>
+    </div>
+  </div>
+</div>
+
+<div class="cq cq-scrim ax-scrim" id="axDelScrim" aria-hidden="true">
+  <div class="cq-modal ax-modal ax-modal--sm" role="dialog" aria-modal="true" aria-labelledby="axDelTitle">
+    <div class="cq-modal__head"><b class="cq-body1-med" id="axDelTitle">Delete automation?</b>
+      <button class="cq-icon-btn" id="axDelX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><use href="#i-close"/></svg></button></div>
+    <div class="ax-body"><p class="cq-body2-reg" id="axDelText"></p></div>
+    <div class="cq-modal__foot">
+      <button class="cq-btn cq-btn--tonal" id="axDelNo">Cancel</button>
+      <button class="cq-btn ax-del" id="axDelYes">Delete</button>
+    </div>
+  </div>
+</div>
+<div class="cq ax-toast cq-body2-reg" id="axToast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+/* Version history per automation, from its current version: v11 → v1…v11. */
+const vNum = v => +(String(v).match(/^v(\d+)/) || [0, 0])[1];
+const tagsOf = a => a.tags_v || (a.tags_v = a.version === 'draft' ? [] : Array.from({ length: vNum(a.version) || 1 }, (_, n) => 'v' + (n + 1)));
+const nextTag = a => 'v' + (Math.max(0, ...tagsOf(a).map(vNum)) + 1);
+/* Assistants that call an automation as a tool — rare, so most have none. */
+const USED_BY = {
+  'Slack Notification Bot': [
+    { id: 'ops', name: 'Ops Assistant', sub: 'Answers on-call questions and posts incident summaries.', ver: 'v6', tags: ['v1','v2','v3','v4','v5','v6'] },
+    { id: 'rel', name: 'Release Desk Assistant', sub: 'Drafts release notes and tells channels what shipped.', ver: 'v2', tags: ['v1','v2'] } ],
+  'Invoice Extraction Pipeline': [
+    { id: 'fin', name: 'Finance Assistant', sub: 'Answers spend questions and chases missing invoices.', ver: 'v3', tags: ['v1','v2','v3'] } ],
+};
+
+const menu = $('axMenu');
+let mi = -1;
+function openMenu(btn, i) {
+  mi = i;
+  const r = btn.getBoundingClientRect();
+  menu.classList.add('is-open');
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+  menu.style.top = (r.bottom + 4 + h > innerHeight ? r.top - h - 4 : r.bottom + 4) + 'px';
+}
+const closeMenu = () => menu.classList.remove('is-open');
+/* the cards' and rows' "More actions" buttons, and the detail panel's */
+document.addEventListener('click', e => {
+  const more = e.target.closest('[data-more], #auPanel [aria-label="More actions"]');
+  if (more) {
+    const host = more.closest('[data-i]');
+    const i = host ? Number(host.dataset.i) : (open.kind === 'auto' ? open.i : -1);
+    if (i < 0) return;
+    e.stopPropagation();
+    if (menu.classList.contains('is-open') && mi === i) return closeMenu();
+    openMenu(more, i);
+    return;
+  }
+  if (!e.target.closest('#axMenu')) closeMenu();
+}, true);
+addEventListener('scroll', closeMenu, true);
+
+menu.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = AUTOS[mi]; closeMenu();
+  if (!a) return;
+  if (b.dataset.act === 'edit') openEdit(mi);
+  if (b.dataset.act === 'market') toast(`Submitted ${a.name} ${a.version === 'draft' ? '' : a.version + ' '}to the marketplace for review.`);
+  if (b.dataset.act === 'dup') {
+    AUTOS.splice(mi + 1, 0, { ...JSON.parse(JSON.stringify(a)), name: a.name + ' (copy)', version: 'draft', tags_v: null, status: 'Draft', runs: 0, pending: 0, last: 'never', lastN: 999999, created: 'Nov 18, 2026', by: 'Savio Govindu' });
+    renderAutos(); toast(`Duplicated ${a.name} as a draft.`);
+  }
+  if (b.dataset.act === 'del') {
+    $('axDelText').textContent = `${a.name} and all its versions will be deleted. Runs in progress will stop. This can’t be undone.`;
+    $('axDelScrim').classList.add('is-open');
+    $('axDelScrim').dataset.i = mi;
+  }
+});
+/* the shared panel header's actions */
+window.auAct = (act, i) => { if (act === 'edit') return openEdit(i); mi = i; menu.querySelector(`[data-act="${act}"]`).click(); };
+const closeDel = () => $('axDelScrim').classList.remove('is-open');
+$('axDelX').addEventListener('click', closeDel);
+$('axDelNo').addEventListener('click', closeDel);
+$('axDelYes').addEventListener('click', () => {
+  const i = Number($('axDelScrim').dataset.i), a = AUTOS[i];
+  closeDel();
+  if (!a) return;
+  if (open.kind === 'auto' && open.i === i) closePanel();
+  AUTOS.splice(i, 1); renderAutos(); toast(`Deleted ${a.name}.`);
+});
+
+/* ── Edit as new version: name, description, version tag ── */
+let ei = -1;
+function openEdit(i) {
+  ei = i;
+  const a = AUTOS[i];
+  $('axFrom').textContent = a.version === 'draft' ? 'Draft' : `From ${a.version}`;
+  $('axName').value = a.name;
+  $('axDesc').value = a.desc;
+  $('axTag').value = nextTag(a);
+  validate();
+  $('axScrim').classList.add('is-open');
+  $('axScrim').setAttribute('aria-hidden', 'false');
+  setTimeout(() => { $('axTag').focus(); $('axTag').select(); }, 40);
+}
+const closeEdit = () => { $('axScrim').classList.remove('is-open'); $('axScrim').setAttribute('aria-hidden', 'true'); };
+function validate() {
+  const a = AUTOS[ei], t = $('axTag').value.trim();
+  const dup = t && tagsOf(a).map(x => x.toLowerCase()).includes(t.toLowerCase());
+  const help = $('axTagHelp');
+  help.className = 'cq-caption-reg ' + (dup ? 'ax-err' : 'ax-hint');
+  help.textContent = dup ? `${t} is already used by an earlier version. Pick a different tag.`
+    : `Must be unique.${a.version !== 'draft' ? ` Current version: ${a.version}.` : ''}`;
+  const miss = !$('axName').value.trim() ? 'Automation name is required' : !t ? 'Add a version tag' : dup ? 'Pick a version tag that isn’t already used' : '';
+  $('axNote').textContent = miss;
+  $('axGo').disabled = !!miss;
+}
+['axName', 'axDesc', 'axTag'].forEach(id => $(id).addEventListener('input', validate));
+$('axTag').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('axGo').disabled) $('axGo').click(); });
+$('axClose').addEventListener('click', closeEdit);
+$('axCancel').addEventListener('click', closeEdit);
+$('axGo').addEventListener('click', () => {
+  const a = AUTOS[ei];
+  const payload = { mode: 'edit', i: ei, at: Date.now(), name: $('axName').value.trim(), desc: $('axDesc').value.trim(),
+    tag: $('axTag').value.trim(), from: a.version, versions: tagsOf(a).slice(), base: { name: a.name, desc: a.desc },
+    by: a.by, steps: a.steps, usedBy: USED_BY[a.name] || [] };
+  closeEdit();
+  openBuilder(payload);
+});
+/* "Open in builder" in the detail panel opens the live version, view-only */
+const pnBtn = $('pnPrimaryLabel') && $('pnPrimaryLabel').closest('button');
+if (pnBtn) pnBtn.addEventListener('click', e => {
+  if (open.kind !== 'auto') return;
+  e.stopImmediatePropagation();
+  const a = AUTOS[open.i];
+  openBuilder({ mode: 'view', i: open.i, at: Date.now(), name: a.name, desc: a.desc, from: a.version, versions: tagsOf(a).slice(),
+    by: a.by, steps: a.steps, usedBy: USED_BY[a.name] || [] });
+}, true);
+/* "Open builder" in the side panel's Configuration tab opens the live version, view-only */
+window.auOpenBuilder = function (i) {
+  const a = AUTOS[i]; if (!a) return;
+  openBuilder({ mode: 'view', i, at: Date.now(), name: a.name, desc: a.desc, from: a.version, versions: tagsOf(a).slice(), by: a.by, steps: a.steps, usedBy: USED_BY[a.name] || [] });
+};
+function openBuilder(payload) {
+  if (inShell) { parent.postMessage({ cqShare: { auEdit: payload } }, '*'); go('automation-builder.html'); }
+  else toast('Open the CogentIQ app to edit in the builder.');
+}
+
+/* Coming back from the builder: apply what was published there. */
+let applied = 0;
+addEventListener('message', e => {
+  const sh = e.data && e.data.cqShared; if (!sh) return;
+  if (sh.lxFlow) document.documentElement.classList.toggle('lx-motion', ['easy', 'draft', 'panel'].includes(sh.lxFlow));
+  const pubs = Object.keys(sh).filter(k => k.startsWith('auPub_')).map(k => sh[k]).filter(p => p.at > applied).sort((x, y) => x.at - y.at);
+  if (!pubs.length) return;
+  let last = null;
+  pubs.forEach(p => {
+    applied = p.at;
+    const a = AUTOS.find(x => x.name === p.was) || AUTOS[p.i];
+    if (!a) return;
+    if (!tagsOf(a).includes(p.tag)) tagsOf(a).push(p.tag);
+    a.version = p.tag; a.name = p.name; a.desc = p.desc || a.desc;
+    if (a.status === 'Draft') a.status = 'Active';
+    last = { a, p };
+  });
+  renderAutos();
+  if (last && Date.now() - last.p.at < 60000) {
+    const card = document.querySelector(`#auGrid .au-card[data-i="${AUTOS.indexOf(last.a)}"], #auRows .cq-row[data-i="${AUTOS.indexOf(last.a)}"]`);
+    if (card && document.documentElement.classList.contains('lx-motion')) { card.scrollIntoView({ block: 'center' }); setTimeout(() => card.classList.add('ax-flash'), 350); setTimeout(() => card.classList.remove('ax-flash'), 2600); }
+    toast(`${last.a.name} ${last.p.tag} is published and live.`);
+  }
+});
+
+/* Show the version on each card. */
+const baseCanvas = canvas;
+canvas = function (a, withFlag) {
+  return baseCanvas(a, withFlag).replace(/(<span class="au-prev__meta">[\s\S]*?)(\s*<\/span>\s*<\/div>\s*)$/, `$1${a.version && a.version !== 'draft' ? ` · <span class="ax-v">${esc(a.version)}</span>` : ''}$2`);
+};
+renderAutos();
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (menu.classList.contains('is-open')) { e.stopPropagation(); closeMenu(); }
+  else if ($('axScrim').classList.contains('is-open')) { e.stopPropagation(); closeEdit(); }
+  else if ($('axDelScrim').classList.contains('is-open')) { e.stopPropagation(); closeDel(); }
+}, true);
+
+let tt;
+function toast(msg) {
+  const el = $('axToast');
+  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(msg)}</span>`;
+  el.classList.add('is-on');
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove('is-on'), 4000);
+}
+})();
+</script>

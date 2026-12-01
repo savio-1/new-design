@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const mode = process.argv[2] || 'dark';
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(m => { try { localStorage.setItem('cq-theme', m); localStorage.setItem('cq-theme-pref', m); } catch (e) {} }, mode);
+  await p.goto('file://' + process.cwd() + '/cog2/integrations-built.html'); await p.waitForTimeout(1400);
+  if (mode === 'light') await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+  await p.click('.cq-row[data-id="marketing-drive"][data-vxv] .live-name'); await p.waitForTimeout(600);
+  const clip = { x: 1440 - 440, y: 0, width: 440, height: 900 };
+  await p.screenshot({ path: `ap4-config-${mode}.png`, clip });
+  await p.click('.ap-panel.is-open [data-aptab="1"]'); await p.waitForTimeout(300);
+  await p.screenshot({ path: `ap4-versions-${mode}.png`, clip });
+  console.log('dot size:', await p.$eval('.ap-panel.is-open .lx-lin__node.is-live .lx-lin__dot', e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }));
+  await p.click('.ap-panel.is-open [data-linuse]'); await p.waitForTimeout(300);
+  console.log('crumbs:', await p.$eval('.ap-panel.is-open .ap-crumbs', e => e.textContent.replace(/\s+/g, ' ').trim()), '| rows:', await p.$$eval('.ap-panel.is-open .ap-ulist .lx-lin__u', r => r.length), '| panel open:', await p.$$eval('.ap-panel.is-open', r => r.length));
+  await p.screenshot({ path: `ap4-users-${mode}.png`, clip });
+  await p.click('.ap-panel.is-open .ap-crumb[data-apback]'); await p.waitForTimeout(300);
+  console.log('back on:', await p.$eval('.ap-panel.is-open .ap-seg .is-on', e => e.textContent));
+  const btn = await p.$eval('.ap-panel.is-open .ap-btn--split', e => { const c = e.querySelector('.ap-btn__chev').getBoundingClientRect(), r = e.getBoundingClientRect(); return { chevRightGap: Math.round(r.right - c.right) }; });
+  console.log('share chevron gap to button end:', JSON.stringify(btn));
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

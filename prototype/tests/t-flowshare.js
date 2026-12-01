@@ -1,0 +1,36 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + process.cwd() + '/cogentiq-integration-versions.html'); await p.waitForTimeout(2000); await (await (await p.$('iframe.is-live')).contentFrame()).evaluate(() => parent.postMessage({ cqNav: 'integrations.html' }, '*'));
+  await p.waitForTimeout(2500);
+  const live = async () => (await p.$('iframe.is-live')).contentFrame();
+  let f = await live();
+  await f.click('#vxFlowBtn'); await p.waitForTimeout(200);
+  await f.click('[data-flow="easy"]'); await p.waitForTimeout(300);
+  await f.evaluate(() => parent.postMessage({ cqNav: 'model-hub.html' }, '*'));
+  await p.waitForTimeout(2500);
+  f = await live();
+  console.log('model hub switcher:', (await f.textContent('#lxFlowBtn')).replace(/\s+/g, ' ').trim());
+  const idx = await f.evaluate(() => MODELS.findIndex(m => m.lxId === 'chatgpt'));
+  await f.click(`#cardArea .card[data-index="${idx}"] .icon-btn-24`); await p.waitForTimeout(200);
+  await f.click('[data-mx="edit"]'); await p.waitForTimeout(300);
+  await f.click('#modalPrimary'); await p.waitForTimeout(300);
+  await f.click('#modalPrimary'); await p.waitForTimeout(1400);
+  await f.click('#modalPrimary'); await p.waitForTimeout(6500);
+  await p.screenshot({ path: 'tfs-dbg.png' }); await f.click('#lxNoGo'); await p.waitForTimeout(900);
+  console.log('tree rows:', await f.$$eval('#lxCasBody .lx-ez__row', r => r.length));
+  await p.screenshot({ path: 'tfs.png' });
+  // and back: switch to Version 2 on Model hub, check Integrations follows
+  await f.click('#lxCasLater'); await p.waitForTimeout(400);
+  await f.click('#lxFlowBtn'); await p.waitForTimeout(200);
+  await f.click('[data-lxflow="quick"]'); await p.waitForTimeout(300);
+  await f.evaluate(() => parent.postMessage({ cqNav: 'integrations.html' }, '*'));
+  await p.waitForTimeout(2500);
+  f = await live();
+  console.log('integrations switcher:', (await f.textContent('#vxFlowBtn')).replace(/\s+/g, ' ').trim());
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

@@ -1,0 +1,28 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const mode = process.argv[2] || 'dark';
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(m => { try { localStorage.setItem('cq-theme', m); } catch (e) {} }, mode);
+  await p.goto('file://' + process.cwd() + '/cog2/model-hub-built.html');
+  await p.waitForTimeout(1500);
+  if (mode === 'light') await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+  await p.screenshot({ path: `gm1-${mode}.png` });
+  await p.click('#mxGroupDd'); await p.waitForTimeout(250);
+  await p.screenshot({ path: `gm2-${mode}.png`, clip: { x: 300, y: 50, width: 900, height: 360 } });
+  await p.click('[data-grp="provider"]'); await p.waitForTimeout(500);
+  await p.screenshot({ path: `gm3-${mode}.png` });
+  const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  q.on('pageerror', e => errs.push(e.message));
+  await q.addInitScript(m => { try { localStorage.setItem('cq-theme', m); } catch (e) {} }, mode);
+  await q.goto('file://' + process.cwd() + '/cog2/integrations-built.html');
+  await q.waitForTimeout(1500);
+  await q.screenshot({ path: `gi1-${mode}.png` });
+  await q.click('#groupByBtn'); await q.click('[data-grp="family"]'); await q.waitForTimeout(500);
+  await q.click('[data-vxfamv="support-tracker"][data-v="2"]'); await q.waitForTimeout(600);
+  await q.screenshot({ path: `gi2-${mode}.png` });
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

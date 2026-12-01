@@ -1,0 +1,32 @@
+<script>
+/* Automations: every artifact opens the same panel (header, Configuration, Versions) */
+(function () {
+  const auP = AP.panel('Automation details');
+  auP.onClose = () => { if (open.kind === 'auto') { open.kind = null; open.i = -1; } markSelected(); };
+  const vN = t => +(String(t).match(/^v(\d+)/) || [0, 0])[1];
+  openPanel = function (i) {
+    const a = AUTOS[i]; if (!a) return;
+    const nativeOpen = document.getElementById('auPanel').classList.contains('is-open');
+    if (nativeOpen) { document.getElementById('auPanel').classList.remove('is-open'); document.getElementById('auPanel').setAttribute('aria-hidden', 'true'); }
+    open.kind = 'auto'; open.i = i; markSelected();
+    const n = a.version === 'draft' ? 0 : (vN(a.version) || 1);
+    const rows = [['Type', AP.esc(a.type)], ['Trigger', AP.esc(a.trigger)], ['Schedule', AP.esc(a.schedule)], ['Steps', String(a.steps.length)],
+      ['Human checkpoints', cpCount(a) ? String(cpCount(a)) : 'None'], ['Runs · 7 days', a.runs ? fmt(a.runs) : 'No runs yet'],
+      ['Success rate', a.runs ? a.ok.toFixed(1) + '%' : '—'], ['Avg runtime', AP.esc(a.avg)], ['Avg cost per run', AP.esc(a.cost)]];
+    const items = n ? Array.from({ length: Math.min(n, 8) }, (_, k) => {
+      const v = n - k;
+      return { tag: 'v' + v, live: k === 0, date: k === 0 ? (a.last && a.last !== 'never' ? 'Updated ' + a.last : a.created) : (v === 1 ? a.created : ''), by: a.by,
+        note: k === 0 ? 'Current version' : v === 1 ? 'Created' : 'Updated steps', users: k === 0 && a.usedBy ? a.usedBy.map(u => ({ name: u.name, sub: 'Assistant · ' + (u.ver || '') })) : [] };
+    }) : [{ tag: 'Draft', live: true, date: a.created, by: a.by, note: 'Not published yet', users: [] }];
+    auP.open({ key: 'auto:' + i, tags: (a.tags || []).map(t => ({ t, tone: 'blue' })), logo: `<span style="color:${a.hue || 'currentColor'};display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 16 16"><use href="#ic-pp_automation"/></svg></span>`,
+      title: a.name, ver: n ? a.version : 'Draft', desc: a.desc,
+      tabs: AP.tabs('Automation', rows, { ver: n ? a.version : 'Draft', created: a.by, by: a.by, at: a.last && a.last !== 'never' ? a.last : a.created, status: a.status || 'Active' }, () => AP.versions(AP.lineage(items) + (n > 8 ? `<p class="cq-caption-reg" style="margin:0;color:var(--text-teritiary)">and ${n - 8} earlier versions</p>` : ''))) },
+      { edit: () => auAct('edit', i), builder: () => { auP.close(); window.auOpenBuilder ? window.auOpenBuilder(i) : auAct('edit', i); }, duplicate: () => auAct('dup', i), delete: () => auAct('del', i) });
+  };
+  const baseClose = closePanel;
+  closePanel = function () { if (auP.isOpen()) auP.close(); baseClose(); };
+  /* a marketplace template isn't yours: it keeps the template panel */
+  const baseTpl = openTemplate;
+  openTemplate = function (i) { if (auP.isOpen()) auP.close(); baseTpl(i); };
+})();
+</script>

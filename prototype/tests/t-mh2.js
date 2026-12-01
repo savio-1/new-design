@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.addInitScript(() => { try { localStorage.setItem('cq-theme', 'light'); localStorage.setItem('cq-theme-pref', 'light'); } catch (e) {} });
+  await p.goto('file://' + process.cwd() + '/final/model-hub.html'); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+  await p.click('.card .card-title'); await p.waitForTimeout(600);
+  await p.evaluate(() => { const e = [...document.querySelectorAll('button')].find(x => /Edit as new version/.test(x.textContent) && x.offsetParent); e && e.click(); });
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: 'finalcap/mh-edit1.png' });
+  const info = await p.evaluate(() => { const m = [...document.querySelectorAll('[role=dialog], .modal, .cq-modal')].find(e => e.offsetParent); if (!m) return null; return [...m.querySelectorAll('label, h2, h3, button, input, textarea, .lx-step')].filter(e => e.offsetParent).map(e => e.tagName + ':' + (e.textContent || e.value || e.placeholder || '').trim().slice(0, 50)); });
+  console.log(JSON.stringify(info));
+  await p.evaluate(() => { const e = [...document.querySelectorAll('button')].find(x => /^(Next|Continue)/.test(x.textContent.trim()) && x.offsetParent); e && e.click(); });
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: 'finalcap/mh-edit2.png' });
+  const info2 = await p.evaluate(() => { const m = [...document.querySelectorAll('[role=dialog], .modal, .cq-modal')].find(e => e.offsetParent); if (!m) return null; return [...m.querySelectorAll('label, h2, h3, button, input, textarea')].filter(e => e.offsetParent).map(e => e.tagName + ':' + (e.textContent || e.value || e.placeholder || '').trim().slice(0, 50)); });
+  console.log(JSON.stringify(info2));
+  await b.close();
+})();

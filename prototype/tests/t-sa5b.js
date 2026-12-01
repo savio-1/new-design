@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + process.cwd() + '/export/v5/integrations.html'); await p.waitForTimeout(1500);
+  console.log('flow dropdown present:', !!(await p.$('#vxFlowBtn')));
+  await p.screenshot({ path: 'sa5-top.png', clip: { x: 0, y: 0, width: 1440, height: 120 } });
+  await p.click('.cq-pm-trigger'); await p.waitForTimeout(300);
+  await p.click('.cq-pm-row[data-act="versions"]'); await p.waitForTimeout(1800);
+  console.log('navigated to:', p.url().split('/').pop(), '|', await p.title());
+  console.log('rows:', await p.$$eval('.vu-row', r => r.length), '| tiles:', await p.$eval('#vuStats', e => e.textContent.replace(/\s+/g, ' ').trim()));
+  await p.click('.vu-row__main'); await p.waitForTimeout(300);
+  await p.click('.vu-row.is-open [data-upupd]'); await p.waitForTimeout(600);
+  console.log('editor opened from Update:', await p.evaluate(() => ['lxToolScrim', 'lxMiniScrim', 'agBasicsScrim'].filter(id => document.getElementById(id).classList.contains('is-open'))));
+  await p.screenshot({ path: 'sa5-vu.png' });
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

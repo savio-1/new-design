@@ -1,0 +1,195 @@
+<style>
+/* ══════════════════════════════════════════════════════════════
+   AGENT UPDATE — Figma "New agent" (780:248644) basics modal, then the
+   graphical agent setup (783:12334 / 918:319215): Model, Instructions
+   and Context on the left, Tools, Skills and Guardrails on the right,
+   each arm opening its own side panel.
+   ══════════════════════════════════════════════════════════════ */
+:root { --ag-indigo: #5860ed; --ag-orange: #dd7c0e; --ag-green: #85e0a3; --ag-purple: #bb7fff; --ag-cyan: #35caf0; --ag-red: #f24822; }
+.ag-scrim { z-index: 135; }
+.ag-basics { width: 476px; max-width: calc(100vw - 32px); }
+.ag-basics .cq-modal__head { gap: 10px; }
+.ag-basics .ag-ttl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ag-basics .ag-ttl svg { flex: none; color: #44aaf3; }
+.ag-bbody { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 220px); overflow: auto; }
+.ag-bbody .cq-field__label { display: flex; align-items: center; }
+.ag-eg { margin-left: auto; font: 400 12px/16px var(--font-geist); color: var(--text-teritiary); background: none; border: 0; cursor: pointer; padding: 0; }
+.ag-eg:hover { color: var(--text-secondary); }
+.ag-sub { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--backgrounds-page-bg-1); }
+.ag-sub__t { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.ag-err { color: var(--red-500); }
+
+/* ── graphical setup ── */
+.ag-wrap { position: fixed; inset: 0; z-index: 136; display: none; background: rgba(0,0,0,.55); }
+.ag-wrap.is-open { display: block; }
+.ag-box {
+  position: absolute; inset: 46px 48px 48px; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-card-default); border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+}
+.ag-head { flex: none; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--strokes-line-1); }
+.ag-head .ag-name { color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-head .sp { flex: 1; }
+.ag-head .cq-btn--primary { min-width: 116px; }
+.ag-head .cq-btn.is-testing { pointer-events: none; opacity: .85; }
+.ag-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: agspin .7s linear infinite; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+@keyframes agspin { to { transform: rotate(360deg); } }
+.ag-canvas {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  background-color: var(--backgrounds-page-bg-1);
+  background-image: radial-gradient(var(--strokes-line-1) 1px, transparent 1px); background-size: 16px 16px;
+}
+.ag-stage { position: absolute; top: 0; bottom: 0; left: 0; right: 0; display: grid; place-items: center; transition: right .25s ease; }
+.ag-wrap.side-open .ag-stage { right: 360px; }
+.ag-graph { position: relative; width: 848px; height: 340px; }
+.ag-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ag-wires path { fill: none; stroke: var(--strokes-icon-default); stroke-width: 1.2; opacity: .55; }
+
+.ag-node { position: absolute; width: 256px; }
+.ag-badge {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 6px; margin-bottom: 6px;
+  font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; border: 1px solid; white-space: nowrap;
+}
+.ag-badge .req { color: var(--red-500); }
+.ag-badge[data-c="model"]  { color: #a0a5f7; border-color: #292fa3; background: #06082a; }
+.ag-badge[data-c="instr"]  { color: var(--ag-orange); border-color: #683509; background: #261200; }
+.ag-badge[data-c="ctx"]    { color: var(--ag-green); border-color: #214314; background: #10200f; }
+.ag-badge[data-c="tools"]  { color: var(--ag-purple); border-color: #4b0d87; background: #160524; }
+.ag-badge[data-c="skills"] { color: var(--ag-cyan); border-color: #175d73; background: #051b29; }
+.ag-badge[data-c="guard"]  { color: var(--ag-red); border-color: #660e0b; background: #200403; }
+:root[data-mode="light"] .ag-badge[data-c="model"]  { color: #5860ed; border-color: #dbddfc; background: #f4f5ff; }
+:root[data-mode="light"] .ag-badge[data-c="instr"]  { color: #b26a00; border-color: #ffe0a8; background: #fff6e5; }
+:root[data-mode="light"] .ag-badge[data-c="ctx"]    { color: #3f7d20; border-color: #cfe8b9; background: #eef7e6; }
+:root[data-mode="light"] .ag-badge[data-c="tools"]  { color: #8a3ff0; border-color: #e6d4ff; background: #f6efff; }
+:root[data-mode="light"] .ag-badge[data-c="skills"] { color: #0f8fb0; border-color: #c4ecf7; background: #eefaff; }
+:root[data-mode="light"] .ag-badge[data-c="guard"]  { color: #c22b0f; border-color: #ffc7c2; background: #fff5f5; }
+.ag-card {
+  width: 100%; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; border-radius: 8px; text-align: left;
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); color: var(--text-teritiary);
+  font: 400 12px/16px var(--font-geist); cursor: pointer; transition: border-color .15s ease, background .15s ease;
+}
+.ag-card:hover { border-color: var(--strokes-type-focus); }
+.ag-node.is-sel .ag-card { border-color: #0d99ff; box-shadow: 0 0 0 1px #0d99ff; }
+.ag-card .tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-card.is-filled .tx { color: var(--text-primary); }
+.ag-card .chips { flex: 1; min-width: 0; display: flex; gap: 4px; overflow: hidden; }
+.ag-chip { flex: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 20px; padding: 0 6px; border-radius: 5px;
+  display: inline-flex; align-items: center; gap: 4px; font: 500 11px/16px var(--font-geist); background: var(--backgrounds-card-bg-4); color: var(--text-secondary); border: 1px solid var(--strokes-line-1); }
+.ag-chip.is-intg { background: var(--backgrounds-badge-blue); color: var(--text-coloured-blue); border-color: var(--strokes-colour-blue); }
+.ag-add { flex: none; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; background: #0d99ff; color: #fff; }
+.ag-card.is-filled .ag-add { background: var(--backgrounds-card-bg-4); color: var(--text-secondary); }
+.ag-node.is-upd .ag-card { border-color: var(--strokes-colour-blue); }
+.ag-updtag { margin-left: 6px; font: 500 10px/14px var(--font-geist); padding: 1px 5px; border-radius: 4px; background: var(--backgrounds-badge-blue); color: var(--text-coloured-blue); border: 1px solid var(--strokes-colour-blue); }
+
+.ag-center { position: absolute; left: 296px; width: 256px; }
+.ag-cbadge {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 6px 6px 0 0; margin-left: 34px; max-width: 220px;
+  background: linear-gradient(90deg, #5860ed, #8f7cf6); color: #fff; font: 500 12px/16px var(--font-geist);
+}
+.ag-cbadge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-ccard { border-radius: 8px; background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); }
+.ag-crow { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; width: 100%; text-align: left; cursor: pointer; }
+.ag-crow + .ag-crow { border-top: 1px solid var(--strokes-line-1); }
+.ag-crow:hover { background: var(--backgrounds-card-bg-4); }
+.ag-crow:first-child { border-radius: 8px 8px 0 0; } .ag-crow:last-child { border-radius: 0 0 8px 8px; }
+.ag-crow .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ag-crow .k { font: 400 11px/14px var(--font-geist); color: var(--text-teritiary); }
+.ag-crow .v { font: 400 12px/16px var(--font-geist); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-crow svg { flex: none; margin-top: 2px; color: #44aaf3; }
+
+/* side panel */
+.ag-side {
+  position: absolute; top: 10px; right: 10px; bottom: 10px; width: 340px; display: flex; flex-direction: column;
+  background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-card-default); border-radius: 12px; box-shadow: var(--shadow-pop);
+  transform: translateX(16px); opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .22s ease;
+}
+.ag-wrap.side-open .ag-side { transform: none; opacity: 1; pointer-events: auto; }
+.ag-shead { flex: none; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--strokes-line-1); color: var(--text-primary); }
+.ag-shead .sp { flex: 1; }
+.ag-sbody { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.ag-sfoot { flex: none; padding: 12px 16px; border-top: 1px solid var(--strokes-line-1); display: flex; justify-content: flex-end; }
+.ag-row {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; text-align: left; color: var(--text-primary);
+  font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; transition: background .15s ease;
+}
+.ag-row:hover { background: var(--backgrounds-card-bg-3); }
+.ag-row .tick { margin-left: auto; color: #0d99ff; opacity: 0; }
+.ag-row.is-on .tick { opacity: 1; }
+.ag-row .sub { display: block; font: 400 12px/16px var(--font-geist); letter-spacing: 0; color: var(--text-teritiary); }
+.ag-list { display: flex; flex-direction: column; gap: 2px; }
+.ag-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-pill { height: 28px; padding: 0 6px 0 10px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--backgrounds-badge-blue); color: var(--text-coloured-blue); border: 1px solid var(--strokes-colour-blue); font: 500 12px/16px var(--font-geist); }
+.ag-pill button { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; color: inherit; }
+.ag-pill button:hover { background: rgba(13,153,255,.18); }
+.ag-intg { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--backgrounds-page-bg-1); border: 1px solid var(--strokes-line-1); }
+.ag-intg__r { display: flex; align-items: center; gap: 8px; }
+.ag-intg__r .n { flex: 1; min-width: 0; color: var(--text-primary); font: 500 13px/18px var(--font-geist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-intg__r .cq-control { width: 120px; flex: none; }
+.ag-help { font: 400 12px/16px var(--font-geist); color: var(--text-teritiary); }
+.ag-sec { display: flex; flex-direction: column; gap: 8px; }
+.ag-sec > .cq-field__label { margin: 0; }
+.ag-adv { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--backgrounds-page-bg-1); }
+.ag-adv__r { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font: 400 13px/18px var(--font-geist); }
+.ag-adv__r input[type=range] { flex: 1; }
+.ag-adv__r .num { width: 44px; text-align: center; }
+.ag-sbody .cq-control--textarea { height: auto; padding-top: 8px; padding-bottom: 8px; }
+.ag-sbody .cq-control--textarea textarea { height: auto; min-height: 140px; }
+.ag-adv__r { white-space: nowrap; }
+.ag-card .chips .ag-chip { flex: 0 1 auto; min-width: 28px; }
+.ag-card .chips .ag-chip.more { flex: none; min-width: 0; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ag-i-agent" viewBox="0 0 16 16"><path d="M8 5.33V2.67H5.33M1.33 9.33h1.34M13.33 9.33h1.34M10 8.67V10M6 8.67V10M4 5.33h8c.74 0 1.33.6 1.33 1.34V12c0 .74-.6 1.33-1.33 1.33H4c-.74 0-1.33-.6-1.33-1.33V6.67c0-.74.6-1.34 1.33-1.34Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="ag-i-model" viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="4.5" y="4.5" width="7" height="7" rx="1.6"/><path d="M6.5 4.5v-2M9.5 4.5v-2M6.5 13.5v-2M9.5 13.5v-2M4.5 6.5h-2M4.5 9.5h-2M13.5 6.5h-2M13.5 9.5h-2"/></g></symbol>
+    <symbol id="ag-i-instr" viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9.5 2H4.7c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h6.6c.6 0 1-.4 1-1V4.8L9.5 2Z"/><path d="m6.2 8.4 1.2 1.2 2.5-2.5M6.2 5.2h2"/></g></symbol>
+    <symbol id="ag-i-ctx" viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 11.5c0-1.2-.6-1.8-1.2-2.5a4.3 4.3 0 1 1 6.4 0c-.6.7-1.2 1.3-1.2 2.5"/><path d="M6.2 13.5h3.6M6 11.5h4"/></g></symbol>
+    <symbol id="ag-i-tools" viewBox="0 0 16 16"><path d="M4.67 6.67h2v-2L4.33 2.33a4 4 0 0 1 5.33 5.34l4 4a1.41 1.41 0 0 1-2 2l-4-4a4 4 0 0 1-5.33-5.34l2.34 2.34Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="ag-i-skill" viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9.33 2v2.67c0 .37.3.66.67.66h2.67"/><path d="M8 14H4.67c-.74 0-1.34-.6-1.34-1.33V3.33c0-.73.6-1.33 1.34-1.33h4.66l3.34 3.33v2.34"/><path d="M6 6h.67M6 8.67h4M6 11.33h2"/><path d="M12.67 15a3 3 0 0 1 2.33-2.33 3 3 0 0 1-2.33-2.34 3 3 0 0 1-2.34 2.34A3 3 0 0 1 12.67 15Z"/></g></symbol>
+    <symbol id="ag-i-guard" viewBox="0 0 16 16"><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 2a8.1 8.1 0 0 0 5.67 2A8 8 0 0 1 8 14 8 8 0 0 1 2.33 4 8.1 8.1 0 0 0 8 2Z"/><path d="M8 2v12"/></g></symbol>
+    <symbol id="ag-i-plus" viewBox="0 0 16 16"><path d="M8 3.33v9.34M3.33 8h9.34" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="ag-i-edit" viewBox="0 0 16 16"><path d="M2.67 13.33h2.66l7-7a1.89 1.89 0 0 0-2.66-2.66l-7 7v2.66ZM9 4.33 11.67 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="ag-i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="ag-i-check" viewBox="0 0 16 16"><path d="m3.2 8.4 3.1 3.1 6.5-6.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  </defs>
+</svg>
+
+<!-- step 1 · basics with the version tag -->
+<div class="cq cq-scrim vx-scrim ag-scrim" id="agBasicsScrim" aria-hidden="true">
+  <div class="cq-modal ag-basics" role="dialog" aria-modal="true" aria-labelledby="agBTitle">
+    <div class="cq-modal__head">
+      <span class="ag-ttl"><svg width="20" height="20"><use href="#ag-i-agent"/></svg><b class="cq-body1-med" id="agBTitle">Update agent</b><span class="cq-badge" data-tone="blue" id="agBFrom"></span></span>
+      <button class="cq-icon-btn" id="agBClose" aria-label="Close"><svg width="16" height="16"><use href="#ag-i-x"/></svg></button>
+    </div>
+    <div class="ag-bbody" id="agBBody"></div>
+    <div class="cq-modal__foot">
+      <span class="vx-foot-left cq-caption-reg" id="agBNote"></span>
+      <button class="cq-btn cq-btn--tonal2" id="agBDraft">Save as draft</button>
+      <button class="cq-btn cq-btn--primary cq-btn--wide" id="agBNext">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- step 2 · graphical setup -->
+<div class="cq ag-wrap" id="agWrap" aria-hidden="true">
+  <div class="ag-box" role="dialog" aria-modal="true" aria-label="Agent setup">
+    <div class="ag-head">
+      <b class="cq-body1-med ag-name" id="agHName">Agent</b>
+      <span class="cq-badge" data-tone="blue" id="agHTag"></span>
+      <span class="sp"></span>
+      <button class="cq-btn cq-btn--tonal2" id="agDraft">Save as draft</button>
+      <button class="cq-btn cq-btn--primary" id="agMain">Test Agent</button>
+      <button class="cq-icon-btn" id="agClose" aria-label="Close"><svg width="18" height="18"><use href="#ag-i-x"/></svg></button>
+    </div>
+    <div class="ag-canvas">
+      <div class="ag-stage"><div class="ag-graph" id="agGraph"></div></div>
+      <aside class="ag-side" id="agSide">
+        <div class="ag-shead" id="agSHead"></div>
+        <div class="ag-sbody" id="agSBody"></div>
+        <div class="ag-sfoot"><button class="cq-btn cq-btn--primary" id="agSDone">Done</button></div>
+      </aside>
+    </div>
+  </div>
+</div>

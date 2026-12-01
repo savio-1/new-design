@@ -1,0 +1,33 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const mode = process.argv[2] || 'dark';
+  const W = +(process.argv[3] || 1440), H = +(process.argv[4] || 900);
+  const p = await b.newPage({ viewport: { width: W, height: H } });
+  p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.addInitScript(m => { try { localStorage.setItem('cq-theme', m); } catch (e) {} }, mode);
+  await p.goto('file://' + process.cwd() + '/cogentiq-integration-versions.html'); await p.waitForTimeout(2000); await (await (await p.$('iframe.is-live')).contentFrame()).evaluate(() => parent.postMessage({ cqNav: 'automations.html' }, '*'));
+  const live = async () => { const h = await p.$('iframe.is-live'); return h.contentFrame(); };
+  await p.waitForTimeout(2500);
+  const shot = n => p.screenshot({ path: `ta${n}-${mode}-${W}.png` });
+  let f = await live();
+  await f.click('#auGrid .au-card:nth-child(1) [data-more]'); await p.waitForTimeout(200);
+  await shot(1);
+  await f.click('#axMenu [data-act="edit"]'); await p.waitForTimeout(300);
+  await shot(2);
+  await f.click('#axGo'); await p.waitForTimeout(2500);
+  f = await live();
+  await shot(3);
+  await f.click('#aeMain'); await p.waitForTimeout(1800);
+  await shot(4);
+  await f.click('#aeMain'); await p.waitForTimeout(1200);
+  await shot(5);
+  if (await f.$('#aeUse.show')) { await f.click('#aeUseLater'); await p.waitForTimeout(400); }
+  await shot(6);
+  await f.click('.topbar .crumb-back'); await p.waitForTimeout(2500);
+  await shot(7);
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

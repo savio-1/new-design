@@ -1,0 +1,1501 @@
+<style>
+/* ══════════════════════════════════════════════════════════════
+   INTEGRATION VERSIONS — "Edit as new version", test, publish,
+   then choose which agents and tools move to the new version.
+   Built only from the page's own tokens and cq- components.
+   ══════════════════════════════════════════════════════════════ */
+/* Palette steps this page didn't carry yet — values verbatim from the
+   CogentIQ palette (Colours_latest), same in both themes. */
+:root {
+  --orange-100: #fff4e5; --orange-200: #ffe0c2; --orange-400: #ffc470; --orange-500: #ffa629;
+  --orange-700: #f79722; --orange-900: #ce7012; --orange-950: #8a480f; --orange-1000: #502500; --orange-1100: #241101;
+  --red-100: #fff5f5; --red-300: #ffc7c2; --red-500: #f24822; --red-700: #bd2915; --red-900: #771208; --red-1100: #3f0907;
+  --purple-450: #bb7fff;
+}
+.vx-ver { flex: none; }
+.live-name .vx-ver { margin-left: 2px; }
+
+/* Row options menu — fixed so the table's overflow can't clip it */
+.vx-menu {
+  position: fixed; z-index: 90; width: 236px; display: none; flex-direction: column;
+  padding: 6px; background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
+}
+.vx-menu.is-open { display: flex; }
+.vx-menu .cq-option { padding: 0 10px; height: 36px; gap: 10px; }
+/* Hover fills the whole row. The page's option hover uses card-bg-4, which
+   is the same grey as the card-bg-3 menu in dark mode, so it never showed;
+   the seg-control tab grey is one step lighter in dark and darker in light. */
+.vx-menu .cq-option:hover, .vx-menu .cq-option:focus-visible,
+.vx-vpop .cq-option:hover, .vx-vpop .cq-option:focus-visible { background: var(--backgrounds-seg-control-tabs-1); color: var(--text-primary); outline: none; }
+.vx-crow:not(.vx-crow--head) { transition: background .15s ease; }
+.vx-crow:not(.vx-crow--head):hover { background: var(--backgrounds-page-bg-3); }
+.vx-used__row { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: var(--radius-md); transition: background .15s ease; }
+.vx-used__row:hover { background: var(--backgrounds-card-bg-4); }
+.vx-menu .cq-option svg { flex: none; color: var(--text-teritiary); }
+.vx-menu .cq-option:hover svg { color: var(--text-primary); }
+.vx-menu .vx-new {
+  margin-left: auto; height: 16px; padding: 0 5px; border-radius: 4px; display: inline-flex; align-items: center;
+  font: 500 10px/1 var(--font-geist); letter-spacing: -0.1px;
+  background: var(--backgrounds-badge-blue); border: 1px solid var(--strokes-colour-blue); color: var(--text-coloured-blue);
+}
+.vx-menu hr { width: 100%; margin: 4px 0; }
+
+/* ── Edit modal (Figma: API / MySQL integration, two steps + Test) ── */
+.vx-scrim { z-index: 120; }
+.vx-modal { width: 840px; max-height: calc(100vh - 48px); }
+.vx-modal .cq-modal__head .vx-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vx-modal .cq-modal__head .vx-title b { font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+.vx-modal .cq-logo-tile { width: 24px; height: 24px; }
+.vx-modal .cq-logo-tile .lg { width: 18px; height: 18px; }
+.vx-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.vx-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.vx-steps { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 24px; border-bottom: 1px solid var(--strokes-card-default); flex-wrap: wrap; }
+.vx-steps .cq-seg > button { gap: 8px; }
+.vx-steps .cq-seg > button.is-done { color: var(--text-teritiary); }
+.vx-steps .cq-seg > button.is-active { color: var(--text-primary); }
+.vx-step-ic { width: 14px; height: 14px; flex: none; }
+.vx-form { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 24px; }
+.vx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+.vx-grid .full { grid-column: 1 / -1; }
+.vx-req { color: var(--red-500); }
+.vx-hint { color: var(--text-teritiary); }
+.cq-control input[readonly] { color: var(--text-teritiary); }
+.vx-eye { color: var(--text-teritiary); display: inline-flex; }
+.vx-eye:hover { color: var(--text-primary); }
+.vx-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius-lg); background: var(--backgrounds-page-bg-1); border: 1px solid var(--strokes-card-default); }
+.vx-box__head { display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+.vx-box__head svg { color: var(--purple-450); flex: none; }
+.vx-radios { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.vx-radio { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); cursor: pointer; }
+.vx-radio input { position: absolute; opacity: 0; pointer-events: none; }
+.vx-radio .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--strokes-checkbox-default); background: var(--backgrounds-checkbox-default); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.vx-radio input:checked + .dot { border-color: var(--backgrounds-checkbox-focus); background: var(--backgrounds-checkbox-focus); box-shadow: inset 0 0 0 3px var(--backgrounds-page-bg-1); }
+.vx-radio input:checked ~ span:last-child { color: var(--text-primary); }
+.vx-radio input:focus-visible + .dot { outline: 2px solid var(--strokes-type-focus); outline-offset: 2px; }
+
+.vx-note {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-md);
+  background: var(--backgrounds-badge-blue); border: 1px solid var(--strokes-colour-blue); color: var(--text-secondary);
+}
+.vx-note b { color: var(--text-primary); font-weight: 500; }
+.vx-note svg { flex: none; color: var(--text-coloured-blue); margin-top: 2px; }
+.vx-changes { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-md); border: 1px dashed var(--strokes-line-1); }
+.vx-changes__head { display: flex; justify-content: space-between; gap: 8px; color: var(--text-secondary); }
+.vx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vx-chip {
+  display: inline-block; max-width: 100%; padding: 3px 8px; border-radius: var(--radius-sm);
+  font: 400 var(--fs-caption)/16px var(--font-geist); letter-spacing: -0.24px; overflow-wrap: anywhere;
+  background: var(--backgrounds-card-bg-4); border: 1px solid var(--strokes-line-3); color: var(--text-secondary);
+}
+.vx-chip i { font-style: normal; font-family: var(--font-geist-mono); color: var(--text-teritiary); margin: 0 4px; }
+
+/* Test pane */
+.vx-test { flex: none; width: 300px; display: none; flex-direction: column; border-left: 1px solid var(--strokes-card-default); min-height: 0; }
+.vx-modal.has-test .vx-test { display: flex; }
+.vx-test__head { flex: none; display: flex; align-items: center; gap: 8px; height: 49px; padding: 0 16px; border-bottom: 1px solid var(--strokes-card-default); color: var(--text-primary); }
+.vx-test__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.vx-test__empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--text-secondary); max-width: 180px; }
+.vx-test__empty svg { color: var(--purple-450); }
+.vx-ok, .vx-bad, .vx-run {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-md);
+  font: 500 var(--fs-body-3)/var(--lh-body-3) var(--font-geist); letter-spacing: -0.56px;
+}
+.vx-ok { background: var(--backgrounds-badge-green); color: var(--text-primary); }
+.vx-ok svg { color: var(--text-coloured-green); }
+.vx-bad { background: var(--red-1100); color: var(--red-300); }
+:root[data-mode="light"] .vx-bad { background: var(--red-100); color: var(--red-700); }
+.vx-run { background: var(--backgrounds-card-bg-4); color: var(--text-secondary); }
+.vx-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--strokes-line-1); border-top-color: var(--text-coloured-blue); animation: vxspin .8s linear infinite; flex: none; }
+@keyframes vxspin { to { transform: rotate(360deg); } }
+.vx-resp { margin: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--backgrounds-page-bg-1); border: 1px solid var(--strokes-line-3); color: var(--text-secondary); font: 400 12px/18px var(--font-geist-mono); white-space: pre-wrap; }
+.vx-test__foot { flex: none; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.vx-test__foot .cq-control { padding: 8px 8px 8px 12px; }
+.vx-send { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); flex: none; }
+.vx-send:hover { filter: brightness(1.18); }
+.vx-foot-left { margin-right: auto; color: var(--text-teritiary); }
+
+/* ── Update usages modal ─────────────────────────────────────── */
+.vx-umodal { width: 680px; max-height: calc(100vh - 48px); }
+.vx-ubody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.vx-ubody > p { margin: 0; color: var(--text-secondary); }
+.vx-ubody > p b { color: var(--text-primary); font-weight: 500; }
+/* Important note — the palette's orange ramp, light and dark */
+.vx-warn--line { align-items: center; padding: 8px 12px; }
+.vx-warn--line svg { margin-top: 0; }
+.vx-warn {
+  --vx-warn-ink: var(--orange-1100);
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-md);
+  background: var(--orange-1100); border: 1px solid var(--orange-950); color: var(--orange-300);
+}
+.vx-warn svg { flex: none; margin-top: 2px; color: var(--orange-500); }
+.vx-warn b { color: var(--orange-200); font-weight: 500; display: block; margin-bottom: 2px; }
+:root[data-mode="light"] .vx-warn { --vx-warn-ink: var(--orange-100); background: var(--orange-100); border-color: var(--orange-300); color: var(--orange-1000); }
+:root[data-mode="light"] .vx-warn svg { color: var(--orange-800); }
+:root[data-mode="light"] .vx-warn b { color: var(--orange-1000); }
+.vx-card { display: flex; flex-direction: column; border: 1px solid var(--strokes-card-default); border-radius: var(--radius-lg); background: var(--backgrounds-card-bg-2); overflow: hidden; }
+.vx-card__title { display: flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--text-primary); }
+.vx-card__title svg { color: var(--text-teritiary); flex: none; }
+.vx-card__title .n { color: var(--text-teritiary); font-weight: 400; }
+.vx-crow { display: grid; grid-template-columns: minmax(0, 1fr) 132px; align-items: center; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--strokes-line-3); }
+.vx-crow--head { padding-top: 8px; padding-bottom: 8px; background: var(--backgrounds-page-bg-3); color: var(--text-secondary); }
+.vx-crow .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vx-crow .t b { font-weight: 500; color: var(--text-primary); }
+.vx-crow .t span { color: var(--text-teritiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-secondary); justify-self: start; }
+.vx-check input { position: absolute; opacity: 0; pointer-events: none; }
+.vx-check input:focus-visible + .cq-checkbox { outline: 2px solid var(--strokes-type-focus); outline-offset: 2px; }
+.vx-check.is-checked { color: var(--text-primary); }
+
+/* ── Panel: version history + used by ───────────────────────── */
+.vx-tl { display: flex; flex-direction: column; }
+.vx-tl__item { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding-bottom: 12px; }
+.vx-tl__item::before { content: ""; position: absolute; left: 8px; top: 16px; bottom: 0; width: 2px; background: var(--strokes-line-1); }
+.vx-tl__item:last-child::before { display: none; }
+.vx-tl__dot { margin-top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--strokes-icon-default); background: var(--backgrounds-page-bg-2); position: relative; left: 3px; }
+.vx-tl__item.is-latest .vx-tl__dot { border-color: var(--strokes-card-selected); background: var(--strokes-card-selected); }
+.vx-tl__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vx-tl__top b { font: 500 13px/20px var(--font-geist-mono); color: var(--text-primary); }
+.vx-tl__when { color: var(--text-teritiary); }
+.vx-tl__note { color: var(--text-secondary); margin: 2px 0 6px; }
+.vx-used { display: flex; flex-direction: column; }
+.vx-used__row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--strokes-line-3); }
+.vx-used__row:last-child { border-bottom: 0; }
+.vx-used__row .nm { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.vx-used__row .nm b { font-weight: 500; color: var(--text-primary); }
+.vx-used__row .nm span { color: var(--text-teritiary); }
+.vx-used__ic { width: 24px; height: 24px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: var(--backgrounds-icon-blue-2); color: var(--text-coloured-blue); flex: none; }
+.vx-behind { color: var(--orange-400); }
+:root[data-mode="light"] .vx-behind { color: var(--orange-950); }
+.vx-sec-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.vx-vpick { position: relative; }
+.vx-vpick .cq-dropdown { gap: 8px; }
+.vx-vpick__v { font: 500 13px/20px var(--font-geist-mono); color: var(--text-primary); }
+.vx-vpop { width: 260px; }
+.vx-vopt { height: auto; min-height: 44px; padding: 6px 12px; }
+.vx-vopt__v { flex: none; width: 28px; font: 500 13px/20px var(--font-geist-mono); color: var(--text-primary); }
+.vx-vopt .cq-option__label { display: flex; flex-direction: column; white-space: normal; }
+.vx-vopt__sub { color: var(--text-teritiary); font-size: var(--fs-caption); line-height: 16px; }
+.vx-vmeta { display: flex; flex-direction: column; gap: 6px; }
+.vx-vmeta p { margin: 0; color: var(--text-secondary); }
+.vx-used__row .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tonal-2 button: the secondary grey tonal from the Figma library */
+.cq-btn--tonal2 { background: var(--backgrounds-seg-control-tabs-1); color: var(--text-button-tonal-2); }
+.cq-btn--tonal2:hover { filter: brightness(1.12); color: var(--text-primary); }
+:root[data-mode="light"] .cq-btn--tonal2:hover { filter: brightness(.96); }
+/* The editor sits above the "where it's used" list when opened from it */
+#vxEditScrim { z-index: 130; }
+.vx-err { color: var(--red-500); }
+:root[data-mode="light"] .vx-err { color: var(--red-700); }
+.vx-strong { color: var(--text-primary); }
+.vx-tagctl > svg { color: var(--text-teritiary); flex: none; }
+.vx-togglebox { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+.vx-togglebox__t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vx-switch { appearance: none; -webkit-appearance: none; flex: none; width: 32px; height: 18px; border-radius: 9px; position: relative; cursor: pointer;
+  background: var(--strokes-checkbox-default); transition: background .15s ease; }
+.vx-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--backgrounds-page-bg-2); transition: transform .15s ease; }
+.vx-switch:checked { background: var(--backgrounds-button-primary); }
+.vx-switch:checked::after { transform: translateX(14px); background: #fff; }
+.vx-switch:focus-visible { outline: 2px solid var(--strokes-type-focus); outline-offset: 2px; }
+.vx-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.vx-pick { height: 28px; padding: 0 10px; border-radius: var(--radius-md); border: 1px solid var(--strokes-line-1); background: var(--backgrounds-card-bg-5); color: var(--text-secondary);
+  font: 400 12px/1 var(--font-geist-mono); letter-spacing: -0.12px; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.vx-pick:hover { border-color: var(--strokes-icon-default); }
+.vx-pick.is-on { background: var(--backgrounds-badge-blue); border-color: var(--strokes-colour-blue); color: var(--text-coloured-blue); }
+.vx-pick:focus-visible { outline: 2px solid var(--strokes-type-focus); outline-offset: 2px; }
+.vx-range { display: flex; align-items: center; gap: 12px; }
+.vx-range input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: var(--backgrounds-button-primary); }
+.vx-range__n { width: 72px; flex: none; padding: 8px 10px; }
+.vx-uses { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vx-uses__n { color: var(--text-primary); flex: 1 1 auto; min-width: 0; }
+.vx-uses__sel { width: 240px; flex: none; padding: 8px 12px; }
+.vx-modal [hidden], .vx-umodal [hidden] { display: none !important; }
+.vx-modal #vxPrimary, .vx-umodal #vxUseSave { width: auto; min-width: 140px; padding: 0 16px; }
+.vx-draftnote { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md);
+  border: 1px dashed var(--strokes-line-1); color: var(--text-secondary); }
+.vx-draftnote b { color: var(--text-primary); font-weight: 500; }
+.vx-drafttag { margin-left: 4px; }
+.vx-crow--act { grid-template-columns: minmax(0, 1fr) auto; }
+.vx-rowtag { font: 400 11px/1 var(--font-geist-mono); color: var(--text-teritiary); margin-left: 4px; }
+.vx-rowact { display: inline-flex; align-items: center; gap: 10px; }
+.vx-done { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-lg);
+  background: var(--backgrounds-badge-green); color: var(--text-coloured-green); white-space: nowrap; }
+.vx-depic { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm);
+  background: var(--backgrounds-icon-blue-2); color: var(--text-coloured-blue); }
+.vx-modal .cq-logo-tile:has(.vx-depic) { background: none; }
+
+/* Update flow switcher in the page header */
+.vx-flow { position: relative; }
+.vx-flow__btn { gap: 6px; }
+.vx-flow__k { color: var(--text-teritiary); }
+.vx-flow__pop { left: auto; right: 0; width: 320px; z-index: 70; }
+.vx-flow__opt { height: auto; min-height: 52px; padding: 8px 12px; align-items: flex-start; }
+.vx-flow__opt .cq-option__label { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
+.vx-flow__opt .cq-option__tick { margin-top: 2px; }
+.vx-flow__opt:hover { background: var(--backgrounds-seg-control-tabs-1); }
+/* Cards keep their full height; the list scrolls instead of squeezing them */
+.vx-ubody > * { flex: none; }
+/* Quick update rows */
+.vx-qrow .vx-check { justify-self: start; }
+.vx-qrow.is-on { background: var(--backgrounds-page-bg-3); }
+.vx-qedit { grid-column: 1 / -1; padding-top: 4px; }
+/* Tag field and its button share one 40px line */
+.vx-qline { display: flex; align-items: stretch; gap: 8px; }
+.vx-qline .cq-control { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 12px; }
+.vx-qbtn { flex: none; width: 100px; height: 40px; }
+.vx-qbtn .vx-spin { width: 16px; height: 16px; }
+.vx-qedit .vx-qstat { display: inline-flex; }
+.vx-qstat { display: inline-flex; align-items: center; gap: 6px; color: var(--text-teritiary); font: 500 var(--fs-caption)/var(--fs-body-2) var(--font-geist); }
+.vx-qstat.is-ok { color: var(--text-coloured-green); }
+.vx-qstat.is-bad { color: var(--red-500); }
+.cq-btn--sm:disabled { background: var(--backgrounds-disabled-tonal-2); color: var(--text-disabled-tonal-2); cursor: not-allowed; filter: none; }
+
+/* Toast */
+.vx-toast {
+  position: fixed; left: 50%; top: 16px; z-index: 140; transform: translate(-50%, -16px);
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius-lg);
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); box-shadow: var(--shadow-pop);
+  color: var(--text-primary); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  max-width: min(640px, calc(100vw - 32px));
+}
+.vx-toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.vx-toast svg { color: var(--text-coloured-green); flex: none; margin-top: 2px; }
+.vx-toast ul { margin: 4px 0 0; padding-left: 16px; color: var(--text-secondary); }
+@media (prefers-reduced-motion: reduce) { .vx-toast { transition: none; } .vx-spin { animation: none; } }
+/* With the test pane open the form column narrows, so fields stack. */
+.vx-modal.has-test .vx-grid { grid-template-columns: minmax(0, 1fr); }
+.vx-modal.has-test .vx-steps .vx-hint { display: none; }
+@media (max-width: 900px) { .vx-body { flex-direction: column; } .vx-test { width: auto; border-left: 0; border-top: 1px solid var(--strokes-card-default); } .vx-grid { grid-template-columns: 1fr; } }
+
+/* panel: the shared artifact header replaces the old one */
+#livePanel .live-panel__head, #livePanel .live-panel__actions { display: none !important; }
+#livePanel #panelBody > .cq-panel__section:first-child > p:first-of-type { display: none; }
+#livePanel { padding-top: 20px; }
+/* every version a row; family = folded tree */
+.vx-by { min-width: 0; }
+.vx-by__t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vx-by__t .cq-body2-reg { color: var(--text-primary); }
+.vx-by__t .cq-caption-reg { color: var(--text-teritiary); }
+/* every published version is live: one grey tag for all, no status column */
+.cq-table.live-table { --cq-cols: minmax(220px, 1fr) 160px 150px 190px 120px 80px; }
+.live-name .vx-ver, .vx-ver--old { background: var(--backgrounds-card-bg-4) !important; color: var(--text-secondary) !important; border-color: var(--strokes-line-1) !important; }
+.vx-status--old { color: var(--text-teritiary) !important; background: var(--backgrounds-card-bg-4) !important; }
+.vx-status--old .cq-status--dot { background: var(--strokes-icon-default) !important; }
+.vx-fold { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 2px; border-radius: 5px; color: var(--text-teritiary); cursor: pointer; transition: background .15s ease, color .15s ease; }
+.vx-fold:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.vx-fold svg { transition: transform .2s ease; }
+.vx-fold.is-open svg { transform: rotate(90deg); }
+.vx-fold.is-empty { cursor: default; }
+.vx-fold.is-empty:hover { background: none; }
+.vx-famcount { flex: none; color: var(--text-teritiary); white-space: nowrap; }
+.vx-famhead.is-open { background: var(--backgrounds-page-bg-3); }
+.vx-vrow.is-child { background: var(--backgrounds-page-bg-3); }
+.vx-vrow.is-child .live-name { position: relative; padding-left: 52px; }
+.vx-tree { position: absolute; left: 26px; top: 0; height: 50%; width: 16px; border-left: 1px solid var(--strokes-line-1); border-bottom: 1px solid var(--strokes-line-1); border-bottom-left-radius: 6px; }
+.vx-vrow.is-child:not(.is-last) .vx-tree::after { content: ""; position: absolute; left: -1px; top: 100%; height: 100%; border-left: 1px solid var(--strokes-line-1); }
+.vx-grp-pop { width: 300px; }
+</style>
+
+<!-- Row options -->
+<div class="cq vx-menu" id="vxMenu" role="menu" aria-label="Integration options">
+  <button class="cq-option" role="menuitem" data-act="version">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4" cy="3.5" r="1.6" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="12.5" r="1.6" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="6" r="1.6" stroke="currentColor" stroke-width="1.3"/><path d="M4 5.1v5.8M12 7.6c0 2.4-2.6 2.6-6.6 4.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span class="cq-option__label">Edit as new version</span><span class="vx-new">New</span>
+  </button>
+  <hr class="cq-divider" />
+  <button class="cq-option" role="menuitem" data-act="duplicate">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.6" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 3.2V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span class="cq-option__label">Duplicate</span>
+  </button>
+  <button class="cq-option" role="menuitem" data-act="market">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 10V2.5M5 5l3-3 3 3M2.5 9.5v3A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="cq-option__label">Post to Marketplace</span>
+  </button>
+</div>
+
+<!-- Edit as new version -->
+<div class="cq cq-scrim vx-scrim" id="vxEditScrim" aria-hidden="true">
+  <div class="cq-modal vx-modal" id="vxModal" role="dialog" aria-modal="true" aria-labelledby="vxTitle">
+    <div class="cq-modal__head">
+      <span class="vx-title">
+        <span class="cq-logo-tile cq-logo-tile--sm" id="vxLogo"></span>
+        <b class="cq-body1-med" id="vxTitle">Integration</b>
+        <span class="cq-badge" data-tone="blue" id="vxVerBadge">v2 → v3</span>
+      </span>
+      <button class="cq-icon-btn" id="vxClose" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="vx-body">
+      <div class="vx-main">
+        <div class="vx-steps">
+          <div class="cq-seg cq-seg--steps" role="tablist" aria-label="Steps">
+            <button role="tab" id="vxStep1" data-step="1" class="is-active"></button>
+            <button role="tab" id="vxStep2" data-step="2"></button>
+          </div>
+        </div>
+        <div class="vx-form" id="vxForm"></div>
+      </div>
+      <aside class="vx-test" aria-label="Test">
+        <div class="vx-test__head cq-body2-med">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10.2 2.3a3.3 3.3 0 0 0-3.9 4.4L2.2 10.8a1.3 1.3 0 0 0 1.9 1.9l4.1-4.1a3.3 3.3 0 0 0 4.4-3.9l-1.9 1.9-1.6-.3-.3-1.6 1.4-2.4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          <span id="vxTestHead">Test</span>
+        </div>
+        <div class="vx-test__body" id="vxTestBody"></div>
+        <div class="vx-test__foot">
+          <label class="cq-field__label cq-caption-med" for="vxTestMsg">Test message</label>
+          <div class="cq-control">
+            <input id="vxTestMsg" type="text" placeholder="Write anything" />
+            <button class="vx-send" id="vxSend" aria-label="Send test message">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="cq-modal__foot">
+      <span class="vx-foot-left cq-caption-reg" id="vxFootNote"></span>
+      <button class="cq-btn cq-btn--ghost" id="vxBack" hidden>Back</button>
+      <button class="cq-btn cq-btn--tonal2" id="vxDraft">Save as draft</button>
+      <button class="cq-btn cq-btn--primary cq-btn--wide" id="vxPrimary">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- Update usages -->
+<div class="cq cq-scrim vx-scrim" id="vxUseScrim" aria-hidden="true">
+  <div class="cq-modal vx-umodal" role="dialog" aria-modal="true" aria-labelledby="vxUseTitle">
+    <div class="cq-modal__head">
+      <span class="vx-title" style="display:flex;align-items:center;gap:10px">
+        <span class="cq-logo-tile cq-logo-tile--sm" id="vxUseLogo"></span>
+        <b class="cq-body1-med" id="vxUseTitle" style="font-weight:500">Update the integration where it’s used</b>
+      </span>
+      <button class="cq-icon-btn" id="vxUseClose" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="vx-ubody" id="vxUseBody"></div>
+    <div class="cq-modal__foot">
+      <span class="vx-foot-left cq-caption-reg" id="vxUseSummary"></span>
+      <button class="cq-btn cq-btn--tonal2" id="vxUseLater">I’ll update later</button>
+      <button class="cq-btn cq-btn--primary cq-btn--wide" id="vxUseSave">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="cq vx-toast cq-body2-reg" id="vxToast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+/* ══════════════════════════════════════════════════════════════
+   VERSIONING MODEL
+   · Integrations, agents and tools are all versioned the same way.
+     Every change is saved as a new version with its own version tag.
+     Published versions never change.
+   · A new version can be saved as a draft at any time and continued
+     later. Publishing needs a passing test.
+   · Agents and tools pin the exact integration version they use.
+     After an integration version is published, each agent or tool that
+     uses an earlier version can be updated to it. Updating opens the
+     same flow for that agent or tool: basic details with a new version
+     tag, configuration, test and publish. So every change creates a
+     new version.
+   ══════════════════════════════════════════════════════════════ */
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const ME = 'You';
+const $$ = id => document.getElementById(id);
+
+/* ── Field definitions ───────────────────────────────────────────
+   type: text | textarea | secret | number | select | radio | toggle |
+         chips (multi-select) | range | uses (integration versions) */
+const F = (key, label, type, opts = {}) => ({ key, label, type, ...opts });
+
+const BASIC = {
+  integration: [
+    F('name', 'Name', 'text', { req: true, ph: 'Integration name', hint: 'Give your integration a unique name for easy identification' }),
+    F('desc', 'Description', 'textarea', { req: true, ph: 'Description' }),
+  ],
+  /* Agent fields from the Figma "New agent" modal (Cogentiq · Builder) */
+  agent: [
+    F('name', 'Agent name', 'text', { req: true, ph: 'Policy compliance checker' }),
+    F('goal', 'Goal', 'text', { req: true, ph: 'Define agent’s goal', hint: 'Define the agent’s goal in 1-2 lines' }),
+    F('backstory', 'Backstory', 'textarea', { req: true, ph: 'Define agent’s backstory', hint: 'Define the agent’s expertise, skills, and personality to guide its behaviour.' }),
+    F('subagent', 'Make this agent a sub-agent?', 'toggle', { hint: 'When enabled, this will be used as a sub-agent under agent orchestrator' }),
+  ],
+  tool: [
+    F('name', 'Tool name', 'text', { req: true, ph: 'Tool name' }),
+    F('desc', 'Description', 'textarea', { req: true, ph: 'What the tool does' }),
+  ],
+};
+
+const MODELS = ['GPT-4o · OpenAI', 'GPT-4.1 · OpenAI', 'GPT-4o mini · OpenAI', 'Claude 200k · Anthropic'];
+const TOOL_OPTS = ['web-search', 'document-summarizer', 'citation-finder', 'asset-finder', 'chart-builder', 'slack-notifier', 'email-drafting', 'ticket-triage', 'sql-runner', 'crm-lookup'];
+const GUARD_OPTS = ['PII redaction', 'Brand tone', 'Cite sources', 'Read-only data', 'Approval over $250k'];
+
+const CONFIG = {
+  /* Agent configuration from the Figma agent builder: Model, Instructions
+     (task instructions, expected output, output parameter, advanced
+     options), Context, Tools, Guardrails — plus the integrations it uses. */
+  agent: [
+    F('model', 'Model', 'select', { req: true, options: MODELS }),
+    F('uses', 'Integrations', 'uses', { full: true, hint: 'The integration version this agent connects to' }),
+    F('instructions', 'Instructions', 'textarea', { req: true, full: true, ph: 'Detailed instructions on what the agent should do.', hint: 'Detailed instructions on what the agent should do. Include step-by-step guidance.' }),
+    F('expected', 'Expected output', 'text', { req: true, full: true, ph: 'Define agent’s output', hint: 'Define the format and content of the agent’s final output.' }),
+    F('outparam', 'Output parameter', 'text', { req: true, ph: 'Output parameter name', hint: 'Give a name to the output of the agent' }),
+    F('context', 'Context', 'text', { ph: 'Add context to your assistant' }),
+    F('tools', 'Tools', 'chips', { req: true, full: true, options: TOOL_OPTS }),
+    F('guards', 'Guardrails', 'chips', { full: true, options: GUARD_OPTS }),
+    F('maxiter', 'Max. iterations', 'range', { min: 1, max: 50 }),
+    F('planning', 'Include planning before executing', 'toggle', {}),
+  ],
+  tool: [
+    F('ttype', 'Tool type', 'radio', { req: true, options: ['App', 'Code', 'NL2SQL'] }),
+    F('uses', 'Integration', 'uses', { full: true, hint: 'The integration version this tool calls' }),
+    F('action', 'Action', 'text', { req: true, ph: 'files.search', hint: 'The operation the tool runs on the integration' }),
+    F('timeout', 'Timeout (seconds)', 'number', {}),
+    F('format', 'Output format', 'select', { options: ['JSON', 'Markdown', 'Plain text'] }),
+  ],
+};
+/* Integration configuration fields, per live integration */
+const SCHEMA = {
+  'marketing-drive': [
+    F('account', 'Google account', 'text', { req: true, hint: 'The Google Workspace account the integration signs in as' }),
+    F('folders', 'Synced folders', 'text', { req: true, full: true, hint: 'Comma-separated folder names' }),
+    F('schedule', 'Sync schedule', 'select', { options: ['Every hour', 'Every 6 hours', 'Daily'] }),
+    F('auth', 'Authentication type', 'radio', { req: true, options: ['OAuth 2.0', 'Service account'] }),
+  ],
+  'release-notes-bot': [
+    F('workspace', 'Workspace', 'text', { req: true }),
+    F('channel', 'Channel', 'text', { req: true, hint: 'Where release notes are posted' }),
+    F('auth', 'Authentication type', 'radio', { req: true, options: ['OAuth 2.0', 'Bot token'] }),
+  ],
+  'support-tracker': [
+    F('site', 'Site URL', 'text', { req: true, full: true }),
+    F('project', 'Project key', 'text', { req: true }),
+    F('timeout', 'Timeout (seconds)', 'number', {}),
+    F('auth', 'Authentication type', 'radio', { req: true, options: ['OAuth 2.0', 'API token'] }),
+  ],
+  'analytics-warehouse': [
+    F('account', 'Account', 'text', { req: true }),
+    F('warehouse', 'Warehouse', 'text', { req: true }),
+    F('role', 'Role', 'text', { req: true }),
+    F('database', 'Database', 'text', { req: true }),
+    F('auth', 'Authentication type', 'radio', { req: true, options: ['Key pair', 'Password'] }),
+  ],
+  'customer-db': [
+    F('username', 'Username', 'text', { req: true }),
+    F('password', 'Password', 'secret', { req: true }),
+    F('host', 'Host', 'text', { req: true }),
+    F('port', 'Port', 'number', { req: true }),
+    F('database', 'Database Name', 'text', { req: true, full: true, hint: 'The specific database (schema) on the PostgreSQL server you want to connect to' }),
+  ],
+  'growth-repo': [
+    F('org', 'Organization', 'text', { req: true }),
+    F('repo', 'Repository', 'text', { req: true }),
+    F('auth', 'Authentication type', 'radio', { req: true, options: ['OAuth 2.0', 'Personal access token'] }),
+  ],
+  'team-inbox': [
+    F('account', 'Account', 'text', { req: true }),
+    F('scope', 'Scope', 'select', { options: ['Read only', 'Read & send'] }),
+    F('auth', 'Authentication type', 'radio', { req: true, options: ['OAuth 2.0', 'Service account'] }),
+  ],
+};
+
+/* ── Entities: every integration, agent and tool, with its versions ──
+   ENT[key] = { kind, versions: [{ v, tag, date, by, note, cfg }], draft } */
+const ENT = {};
+const V = (v, date, by, note, cfg) => ({ v, tag: 'v' + v, date, by, note, cfg });
+const INTG_HISTORY = {
+  'marketing-drive': [
+    ['Aug 12, 2026', 'Priya Nair', 'Connected', { account: 'marketing@cogentiq.com', folders: 'Campaigns, Brand assets', schedule: 'Every 6 hours', auth: 'OAuth 2.0' }],
+    ['Sep 30, 2026', 'Priya Nair', 'Added the Press folder and hourly sync', { account: 'marketing@cogentiq.com', folders: 'Campaigns, Brand assets, Press', schedule: 'Every hour', auth: 'OAuth 2.0' }] ],
+  'release-notes-bot': [
+    ['Aug 20, 2026', 'You', 'Connected', { workspace: 'Cogentiq', channel: '#product-releases', auth: 'OAuth 2.0' }] ],
+  'support-tracker': [
+    ['Jul 30, 2026', 'Marcus Lee', 'Connected', { site: 'cogentiq.atlassian.net', project: 'SUP', timeout: '10', auth: 'OAuth 2.0' }],
+    ['Aug 18, 2026', 'Marcus Lee', 'Switched to an API token', { site: 'cogentiq.atlassian.net', project: 'SUP', timeout: '10', auth: 'API token' }],
+    ['Oct 06, 2026', 'Aria Chen', 'Longer timeout, kept on OAuth for the US team', { site: 'cogentiq.atlassian.net', project: 'SUP', timeout: '30', auth: 'OAuth 2.0' }, 1] ],
+  'analytics-warehouse': [
+    ['Jun 18, 2026', 'Aria Chen', 'Connected', { account: 'cogentiq-analytics', warehouse: 'ANALYTICS_WH', role: 'ANALYST', database: 'PROD', auth: 'Key pair' }],
+    ['Sep 02, 2026', 'Aria Chen', 'Moved to the larger warehouse', { account: 'cogentiq-analytics', warehouse: 'ANALYTICS_WH_L', role: 'ANALYST', database: 'PROD', auth: 'Key pair' }] ],
+  'customer-db': [
+    ['May 2, 2026', 'Aria Chen', 'Connected', { username: 'agent_reader', password: 'hunter2-prod', host: 'db.cogentiq.internal', port: '5432', database: 'customers' }] ],
+  'growth-repo': [
+    ['Apr 11, 2026', 'Marcus Lee', 'Connected', { org: 'cogentiq-labs', repo: 'growth-experiments', auth: 'OAuth 2.0' }] ],
+  'team-inbox': [
+    ['Mar 9, 2026', 'Priya Nair', 'Connected', { account: 'support@cogentiq.com', scope: 'Read only', auth: 'OAuth 2.0' }],
+    ['Jul 14, 2026', 'Priya Nair', 'Allowed drafting replies', { account: 'support@cogentiq.com', scope: 'Read & send', auth: 'OAuth 2.0' }] ],
+};
+LIVE.forEach(it => {
+  ENT[it.id] = { kind: 'integration', draft: null,
+    versions: (INTG_HISTORY[it.id] || []).map(([d, by, note, f, from], i) => ({ ...V(i + 1, d, by, note, { name: it.name, desc: it.desc, ...f }), from: from != null ? from : (i ? i : null) })) };
+});
+
+/* Agents and tools that use the integrations */
+const DEPS = [
+  ['AG-101', 'agent', 'Research agent', 'Researches a question across the web and internal docs, then writes a cited brief.', 3, { 'marketing-drive': 2 }],
+  ['AG-112', 'agent', 'Campaign planner', 'Plans campaign calendars from briefs and past performance.', 1, { 'marketing-drive': 1 }],
+  ['AG-115', 'agent', 'Brand voice agent', 'Rewrites copy to the brand guide and flags anything off-tone.', 2, { 'marketing-drive': 2 }],
+  ['AG-118', 'agent', 'Press release writer', 'Drafts press releases from launch notes and past coverage.', 1, { 'marketing-drive': 1 }],
+  ['TL-07', 'tool', 'document-summarizer', 'Condenses long documents into short briefs that keep the key numbers.', 2, { 'marketing-drive': 2 }],
+  ['TL-15', 'tool', 'asset-finder', 'Finds the latest approved logo, deck or image in the shared folders.', 1, { 'marketing-drive': 2 }],
+  ['AG-104', 'agent', 'Ops agent', 'Schedules meetings and posts run summaries to Slack.', 1, { 'release-notes-bot': 1 }],
+  ['TL-11', 'tool', 'slack-notifier', 'Posts run summaries and alerts to the right channel.', 2, { 'release-notes-bot': 1 }],
+  ['AG-103', 'agent', 'Support agent', 'Drafts replies to customer tickets from the policy docs.', 3, { 'support-tracker': 3, 'team-inbox': 2 }],
+  ['AG-109', 'agent', 'Ticket Triage Agent', 'Labels, routes and prioritizes incoming tickets.', 2, { 'support-tracker': 3 }],
+  ['TL-08', 'tool', 'ticket-triage', 'Classifies a ticket and sets its queue and priority.', 2, { 'support-tracker': 2 }],
+  ['AG-102', 'agent', 'Data agent', 'Answers questions from the warehouse with read-only SQL.', 2, { 'analytics-warehouse': 2 }],
+  ['AG-106', 'agent', 'Finance agent', 'Checks invoices and expenses against policy.', 2, { 'analytics-warehouse': 1 }],
+  ['TL-04', 'tool', 'sql-runner', 'Writes and runs read-only SQL with a row limit.', 2, { 'analytics-warehouse': 2 }],
+  ['AG-105', 'agent', 'Sales agent', 'Pulls account snapshots and drafts outreach.', 2, { 'customer-db': 1 }],
+  ['TL-12', 'tool', 'crm-lookup', 'Looks up an account’s owner, stage and open deals.', 1, { 'customer-db': 1 }],
+  ['TL-06', 'tool', 'email-drafting', 'Drafts email replies in the team’s voice.', 3, { 'team-inbox': 2 }],
+];
+const ACTION = { gdrive: 'files.search', slack: 'chat.postMessage', jira: 'issues.search', snowflake: 'query.run', postgres: 'query.run', gmail: 'messages.draft', github: 'pulls.list' };
+const snake = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+DEPS.forEach(([key, kind, name, desc, cur, uses], i) => {
+  const firstIntg = liveById(Object.keys(uses)[0]);
+  const cfg = kind === 'agent' ? {
+    name, goal: desc,
+    backstory: `You are the ${name} for the Cogentiq workspace. You are careful with numbers, cite your sources and ask before doing anything that can’t be undone.`,
+    subagent: i % 3 === 1 ? 'true' : 'false',
+    model: MODELS[i % MODELS.length], uses: clone(uses),
+    instructions: `${desc}\n- Work only from the connected integrations.\n- Keep the answer under 200 words.\n- Say when something can’t be found.`,
+    expected: 'A short summary with a source for every claim', outparam: snake(name) + '_output', context: '',
+    tools: [TOOL_OPTS[i % TOOL_OPTS.length], TOOL_OPTS[(i + 3) % TOOL_OPTS.length]],
+    guards: i % 2 ? ['PII redaction', 'Cite sources'] : ['PII redaction'], maxiter: '20', planning: i % 2 ? 'true' : 'false',
+  } : {
+    name, desc, ttype: 'App', uses: clone(uses), action: ACTION[firstIntg ? firstIntg.lg : ''] || 'request.send', timeout: '30', format: 'JSON',
+  };
+  ENT[key] = { kind, draft: null,
+    versions: Array.from({ length: cur }, (_, n) => V(n + 1, ['Mar 3, 2026', 'Jun 21, 2026', 'Sep 12, 2026'][n] || 'Oct 1, 2026', 'Arjun Mehta', n ? 'Updated instructions' : 'Created', clone(cfg))) };
+});
+
+const vers = key => ENT[key].versions;
+const latestOf = key => vers(key)[vers(key).length - 1];
+const verOf = (key, v) => vers(key).find(x => x.v === v);
+const tagOf = (key, v) => (verOf(key, v) || {}).tag || ('v' + v);
+const kindLabel = k => ({ integration: 'Integration', agent: 'Agent', tool: 'Tool' }[k]);
+const DEP_KEYS = DEPS.map(d => d[0]);
+/* Who uses an integration: agents and tools whose latest published version pins it */
+const usersOf = id => DEP_KEYS.filter(k => latestOf(k).cfg.uses[id] != null)
+  .map(k => ({ id: k, kind: ENT[k].kind, name: latestOf(k).cfg.name, desc: latestOf(k).cfg.desc || latestOf(k).cfg.goal, v: latestOf(k).v, tag: latestOf(k).tag, usesV: latestOf(k).cfg.uses[id] }));
+const DEP_ICON = { agent: '#ic-pp_agent', tool: '#ic-pp_toolsskills' };
+const depIc = kind => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><use href="${DEP_ICON[kind]}"/></svg>`;
+
+/* Keep the row's name, description and kv in step with the latest version. */
+function syncLive(it) {
+  const l = latestOf(it.id);
+  it.name = l.cfg.name; it.desc = l.cfg.desc;
+  it.kv = (SCHEMA[it.id] || []).map(f => [f.label, f.type === 'secret' ? '••••••••' : l.cfg[f.key]]);
+}
+LIVE.forEach(syncLive);
+
+/* ── Table row: the page's own, plus the current version tag and a draft marker ── */
+const baseRow = tableRow;
+tableRow = function (it) {
+  const l = latestOf(it.id), d = ENT[it.id].draft;
+  let html = baseRow(it);
+  html = html.replace(/(<div class="cq-cell live-name">[\s\S]*?<span class="cq-body1-med cq-truncate">[^<]*<\/span>)/,
+    `$1<span class="cq-badge vx-ver" data-tone="blue" title="Version">${esc(l.tag)}</span>${d ? `<span class="cq-tag vx-drafttag" title="A new version is saved as a draft">Draft</span>` : ''}`);
+  return html.replace('data-noopen aria-label="More actions"', `data-noopen data-vxmenu="${it.id}" aria-label="More actions for ${esc(it.name)}" aria-haspopup="menu"`);
+};
+
+
+/* ── Every version is its own row; Group by family folds them into a tree ── */
+const GROUPS = [
+  { id: 'none', label: 'None', sub: 'Every version as its own row' },
+  { id: 'family', label: 'Version family', sub: 'One row per integration, its versions folded under it' },
+];
+let groupBy = 'none';
+const famOpen = new Set();
+const toolbar = document.getElementById('liveToolbar');
+toolbar.insertAdjacentHTML('beforeend', `
+  <div class="cq-filter-group">
+    <button class="cq-dropdown" id="groupByBtn" aria-expanded="false"><span id="groupByLabel"></span>
+      <svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-pp_chevron"/></svg></button>
+    <div class="cq-pop vx-grp-pop" id="groupByPop"><div class="cq-pop__list" id="groupByList"></div></div>
+  </div>`);
+function renderGroupBy() {
+  $$('groupByLabel').textContent = 'Group by: ' + GROUPS.find(g => g.id === groupBy).label;
+  $$('groupByList').innerHTML = GROUPS.map(g => `
+    <button class="cq-option vx-flow__opt${groupBy === g.id ? ' is-picked' : ''}" data-grp="${g.id}">
+      <span class="cq-option__label"><span class="vx-strong">${esc(g.label)}</span><span class="vx-vopt__sub">${esc(g.sub)}</span></span>
+      <svg class="cq-option__tick" width="16" height="16" viewBox="0 0 16 16"><use href="#i-check"/></svg>
+    </button>`).join('');
+}
+wirePop('groupByBtn', 'groupByPop');
+$$('groupByList').addEventListener('click', e => {
+  const o = e.target.closest('[data-grp]'); if (!o) return;
+  groupBy = o.dataset.grp; renderGroupBy(); closeAllPops(); renderTable();
+});
+renderGroupBy();
+const CHEV = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const isSel = (id, v) => liveState.selected === id && panelVer && panelVer.id === id && panelVer.v === v;
+/* "Updated by" with who created it underneath */
+const byCell = (upd, created) => `<div class="cq-cell cq-row-flex vx-by"><span class="cq-avatar">${esc((upd || '?')[0])}</span><span class="vx-by__t"><span class="cq-body2-reg cq-truncate">${esc(upd)}</span><span class="cq-caption-reg cq-truncate">Created by ${esc(created)}</span></span></div>`;
+/* an earlier version, as a row of its own */
+function oldRow(it, x, child, last) {
+  const cat = catOf(it.sub), sub = subOf(it.sub);
+  return `<div class="cq-row cq-tint vx-vrow is-old${child ? ' is-child' : ''}${last ? ' is-last' : ''}${isSel(it.id, x.v) ? ' is-selected' : ''}" tabindex="0" data-id="${it.id}" data-vxv="${x.v}">
+    <div class="cq-cell live-name">
+      ${child ? '<span class="vx-tree"></span>' : ''}
+      <span class="cq-logo-tile cq-logo-tile--sm">${mark(it.lg)}</span>
+      <span class="cq-body1-med cq-truncate">${esc(x.cfg.name || it.name)}</span>
+      <span class="cq-badge vx-ver vx-ver--old">${esc(x.tag)}</span>
+    </div>
+    <div class="cq-cell live-app"><span class="cq-logo-tile cq-logo-tile--sm">${mark(it.lg)}</span><span class="cq-body2-reg cq-truncate">${it.appLabel}</span></div>
+    <div class="cq-cell"><span class="cq-tag" data-tone="${cat.tone}">${sub.label}</span></div>
+    ${byCell(x.by, vers(it.id)[0].by)}
+    <div class="cq-cell cq-cell--muted cq-mono">${esc(x.date)}</div>
+    <div class="cq-cell"><button class="cq-icon-btn cq-icon-btn--sm" data-noopen data-vxmenu="${it.id}" data-vxmenuv="${x.v}" aria-label="More actions for ${esc(it.name)} ${esc(x.tag)}" aria-haspopup="menu"><svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#i-dots"/></svg></button></div>
+  </div>`;
+}
+/* the current version: the page's own row, marked live */
+function liveRow(it, opts = {}) {
+  const l = latestOf(it.id), n = vers(it.id).length;
+  let html = tableRow(it).replace('data-id="' + it.id + '"', `data-id="${it.id}" data-vxv="${l.v}"`)
+    .replace(/<div class="cq-cell cq-row-flex">\s*<span class="cq-avatar">[^<]*<\/span>\s*<span class="cq-body2-reg cq-truncate">[^<]*<\/span>\s*<\/div>/, byCell(l.by, vers(it.id)[0].by));
+  if (!isSel(it.id, l.v)) html = html.replace('cq-row cq-tint is-selected', 'cq-row cq-tint');
+  if (opts.head && n > 1) {
+    const open = famOpen.has(it.id);
+    html = html.replace('<div class="cq-cell live-name">', `<div class="cq-cell live-name"><button class="vx-fold${open ? ' is-open' : ''}" data-vxfam="${it.id}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} earlier versions">${CHEV}</button>`)
+      .replace(/(<span class="cq-badge vx-ver"[^>]*>[^<]*<\/span>)/, `$1<span class="vx-famcount cq-caption-reg">${n} versions</span>`)
+      .replace('class="cq-row cq-tint', `class="cq-row cq-tint vx-famhead${open ? ' is-open' : ''}`);
+  } else if (opts.head) {
+    html = html.replace('<div class="cq-cell live-name">', '<div class="cq-cell live-name"><span class="vx-fold is-empty"></span>');
+  }
+  return html.replace(/\s*<div class="cq-cell"><span class="cq-status">[\s\S]*?<\/div>/, '');
+}
+const tableBase = renderTable;
+renderTable = function () {
+  const rows = liveVisible(), wrap = $$('tableWrap');
+  if (!rows.length) return tableBase();
+  const body = rows.map(it => {
+    const older = vers(it.id).slice(0, -1).reverse();
+    if (groupBy === 'family') return liveRow(it, { head: true }) + (famOpen.has(it.id) ? older.map((x, k) => oldRow(it, x, true, k === older.length - 1)).join('') : '');
+    return liveRow(it) + older.map(x => oldRow(it, x, false)).join('');
+  }).join('');
+  wrap.innerHTML = `
+    <div class="cq-table live-table${groupBy === 'family' ? ' vx-tree-table' : ''}">
+      <div class="cq-thead"><span>Name</span><span>App</span><span>Tags</span><span>Last updated by</span><span>Connected</span><span>Actions</span></div>
+      ${body}
+    </div>`;
+  if (liveState.selected && !liveById(liveState.selected)) closePanel();
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-vxmenu], #vxMenu, [data-noopen]')) return;
+  const f = e.target.closest('[data-vxfam]');
+  if (f) { e.stopPropagation(); const id = f.dataset.vxfam; famOpen.has(id) ? famOpen.delete(id) : famOpen.add(id); return renderTable(); }
+  const r = e.target.closest('.cq-row[data-vxv]');
+  if (r) {
+    e.stopPropagation();
+    const id = r.dataset.id, v = Number(r.dataset.vxv);
+    if (isSel(id, v)) closePanel(); else openPanel(id, v);
+    renderTable();
+  }
+}, true);
+const vxRowFor = id => document.querySelector(`.cq-row[data-id="${id}"]`);
+
+/* ── Field labels for a kind, for change lists ── */
+const fieldsFor = (key) => {
+  const e = ENT[key];
+  return [...BASIC[e.kind], ...(e.kind === 'integration' ? SCHEMA[key] || [] : CONFIG[e.kind])];
+};
+const showVal = (f, v) => {
+  if (v == null || v === '') return '—';
+  if (f.type === 'secret') return '••••••••';
+  if (f.type === 'toggle') return v === 'true' ? 'On' : 'Off';
+  if (Array.isArray(v)) return v.join(', ') || '—';
+  return String(v);
+};
+function changes(key, a, b) {
+  const out = [];
+  fieldsFor(key).forEach(f => {
+    const x = a[f.key], y = b[f.key];
+    if (f.type === 'uses') {
+      Object.keys({ ...x, ...y }).forEach(iid => {
+        if ((x || {})[iid] !== (y || {})[iid]) out.push({ k: liveById(iid).name, from: tagOf(iid, (x || {})[iid]), to: tagOf(iid, (y || {})[iid]) });
+      });
+      return;
+    }
+    if (JSON.stringify(x ?? '') === JSON.stringify(y ?? '')) return;
+    if (f.type === 'secret' || f.type === 'textarea') out.push({ k: f.label, text: `${f.label} changed` });
+    else out.push({ k: f.label, from: showVal(f, x), to: showVal(f, y) });
+  });
+  return out;
+}
+const chipHTML = c => c.text
+  ? `<span class="vx-chip">${esc(c.text)}</span>`
+  : `<span class="vx-chip">${esc(c.k)}<i>${esc(c.from || '—')} →</i>${esc(c.to || '—')}</span>`;
+
+/* ── Panel: the page's overview, then one version picked from a dropdown ── */
+let panelVer = null;
+const baseOpen = openPanel;
+openPanel = function (id, v) {
+  baseOpen(id);
+  const it = liveById(id); if (!it || !ENT[id]) return;
+  const h = vers(id), l = latestOf(id), draft = ENT[id].draft;
+  if (v == null) v = panelVer && panelVer.id === id ? panelVer.v : l.v;
+  const x = verOf(id, v) || l;
+  panelVer = { id, v: x.v };
+  const all = usersOf(id);
+  const here = all.filter(u => u.usesV === x.v);
+  const behind = all.filter(u => u.usesV < l.v);
+  const prev = verOf(id, x.v - 1);
+  const ch = prev ? changes(id, prev.cfg, x.cfg) : [];
+  const isCur = x.v === l.v;
+  const secs = $('panelBody').querySelectorAll('.cq-panel__section');
+  if (secs[1]) secs[1].remove();
+  const sec = document.createElement('div');
+  sec.innerHTML = `
+    ${draft ? `<div class="cq-panel__section"><div class="vx-draftnote cq-body2-reg">
+      <span><b>Draft ${esc(draft.tag || 'without a version tag')}</b> · saved ${esc(draft.savedAt)}. It isn’t published or used anywhere yet.</span>
+      <button class="cq-btn cq-btn--tonal cq-btn--sm" data-vxedit="${id}">Continue draft</button></div></div>` : ''}
+    <div class="cq-panel__section vx-vsec">
+      <div class="vx-sec-row">
+        <div class="cq-filter-group vx-vpick">
+          <button class="cq-dropdown" id="vxVerBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a version">
+            <span class="vx-vpick__v">${esc(x.tag)}</span>${isCur ? '<span class="cq-badge" data-tone="blue">Current</span>' : ''}
+            <svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-pp_chevron"/></svg>
+          </button>
+          <div class="cq-pop vx-vpop" id="vxVerPop" role="listbox" aria-label="Versions">
+            <div class="cq-pop__list">${h.slice().reverse().map(e => {
+              const n = all.filter(u => u.usesV === e.v).length;
+              return `<button class="cq-option vx-vopt${e.v === x.v ? ' is-picked' : ''}" role="option" aria-selected="${e.v === x.v}" data-vxver="${e.v}" data-vxid="${id}">
+                <span class="vx-vopt__v">${esc(e.tag)}</span>
+                <span class="cq-option__label"><span>${esc(e.date)}${e.v === l.v ? ' · Current' : ''}</span><span class="vx-vopt__sub">${n ? 'Artifacts using this' : 'Not used by any artifact'}</span></span>
+                <svg class="cq-option__tick" width="16" height="16" viewBox="0 0 16 16"><use href="#i-check"/></svg>
+              </button>`;
+            }).join('')}</div>
+          </div>
+        </div>
+      </div>
+      <div class="vx-vmeta">
+        <span class="cq-caption-reg vx-hint">${esc(x.date)} · ${esc(x.by)}${h.length > 1 ? ` · ${h.length} versions` : ''}</span>
+        <p class="cq-body2-reg">${esc(x.note)}</p>
+        ${ch.length ? `<div class="vx-chips">${ch.map(chipHTML).join('')}</div>` : ''}
+      </div>
+    </div>
+    <div class="cq-panel__section">
+      <div class="vx-sec-row">
+        <span class="cq-section-label cq-caption-med">Version lineage</span>
+        ${behind.length ? `<button class="cq-btn cq-btn--ghost cq-btn--sm" data-vxusages="${id}">Update ${behind.length} to ${esc(l.tag)}</button>` : ''}
+      </div>
+      ${LX.lineage('integration', id, { sel: x.v })}
+    </div>
+    <div class="cq-panel__section">
+      <span class="cq-section-label cq-caption-med">Configuration · ${esc(x.tag)}</span>
+      ${(SCHEMA[id] || []).map(f => `<div class="cq-kv"><span class="cq-kv__k">${esc(f.label)}</span><span class="cq-kv__v cq-truncate">${esc(showVal(f, x.cfg[f.key]))}</span></div>`).join('')}
+    </div>
+`;
+  [...sec.children].forEach(n => $('panelBody').appendChild(n));
+  paintApHead(id);
+};
+document.addEventListener('click', e => {
+  const btn = e.target.closest('#vxVerBtn');
+  if (btn) {
+    e.stopPropagation();
+    const pop = $$('vxVerPop'), open = !pop.classList.contains('is-open');
+    closeAllPops();
+    pop.classList.toggle('is-open', open); btn.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', String(open));
+    return;
+  }
+  const opt = e.target.closest('[data-vxver]');
+  if (opt) { e.stopPropagation(); openPanel(opt.dataset.vxid, Number(opt.dataset.vxver)); }
+}, true);
+
+/* the panel header is the same on every artifact: Edit as new version, Share, ⋮ */
+(function () {
+  const p = $$('livePanel');
+  p.insertAdjacentHTML('afterbegin', '<div id="vxApHead"></div>');
+  AP.bind(p, () => {
+    const id = liveState.selected; if (!id) return null;
+    const it = liveById(id);
+    return {
+      close: () => closePanel(),
+      edit: () => openIntegrationEditor(id),
+      share: () => AP.share(it.name),
+      duplicate: () => duplicate(id),
+      delete: () => { const i = LIVE.findIndex(x => x.id === id); if (i < 0) return; LIVE.splice(i, 1); liveState.selected = null; baseClose(); renderTable(); toast(`Deleted ${it.name} and its versions.`); },
+    };
+  });
+})();
+function paintApHead(id) {
+  const it = liveById(id); if (!it) return;
+  const cat = catOf(it.sub), sub = subOf(it.sub);
+  $$('vxApHead').innerHTML = AP.head({ tags: [{ t: sub.label, tone: cat.tone }], logo: mark(it.lg), title: it.name, ver: latestOf(id).tag, desc: it.desc });
+}
+/* Clicks inside the version flow must not close the detail panel. */
+const baseClose = closePanel;
+closePanel = function () {
+  if (document.querySelector('.vx-scrim.is-open, .vx-menu.is-open')) return;
+  baseClose();
+};
+
+/* every artifact opens the same panel: header, Configuration and Versions */
+const ivP = AP.panel('Integration details');
+ivP.onClose = () => { liveState.selected = null; panelVer = null; renderTable(); };
+openPanel = function (id, v) {
+  const it = liveById(id); if (!it || !ENT[id]) return;
+  const l = latestOf(id), x = (v != null && verOf(id, v)) || l, cat = catOf(it.sub), sub = subOf(it.sub), draft = ENT[id].draft;
+  liveState.selected = id; panelVer = { id, v: x.v }; renderTable();
+  const rows = [['App', esc(it.appLabel)], ...(SCHEMA[id] || []).map(f => [f.label, esc(showVal(f, x.cfg[f.key])), true]), ...(draft ? [['Draft', `<span class="ap-pill"><b>${esc(draft.tag || 'untagged')}</b> saved ${esc(draft.savedAt)}</span>`]] : [])];
+  ivP.open({ key: 'integration:' + id, tags: [{ t: sub.label, tone: cat.tone }], logo: mark(it.lg), title: it.name, ver: x.tag, desc: it.desc,
+    tabs: [{ label: 'Configuration', html: () => AP.sec(`Integration configuration${x.v !== l.v ? ' · ' + x.tag : ''}`, rows) + LX.apDetails('integration', id) }, LX.apVersions('integration', id, x.v)] },
+    { edit: () => openIntegrationEditor(id),
+      duplicate: () => duplicate(id),
+      delete: () => { const i = LIVE.findIndex(z => z.id === id); if (i < 0) return; LIVE.splice(i, 1); ivP.close(); renderTable(); toast(`Deleted ${it.name} and its versions.`); } });
+};
+closePanel = function () {
+  if (document.querySelector('.vx-scrim.is-open, .vx-menu.is-open')) return;
+  if (ivP.isOpen()) ivP.close(); else { liveState.selected = null; panelVer = null; renderTable(); }
+};
+LX.host.onSync = () => { renderTable(); if (ivP.isOpen() && liveState.selected) openPanel(liveState.selected); };
+/* ── Row options menu ── */
+const menu = $$('vxMenu');
+let menuFor = null;
+let menuFromV = null;
+function openMenu(btn, id) {
+  menuFor = id;
+  menuFromV = btn.dataset.vxmenuv ? Number(btn.dataset.vxmenuv) : null;
+  const old = menuFromV != null && menuFromV !== latestOf(id).v;
+  menu.querySelector('[data-act="version"] .cq-option__label').textContent = ENT[id].draft ? 'Continue draft version' : old ? `Edit ${tagOf(id, menuFromV)} as new version` : 'Edit as new version';
+  const r = btn.getBoundingClientRect();
+  menu.classList.add('is-open');
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - 8) top = r.top - h - 6;
+  menu.style.left = Math.max(8, r.right - w) + 'px';
+  menu.style.top = top + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  menu.querySelector('.cq-option').focus();
+}
+function closeMenu() {
+  if (!menu.classList.contains('is-open')) return;
+  menu.classList.remove('is-open');
+  document.querySelectorAll('[data-vxmenu][aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  menuFor = null;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vxmenu]');
+  if (b) { e.stopPropagation(); const same = menuFor === b.dataset.vxmenu && menu.classList.contains('is-open'); closeMenu(); if (!same) openMenu(b, b.dataset.vxmenu); return; }
+  if (!e.target.closest('#vxMenu')) closeMenu();
+  const ed_ = e.target.closest('[data-vxedit]');
+  if (ed_) { e.stopPropagation(); openIntegrationEditor(ed_.dataset.vxedit); }
+  const us = e.target.closest('[data-vxusages]');
+  if (us) { e.stopPropagation(); openUsages(us.dataset.vxusages, false); }
+}, true);
+window.addEventListener('scroll', closeMenu, true);
+window.addEventListener('resize', closeMenu);
+menu.addEventListener('click', e => {
+  const o = e.target.closest('[data-act]'); if (!o) return;
+  const id = menuFor, fromV = menuFromV; closeMenu();
+  if (o.dataset.act === 'version') openIntegrationEditor(id, fromV);
+  if (o.dataset.act === 'duplicate') duplicate(id);
+  if (o.dataset.act === 'market') toast(`${liveById(id).name} ${latestOf(id).tag} was posted to the Marketplace.`);
+});
+menu.addEventListener('keydown', e => {
+  const items = [...menu.querySelectorAll('.cq-option')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+});
+
+function duplicate(id) {
+  const it = liveById(id), l = latestOf(id);
+  let n = 2, name = `${it.name} (copy)`;
+  while (LIVE.some(x => x.name === name)) name = `${it.name} (copy ${n++})`;
+  const nid = id + '-copy-' + Date.now().toString(36);
+  const copy = { ...clone(it), id: nid, name, creator: ME, connected: today(), ts: Date.now() };
+  LIVE.push(copy);
+  SCHEMA[nid] = SCHEMA[id];
+  ENT[nid] = { kind: 'integration', draft: null, versions: [V(1, today(), ME, `Duplicated from ${it.name} ${l.tag}`, { ...clone(l.cfg), name })] };
+  syncLive(copy);
+  renderTable();
+  toast(`Created ${name} as a separate integration at v1. Its versions are independent of ${it.name}.`);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   THE VERSION EDITOR — one flow for integrations, agents and tools:
+   1. Basic details (with a version tag)  2. Configuration  → Test →
+   Publish. "Save as draft" is available at every step.
+   ══════════════════════════════════════════════════════════════ */
+let ed = null;
+
+function openIntegrationEditor(id, fromV) {
+  const it = liveById(id), from = fromV != null && fromV !== latestOf(id).v && !ENT[id].draft ? verOf(id, fromV) : null;
+  openEditor(id, {
+    preset: from ? clone(from.cfg) : null,
+    logo: mark(it.lg), title: `${it.appLabel} integration`,
+    note: base => `<b>This creates a new version of ${esc(it.name)}.</b> Agents and tools keep using ${esc(base.tag)} until you update them after you publish.`,
+    onPublish: (v) => {
+      syncLive(it);
+      renderTable();
+      LX.recordPub('integration', id, verOf(id, v));
+      const row = vxRowFor(id);
+      LX.publishMoment({ kind: 'integration', id, name: it.name, tag: tagOf(id, v), el: row }).then(() => {
+        const behind = usersOf(id).filter(u => u.usesV < v);
+        if (behind.length) LX.notice('integration', id, { onReview: () => openUsages(id, true), onLater: () => openPanel(id, v) });
+        else { toast(`Published ${it.name} ${tagOf(id, v)}. No agents or tools use it yet.`); openPanel(id, v); }
+      });
+    },
+    onDraft: () => { renderTable(); toast(`Saved a draft of ${it.name}. Open it again from the row menu or the detail panel to continue.`); },
+  });
+  if (from) $$('vxVerBadge').textContent = `From ${from.tag} → new version`;
+}
+
+function openEditor(key, o) {
+  const e = ENT[key], base = latestOf(key);
+  const fromDraft = !!e.draft;
+  const draft = fromDraft ? clone(e.draft) : { tag: '', cfg: clone(base.cfg), step: 1 };
+  if (o.preset) Object.entries(o.preset).forEach(([k, val]) => { draft.cfg[k] = typeof val === 'object' ? { ...draft.cfg[k], ...val } : val; });
+  ed = { key, kind: e.kind, base, draft, o, fromDraft, step: draft.step || 1, tested: false, testState: 'idle', showSecret: false };
+  $$('vxLogo').innerHTML = o.logo;
+  $$('vxTitle').textContent = o.title;
+  $$('vxVerBadge').textContent = fromDraft ? 'Draft' : `From ${base.tag} → new version`;
+  $$('vxModal').classList.remove('has-test');
+  $$('vxTestMsg').value = '';
+  $$('vxEditScrim').classList.toggle('is-stacked', !!o.stacked);
+  renderEditor();
+  $$('vxEditScrim').classList.add('is-open');
+  $$('vxEditScrim').setAttribute('aria-hidden', 'false');
+  setTimeout(() => { if (!ed) return; const f = $$('vxf_tag') || $$('vxForm').querySelector('input, textarea, select'); f && f.focus(); }, 40);
+}
+function closeEditor() {
+  ed = null;
+  $$('vxEditScrim').classList.remove('is-open');
+  $$('vxEditScrim').setAttribute('aria-hidden', 'true');
+}
+
+const stepIc = state => state === 'done'
+  ? `<svg class="vx-step-ic" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="var(--green-500)"/><path d="M4.2 7.2l1.9 1.9 3.7-4.2" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  : `<svg class="vx-step-ic" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="${state === 'current' ? 'var(--text-coloured-blue)' : 'var(--strokes-icon-default)'}" stroke-width="1.4" stroke-dasharray="${state === 'current' ? '3 2' : '2 2'}"/></svg>`;
+const KEY_IC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.3"/><path d="M7.6 8.4 13.5 2.5M11.5 4.5l1.5 1.5M10 6l1.2 1.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+const TAG_IC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 3.2v4.1c0 .3.1.6.4.8l5.5 5.5a1.1 1.1 0 0 0 1.6 0l4-4a1.1 1.1 0 0 0 0-1.6L8 2.4a1.1 1.1 0 0 0-.8-.4H3.2C2.5 2 2 2.5 2 3.2z" stroke="currentColor" stroke-width="1.3"/><circle cx="5.2" cy="5.2" r="1" fill="currentColor"/></svg>`;
+
+const valOf = f => f.key === 'tag' ? ed.draft.tag : ed.draft.cfg[f.key];
+function fieldHTML(f) {
+  const v = valOf(f) ?? '';
+  const req = f.req ? '<span class="vx-req">*</span>' : '';
+  const id = 'vxf_' + f.key;
+  const hint = f.hint ? `<span class="cq-caption-reg vx-hint">${esc(f.hint)}</span>` : '';
+  const err = f.err ? `<span class="cq-caption-reg vx-err" role="alert">${esc(f.err)}</span>` : '';
+  if (f.type === 'radio') return `
+    <div class="vx-box full">
+      <span class="vx-box__head cq-body2-reg">${KEY_IC}${esc(f.label)}${req}</span>
+      <div class="vx-radios" role="radiogroup" aria-label="${esc(f.label)}">${f.options.map(op => `
+        <label class="vx-radio cq-body2-reg"><input type="radio" name="${id}" value="${esc(op)}" data-field="${f.key}"${op === v ? ' checked' : ''} /><span class="dot"></span><span>${esc(op)}</span></label>`).join('')}
+      </div>
+    </div>`;
+  if (f.type === 'toggle') return `
+    <label class="vx-box vx-togglebox full">
+      <span class="vx-togglebox__t"><span class="cq-body2-reg vx-strong">${esc(f.label)}</span>${f.hint ? `<span class="cq-caption-reg vx-hint">${esc(f.hint)}</span>` : ''}</span>
+      <input type="checkbox" class="vx-switch" data-field="${f.key}" ${v === 'true' ? 'checked' : ''} aria-label="${esc(f.label)}" />
+    </label>`;
+  if (f.type === 'chips') return `
+    <div class="cq-field full"><span class="cq-field__label">${esc(f.label)}${req}</span>
+      <div class="vx-picks" role="group" aria-label="${esc(f.label)}">${f.options.map(op => {
+        const on = (v || []).includes(op);
+        return `<button type="button" class="vx-pick${on ? ' is-on' : ''}" data-chip="${f.key}" data-val="${esc(op)}" aria-pressed="${on}">${esc(op)}</button>`;
+      }).join('')}</div>${hint}</div>`;
+  if (f.type === 'range') return `
+    <div class="cq-field"><label class="cq-field__label" for="${id}">${esc(f.label)}</label>
+      <div class="vx-range"><input type="range" id="${id}" min="${f.min}" max="${f.max}" value="${esc(v)}" data-field="${f.key}" />
+      <div class="cq-control vx-range__n"><input type="number" min="${f.min}" max="${f.max}" value="${esc(v)}" data-field="${f.key}" aria-label="${esc(f.label)}" /></div></div></div>`;
+  if (f.type === 'uses') return `
+    <div class="vx-box full">
+      <span class="vx-box__head cq-body2-reg">${KEY_IC}${esc(f.label)}</span>
+      ${Object.keys(v || {}).map(iid => {
+        const iv = vers(iid);
+        const cur = v[iid];
+        const changed = cur !== ed.base.cfg.uses[iid];
+        return `<div class="vx-uses">
+          <span class="cq-logo-tile cq-logo-tile--sm">${mark(liveById(iid).lg)}</span>
+          <span class="vx-uses__n cq-body2-reg">${esc(liveById(iid).name)}</span>
+          <div class="cq-control vx-uses__sel"><select data-uses="${iid}" aria-label="${esc(liveById(iid).name)} version">${iv.map(x => `<option value="${x.v}"${x.v === cur ? ' selected' : ''}>${esc(x.tag)}${x.v === latestOf(iid).v ? ' (latest)' : ''}</option>`).join('')}</select><svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-pp_chevron"/></svg></div>
+          ${changed ? `<span class="cq-badge" data-tone="blue">${esc(tagOf(iid, ed.base.cfg.uses[iid]))} → ${esc(tagOf(iid, cur))}</span>` : ''}
+        </div>`;
+      }).join('')}
+      ${hint}
+    </div>`;
+  let control;
+  if (f.type === 'textarea') control = `<div class="cq-control cq-control--textarea"><textarea id="${id}" data-field="${f.key}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea></div>`;
+  else if (f.type === 'select') control = `<div class="cq-control"><select id="${id}" data-field="${f.key}">${f.options.map(op => `<option${op === v ? ' selected' : ''}>${esc(op)}</option>`).join('')}</select><svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-pp_chevron"/></svg></div>`;
+  else if (f.type === 'secret') control = `<div class="cq-control"><input id="${id}" data-field="${f.key}" type="${ed.showSecret ? 'text' : 'password'}" value="${esc(v)}" autocomplete="off" /><button type="button" class="vx-eye" id="vxEye" aria-label="${ed.showSecret ? 'Hide' : 'Show'} password"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M1.5 9S4.2 3.8 9 3.8 16.5 9 16.5 9 13.8 14.2 9 14.2 1.5 9 1.5 9z" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="9" r="2.3" stroke="currentColor" stroke-width="1.3"/></svg></button></div>`;
+  else control = `<div class="cq-control${f.key === 'tag' ? ' vx-tagctl' : ''}">${f.key === 'tag' ? TAG_IC : ''}<input id="${id}" data-field="${f.key}" type="${f.type === 'number' ? 'number' : 'text'}" value="${esc(v)}" placeholder="${esc(f.ph || '')}" /></div>`;
+  return `<div class="cq-field${f.full ? ' full' : ''}">
+    <label class="cq-field__label" for="${id}">${esc(f.label)}${req}</label>${control}${err || hint}</div>`;
+}
+
+/* The version tag: required, and unique among this item's versions. */
+const tagField = () => {
+  const used = vers(ed.key).map(x => x.tag.toLowerCase());
+  const t = (ed.draft.tag || '').trim();
+  return F('tag', 'Version tag', 'text', {
+    req: true, ph: `e.g. v${ed.base.v + 1} or ${ed.kind === 'integration' ? 'press-folder-sync' : 'drive-' + 'v' + (ed.base.v + 1)}`,
+    hint: `A label for this version, shown wherever ${ed.kind === 'integration' ? 'the integration' : 'this ' + ed.kind} is used. Current version: ${ed.base.tag}.`,
+    err: t && used.includes(t.toLowerCase()) ? `${t} is already used by an earlier version. Pick a different tag.` : '',
+  });
+};
+const configFields = () => ed.kind === 'integration' ? SCHEMA[ed.key] : CONFIG[ed.kind];
+
+function renderEditor() {
+  const b = ed.base;
+  const s1 = ed.step === 1 ? 'current' : 'done', s2 = ed.step === 2 ? 'current' : 'todo';
+  $$('vxStep1').innerHTML = `${stepIc(s1)}1. Basic details`;
+  $$('vxStep2').innerHTML = `${stepIc(s2)}2. Configuration`;
+  $$('vxStep1').className = ed.step === 1 ? 'is-active' : 'is-done';
+  $$('vxStep2').className = ed.step === 2 ? 'is-active' : '';
+  $$('vxStep1').setAttribute('aria-selected', ed.step === 1); $$('vxStep2').setAttribute('aria-selected', ed.step === 2);
+  if (ed.step === 1) {
+    /* Name and description first, then the version tag, then any toggles. */
+    const basic = BASIC[ed.kind];
+    const text = basic.filter(f => f.type !== 'toggle'), toggles = basic.filter(f => f.type === 'toggle');
+    $$('vxForm').innerHTML = [...text, tagField(), ...toggles].map(fieldHTML).join('');
+  } else {
+    $$('vxForm').innerHTML = `<div class="vx-grid">${configFields().map(fieldHTML).join('')}</div>`;
+  }
+  renderChanges(); renderFoot(); renderTest();
+}
+
+function basicMissing() {
+  const t = (ed.draft.tag || '').trim();
+  if (!t) return 'Add a version tag';
+  if (tagField().err) return 'Pick a version tag that isn’t already used';
+  const m = BASIC[ed.kind].find(f => f.req && !String(ed.draft.cfg[f.key] ?? '').trim());
+  return m ? `${m.label} is required` : '';
+}
+function missing() {
+  const bm = basicMissing(); if (bm) return bm;
+  const m = configFields().find(f => f.req && (f.type === 'chips' ? !(ed.draft.cfg[f.key] || []).length : !String(ed.draft.cfg[f.key] ?? '').trim()));
+  return m ? `${m.label} is required` : '';
+}
+const draftChanges = () => changes(ed.key, ed.base.cfg, ed.draft.cfg);
+
+function renderChanges() {
+  const box = $$('vxChanges'); if (!box) return;
+  const ch = draftChanges();
+  box.innerHTML = `<div class="vx-changes__head cq-caption-med"><span>CHANGES FROM ${esc(ed.base.tag).toUpperCase()}</span><span class="vx-hint">${ch.length} change${ch.length === 1 ? '' : 's'}</span></div>
+    ${ch.length ? `<div class="vx-chips">${ch.map(chipHTML).join('')}</div>` : `<span class="cq-body2-reg vx-hint">No changes yet. Edit a field to create a new version.</span>`}`;
+}
+
+function renderFoot() {
+  const p = $$('vxPrimary'), back = $$('vxBack'), note = $$('vxFootNote');
+  back.hidden = ed.step === 1;
+  const tag = (ed.draft.tag || '').trim();
+  if (ed.step === 1) {
+    const bm = basicMissing();
+    p.textContent = 'Next'; p.disabled = !!bm; note.textContent = bm;
+    return;
+  }
+  const miss = missing(), ch = draftChanges().length;
+  p.disabled = !!miss || !ch;
+  if (!ed.tested) { p.textContent = 'Test'; note.textContent = miss || (!ch ? 'Make a change to create a new version' : `Test ${ed.kind === 'integration' ? 'the connection' : 'the ' + ed.kind} before you publish`); }
+  else { p.textContent = `Publish ${tag}`; note.textContent = 'Test passed'; }
+}
+
+/* ── Test ── */
+const SAMPLE = {
+  gdrive: ['List the newest file in Press', 'Found 3 folders · 214 files\nNewest: Press/2026-11 launch kit.pdf\nLatency 182 ms'],
+  slack: ['Post a test message', 'Posted to {channel} as Cogentiq bot\nts 1731490044.000200 · 96 ms'],
+  jira: ['Fetch the latest issue', 'Project {project} · 1,284 issues\nLatest: {project}-2210 “Refund stuck in review”\nLatency 240 ms'],
+  snowflake: ['SELECT CURRENT_WAREHOUSE()', '{warehouse}\nRole {role} · database {database}\n1 row · 310 ms'],
+  postgres: ['SELECT count(*) FROM customers', 'count\n-------\n48,213\n(1 row) · {host}:{port} · 42 ms'],
+  github: ['List open pull requests', '{org}/{repo} · 7 open pull requests\nLatency 128 ms'],
+  gmail: ['Read the latest message subject', '“Re: invoice for October” · scope {scope}\nLatency 150 ms'],
+};
+function testSample() {
+  const c = ed.draft.cfg;
+  const intg = Object.keys(c.uses || {}).map(iid => `${liveById(iid).name} ${tagOf(iid, c.uses[iid])}`).join(', ');
+  if (ed.kind === 'agent') return ['Summarize this week’s new files', `Ran 3 steps in 4.2s on ${c.model}\nUsed ${intg} · tools: ${(c.tools || []).join(', ')}\n${c.outparam || 'output'}: “3 new briefs and 1 press kit. Sources attached.”`];
+  if (ed.kind === 'tool') return ['Run with a sample input', `${c.action} → 200 OK in 0.8s\nCalled ${intg}\nReturned 5 results as ${c.format}`];
+  const it = liveById(ed.key), s = SAMPLE[it.lg] || ['Test connection', 'Connected'];
+  return [s[0], s[1].replace(/\{(\w+)\}/g, (m, k) => c[k] ?? m)];
+}
+function renderTest() {
+  const body = $$('vxTestBody'), s = ed.testState;
+  $$('vxTestHead').textContent = ed.kind === 'integration' ? 'Test' : `Test ${ed.kind}`;
+  if (s === 'idle') body.innerHTML = `<div class="vx-test__empty cq-body2-reg">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10.5" rx="2" fill="currentColor" opacity=".9"/><path d="M6 17l3-3h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6 7.5h8M6 10h5" stroke="var(--backgrounds-page-bg-2)" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Send a message to test the ${ed.kind === 'integration' ? 'connection' : ed.kind}</div>`;
+  if (s === 'running') body.innerHTML = `<div class="vx-run"><span class="vx-spin"></span>Testing ${esc(ed.draft.tag || 'the new version')}…</div>`;
+  if (s === 'ok') body.innerHTML = `<div class="vx-ok"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>${ed.kind === 'integration' ? 'Integrated successfully' : 'Test passed'}</div>
+      <span class="cq-body2-reg" style="color:var(--text-secondary)">Response for the test message</span>
+      <pre class="vx-resp">${esc(testSample()[1])}</pre>`;
+  if (s === 'fail') body.innerHTML = `<div class="vx-bad">Test failed</div><span class="cq-body2-reg" style="color:var(--text-secondary)">${esc(missing() || 'No response.')}</span>`;
+}
+function runTest() {
+  if (!ed) return;
+  if (!$$('vxTestMsg').value.trim()) $$('vxTestMsg').value = testSample()[0];
+  $$('vxModal').classList.add('has-test');
+  ed.testState = 'running'; renderTest();
+  const token = ed;
+  setTimeout(() => {
+    if (ed !== token) return;
+    const miss = missing();
+    ed.testState = miss ? 'fail' : 'ok'; ed.tested = !miss;
+    renderTest(); renderFoot();
+  }, 900);
+}
+
+/* ── Editing ── */
+function invalidate() { if (ed.tested || ed.testState !== 'idle') { ed.tested = false; ed.testState = 'idle'; renderTest(); } }
+function setField(t) {
+  if (t.dataset.uses) { ed.draft.cfg.uses = { ...ed.draft.cfg.uses, [t.dataset.uses]: Number(t.value) }; invalidate(); renderEditor(); return; }
+  const k = t.dataset.field; if (!k) return;
+  const val = t.type === 'checkbox' ? String(t.checked) : t.value;
+  if (k === 'tag') ed.draft.tag = val; else ed.draft.cfg[k] = val;
+  invalidate();
+  if (k === 'tag' && ed.step === 1) {
+    /* Keep focus while the duplicate-tag message appears or clears. */
+    const pos = t.selectionStart; renderEditor();
+    const n = $$('vxf_tag'); n.focus(); n.setSelectionRange(pos, pos); return;
+  }
+  if (t.type === 'range' || (t.type === 'number' && k === 'maxiter')) $$('vxForm').querySelectorAll(`[data-field="${k}"]`).forEach(n => { if (n !== t) n.value = val; });
+  renderChanges(); renderFoot();
+}
+$$('vxForm').addEventListener('input', e => { if (ed && e.target.dataset.field && e.target.type !== 'checkbox' && e.target.type !== 'radio') setField(e.target); });
+$$('vxForm').addEventListener('change', e => { if (ed && (e.target.dataset.uses || e.target.type === 'checkbox' || e.target.type === 'radio' || e.target.tagName === 'SELECT')) setField(e.target); });
+$$('vxForm').addEventListener('click', e => {
+  if (!ed) return;
+  if (e.target.closest('#vxEye')) { ed.showSecret = !ed.showSecret; const inp = $$('vxf_password'); inp.type = ed.showSecret ? 'text' : 'password'; $$('vxEye').setAttribute('aria-label', (ed.showSecret ? 'Hide' : 'Show') + ' password'); }
+  const c = e.target.closest('[data-chip]');
+  if (c) {
+    const k = c.dataset.chip, list = [...(ed.draft.cfg[k] || [])], i = list.indexOf(c.dataset.val);
+    i >= 0 ? list.splice(i, 1) : list.push(c.dataset.val);
+    ed.draft.cfg[k] = list;
+    c.classList.toggle('is-on', i < 0); c.setAttribute('aria-pressed', String(i < 0));
+    invalidate(); renderChanges(); renderFoot();
+  }
+});
+$$('vxStep1').addEventListener('click', () => { if (ed && ed.step === 2) { ed.step = 1; renderEditor(); } });
+$$('vxStep2').addEventListener('click', () => { if (ed && ed.step === 1 && !basicMissing()) { ed.step = 2; renderEditor(); } });
+$$('vxBack').addEventListener('click', () => { if (ed) { ed.step = 1; renderEditor(); } });
+$$('vxSend').addEventListener('click', runTest);
+$$('vxTestMsg').addEventListener('keydown', e => { if (e.key === 'Enter') runTest(); });
+$$('vxClose').addEventListener('click', closeEditor);
+$$('vxPrimary').addEventListener('click', () => {
+  if (!ed || $$('vxPrimary').disabled) return;
+  if (ed.step === 1) { ed.step = 2; renderEditor(); return; }
+  if (!ed.tested) { runTest(); return; }
+  LX.buttonPublish($$('vxPrimary'), publish);
+});
+$$('vxDraft').addEventListener('click', () => {
+  if (!ed) return;
+  const e = ENT[ed.key];
+  e.draft = { tag: (ed.draft.tag || '').trim(), cfg: clone(ed.draft.cfg), step: ed.step, savedAt: today() };
+  const o = ed.o;
+  closeEditor();
+  o.onDraft && o.onDraft();
+});
+
+function publish() {
+  const key = ed.key, e = ENT[key], b = ed.base, v = b.v + 1;
+  const ch = draftChanges();
+  const labels = ch.map(c => c.k.toLowerCase());
+  const note = labels.length ? 'Changed ' + (labels.length > 1 ? labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1] : labels[0]) : 'Published';
+  e.versions.push({ v, tag: ed.draft.tag.trim(), from: e.versions[e.versions.length - 1].v, date: today(), by: ME, note, cfg: clone(ed.draft.cfg) });
+  e.draft = null;
+  const o = ed.o;
+  closeEditor();
+  o.onPublish(v);
+}
+
+/* ══ Update where it's used ══
+   A list of the agents and tools on an earlier version. Each has
+   "Update to <tag>", which opens the version editor for that agent or
+   tool with the new integration version already selected. */
+let up = null;   /* { id, v, ids } */
+function openUsages(id, justPublished) {
+  const it = liveById(id), l = latestOf(id);
+  const ids = usersOf(id).filter(u => u.usesV < l.v).map(u => u.id);
+  if (!ids.length) { toast(`Every agent and tool already uses ${it.name} ${l.tag}.`); return; }
+  up = { id, v: l.v, ids, published: justPublished, done: {}, q: {} };
+  $$('vxUseLogo').innerHTML = mark(it.lg);
+  $$('vxUseTitle').textContent = `Update ${it.name} where it’s used`;
+  renderUsages();
+  $$('vxUseScrim').classList.add('is-open');
+  $$('vxUseScrim').setAttribute('aria-hidden', 'false');
+}
+/* Shared by both update flows */
+const usageRows = () => up.ids.map(k => {
+  const l = latestOf(k), d = ENT[k].draft;
+  return { id: k, kind: ENT[k].kind, name: l.cfg.name, desc: l.cfg.desc || l.cfg.goal, tag: l.tag, v: l.v, usesV: l.cfg.uses[up.id], draft: d && d.cfg.uses && d.cfg.uses[up.id] === up.v ? d : null };
+});
+/* "4 agents and 2 tools are" / "1 agent is" */
+const usedByText = list => {
+  const a = list.filter(r => r.kind === 'agent').length, t = list.filter(r => r.kind === 'tool').length;
+  const parts = [a && `${a} agent${a > 1 ? 's' : ''}`, t && `${t} tool${t > 1 ? 's' : ''}`].filter(Boolean);
+  return parts.join(' and ') + (a + t > 1 ? ' are' : ' is');
+};
+const usageIntro = rows => {
+  const it = liveById(up.id), tag = tagOf(up.id, up.v);
+  return `
+    <p class="cq-body2-reg">${up.published ? `<b>${esc(it.name)} ${esc(tag)} is published.</b> ` : ''}${usedByText(rows)} already using a previous version. You can update them to ${esc(tag)} too. This step is optional.</p>
+    <div class="vx-warn vx-warn--line" role="note">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M7.13 2.5a1 1 0 0 1 1.74 0l5.6 9.75a1 1 0 0 1-.87 1.5H2.4a1 1 0 0 1-.87-1.5L7.13 2.5z" fill="currentColor"/><path d="M8 6v3.2M8 11.2v.1" stroke="var(--vx-warn-ink)" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <div class="cq-body2-reg">Updating it in an agent or tool creates a new version of that agent or tool too.</div>
+    </div>`;
+};
+const doneChip = tag => `<span class="vx-done cq-caption-med"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.6" stroke="var(--backgrounds-page-bg-2)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Updated · ${esc(tag)}</span>`;
+
+/* ── Version 2 · Quick update: tick, add a version tag, test, publish ── */
+const quickState = id => (up.q[id] = up.q[id] || { on: false, tag: '', test: 'idle' });
+const quickTagErr = (key, tag) => {
+  const t = (tag || '').trim();
+  return t && vers(key).some(x => x.tag.toLowerCase() === t.toLowerCase()) ? `${t} is already used by ${latestOf(key).cfg.name}` : '';
+};
+const quickPicked = () => up.ids.filter(k => up.q[k] && up.q[k].on && latestOf(k).cfg.uses[up.id] !== up.v);
+function renderQuick() {
+  const tag = tagOf(up.id, up.v);
+  const rows = usageRows();
+  const card = kind => {
+    const list = rows.filter(r => r.kind === kind);
+    if (!list.length) return '';
+    return `<section class="vx-card" aria-label="${kindLabel(kind)}s">
+      <div class="vx-card__title cq-body2-med">${depIc(kind)}${kindLabel(kind)}s <span class="n">${list.length}</span></div>
+      <div class="vx-crow vx-crow--head cq-caption-med"><span>Name</span><span>Switch to ${esc(tag)}</span></div>
+      ${list.map(r => {
+        if (r.usesV === up.v) return `<div class="vx-crow vx-crow--act"><span class="t"><b class="cq-body2-med">${esc(r.name)}</b><span class="cq-caption-reg">${esc(r.desc)}</span></span>${doneChip(r.tag)}</div>`;
+        const s = quickState(r.id), err = quickTagErr(r.id, s.tag);
+        const noTag = !s.tag.trim() || !!err;
+        /* One button that moves Test → Testing… → Publish */
+        const actBtn = s.test === 'ok'
+          ? `<button class="cq-btn cq-btn--primary vx-qbtn" data-qpub="${r.id}"${noTag ? ' disabled' : ''}>Publish</button>`
+          : `<button class="cq-btn cq-btn--tonal vx-qbtn" data-qtest="${r.id}"${noTag || s.test === 'running' ? ' disabled' : ''}>${s.test === 'running' ? '<span class="vx-spin"></span>' : 'Test'}</button>`;
+        const msg = err ? `<span class="cq-caption-reg vx-err" role="alert">${esc(err)}</span>`
+          : s.test === 'ok' ? `<span class="cq-caption-reg vx-qstat is-ok"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.6" stroke="var(--backgrounds-page-bg-2)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Test passed. Publish to save it as ${esc(s.tag.trim())}.</span>`
+          : `<span class="cq-caption-reg vx-hint">Saved as a new version of ${esc(r.name)} using ${esc(liveById(up.id).name)} ${esc(tag)}</span>`;
+        return `<div class="vx-crow vx-qrow${s.on ? ' is-on' : ''}">
+          <span class="t"><b class="cq-body2-med">${esc(r.name)} <span class="vx-rowtag">${esc(r.tag)}</span></b><span class="cq-caption-reg" title="${esc(r.desc)}">${esc(r.desc)}</span></span>
+          <label class="vx-check cq-body2-reg${s.on ? ' is-checked' : ''}">
+            <input type="checkbox" data-qon="${r.id}"${s.on ? ' checked' : ''} aria-label="Switch ${esc(r.name)} to ${esc(tag)}" />
+            <span class="cq-checkbox"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.3l2.4 2.4 4.6-5.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </label>
+          ${s.on ? `<div class="vx-qedit cq-field">
+            <label class="cq-field__label cq-caption-med" for="vxq_${r.id}">Version tag<span class="vx-req">*</span></label>
+            <div class="vx-qline">
+              <div class="cq-control vx-tagctl">${TAG_IC}<input id="vxq_${r.id}" data-qtag="${r.id}" type="text" value="${esc(s.tag)}" placeholder="e.g. v${r.v + 1}" /></div>
+              ${actBtn}
+            </div>
+            ${msg}
+          </div>` : ''}
+        </div>`;
+      }).join('')}
+    </section>`;
+  };
+  $$('vxUseBody').innerHTML = usageIntro(rows) + card('agent') + card('tool');
+  const doneN = rows.filter(r => r.usesV === up.v).length;
+  $$('vxUseSummary').textContent = `${doneN} of ${rows.length} updated`;
+  const btn = $$('vxUseSave');
+  btn.textContent = 'Done'; btn.disabled = false; btn.title = '';
+}
+/* Each ticked row publishes on its own, once its test has passed. */
+function publishOne(k) {
+  const it = liveById(up.id), tag = tagOf(up.id, up.v), l = latestOf(k), s = up.q[k];
+  const cfg = clone(l.cfg); cfg.uses = { ...cfg.uses, [up.id]: up.v };
+  ENT[k].versions.push({ v: l.v + 1, tag: s.tag.trim(), from: l.v, date: today(), by: ME, note: `Switched ${it.name} to ${tag}`, cfg });
+  ENT[k].draft = null;
+  delete up.q[k];
+  renderQuick();
+  toast(`Published ${cfg.name} ${s.tag.trim()}. It now uses ${it.name} ${tag}.`);
+}
+const publishQuick = () => {};
+$$('vxUseBody').addEventListener('change', e => {
+  const t = e.target; if (!up || !t.dataset.qon) return;
+  quickState(t.dataset.qon).on = t.checked;
+  renderQuick();
+  const f = t.checked && $$('vxq_' + t.dataset.qon); f && f.focus();
+});
+$$('vxUseBody').addEventListener('input', e => {
+  const t = e.target; if (!up || !t.dataset.qtag) return;
+  const s = quickState(t.dataset.qtag); s.tag = t.value; s.test = 'idle';
+  const pos = t.selectionStart; renderQuick();
+  const n = $$('vxq_' + t.dataset.qtag); n.focus(); n.setSelectionRange(pos, pos);
+});
+$$('vxUseBody').addEventListener('click', e => {
+  const pub = e.target.closest('[data-qpub]');
+  if (pub && !pub.disabled) { publishOne(pub.dataset.qpub); return; }
+  const b = e.target.closest('[data-qtest]'); if (!b || b.disabled) return;
+  const k = b.dataset.qtest, s = quickState(k);
+  s.test = 'running'; renderQuick();
+  setTimeout(() => { if (!up || up.q[k] !== s) return; s.test = s.tag.trim() ? 'ok' : 'fail'; renderQuick(); }, 900);
+});
+
+/* ── Version 1 · Full update: each agent or tool opens the version editor ── */
+function renderUsages() {
+  if (FLOW === 'quick') return renderQuick();
+  $$('vxUseSave').textContent = 'Done'; $$('vxUseSave').disabled = false;
+  const it = liveById(up.id), tag = tagOf(up.id, up.v);
+  const rows = up.ids.map(k => {
+    const l = latestOf(k), d = ENT[k].draft;
+    return { id: k, kind: ENT[k].kind, name: l.cfg.name, desc: l.cfg.desc || l.cfg.goal, tag: l.tag, usesV: l.cfg.uses[up.id], draft: d && d.cfg.uses && d.cfg.uses[up.id] === up.v ? d : null };
+  });
+  const action = r => {
+    if (r.usesV === up.v) return `<span class="vx-done cq-caption-med"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.6" stroke="var(--backgrounds-page-bg-2)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Updated · ${esc(r.tag)}</span>`;
+    if (r.draft) return `<span class="vx-rowact"><span class="cq-caption-reg vx-hint">Draft saved</span><button class="cq-btn cq-btn--tonal cq-btn--sm" data-upd="${r.id}">Continue draft</button></span>`;
+    return `<button class="cq-btn cq-btn--tonal cq-btn--sm" data-upd="${r.id}">Update to ${esc(tag)}</button>`;
+  };
+  const card = kind => {
+    const list = rows.filter(r => r.kind === kind);
+    if (!list.length) return '';
+    return `<section class="vx-card" aria-label="${kindLabel(kind)}s">
+      <div class="vx-card__title cq-body2-med">${depIc(kind)}${kindLabel(kind)}s <span class="n">${list.length}</span></div>
+      ${list.map(r => `
+      <div class="vx-crow vx-crow--act">
+        <span class="t"><b class="cq-body2-med">${esc(r.name)} <span class="vx-rowtag">${esc(r.tag)}</span></b><span class="cq-caption-reg" title="${esc(r.desc)}">${esc(r.desc)}</span></span>
+        ${action(r)}
+      </div>`).join('')}
+    </section>`;
+  };
+  const doneN = rows.filter(r => r.usesV === up.v).length;
+  /* "4 agents and 2 tools are" / "1 agent is" */
+  const usedByText = list => {
+    const a = list.filter(r => r.kind === 'agent').length, t = list.filter(r => r.kind === 'tool').length;
+    const parts = [a && `${a} agent${a > 1 ? 's' : ''}`, t && `${t} tool${t > 1 ? 's' : ''}`].filter(Boolean);
+    return parts.join(' and ') + (a + t > 1 ? ' are' : ' is');
+  };
+  $$('vxUseBody').innerHTML = `
+    <p class="cq-body2-reg">${up.published ? `<b>${esc(it.name)} ${esc(tag)} is published.</b> ` : ''}${usedByText(rows)} already using a previous version. You can update them to ${esc(tag)} too. This step is optional.</p>
+    <div class="vx-warn vx-warn--line" role="note">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M7.13 2.5a1 1 0 0 1 1.74 0l5.6 9.75a1 1 0 0 1-.87 1.5H2.4a1 1 0 0 1-.87-1.5L7.13 2.5z" fill="currentColor"/><path d="M8 6v3.2M8 11.2v.1" stroke="var(--vx-warn-ink)" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <div class="cq-body2-reg">Updating it in an agent or tool creates a new version of that agent or tool too.</div>
+    </div>
+    ${card('agent')}${card('tool')}`;
+  $$('vxUseSummary').textContent = `${doneN} of ${rows.length} updated`;
+}
+$$('vxUseBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-upd]'); if (!b) return;
+  const key = b.dataset.upd, l = latestOf(key), it = liveById(up.id), tag = tagOf(up.id, up.v);
+  const kind = ENT[key].kind;
+  openEditor(key, {
+    stacked: true,
+    logo: `<span class="vx-depic">${depIc(kind)}</span>`,
+    title: `${l.cfg.name}`,
+    preset: { uses: { [up.id]: up.v } },
+    note: base => `<b>This creates a new version of ${esc(base.cfg.name)} that uses ${esc(it.name)} ${esc(tag)}.</b> Anything that uses ${esc(base.cfg.name)} ${esc(base.tag)} keeps using it.`,
+    onPublish: (v) => {
+      renderUsages();
+      toast(`Published ${latestOf(key).cfg.name} ${tagOf(key, v)}. It now uses ${it.name} ${tag}.`);
+    },
+    onDraft: () => { renderUsages(); toast(`Saved a draft of ${l.cfg.name}. Continue it from this list.`); },
+  });
+});
+function finishUsages() {
+  const id = up.id;
+  up = null;
+  $$('vxUseScrim').classList.remove('is-open');
+  $$('vxUseScrim').setAttribute('aria-hidden', 'true');
+  renderTable();
+  setTimeout(() => openPanel(id, latestOf(id).v), 0);
+}
+$$('vxUseSave').addEventListener('click', () => {
+  if ($$('vxUseSave').disabled) return;
+  if (FLOW === 'quick' && up && quickPicked().length) publishQuick(); else finishUsages();
+});
+
+/* ══ Update flow switcher ══
+   Two ways to bring agents and tools onto a new integration version,
+   switchable from the page header:
+   · Version 1 · Full update — each agent or tool opens the full version
+     editor: basic details with a version tag, configuration, test, publish.
+   · Version 2 · Quick update — tick agents and tools in one list, give each
+     a version tag, test it inline and publish them together. */
+const FLOWS = [
+  { id: 'full',  label: 'Version 1 · Full update',  desc: 'Each item goes through its own editor: details, version tag, configuration, test and publish.' },
+  { id: 'quick', label: 'Version 2 · Quick update', desc: 'Tick items, add a version tag, test and publish from one list.' },
+  { id: 'easy', label: 'Version 3 · One-click update', desc: 'Everything affected in one list: set the version tags, run the tests and publish it all together.' },
+  { id: 'draft', label: 'Version 4 · Save as drafts', desc: 'Everything affected in one list, saved as drafts. Open each draft from its own page to test it and publish it.' },
+  { id: 'panel', label: 'Version 5 · Test in a panel', desc: 'Everything affected in one list. Test each one in a test panel with your own input, then publish them together.' },
+];
+let FLOW = 'full';
+try { const f = localStorage.getItem('vx-flow'); if (FLOWS.some(x => x.id === f)) FLOW = f; } catch (e) { /* private mode */ }
+(function mountFlowSwitch() {
+  const host = document.querySelector('.hdr-actions'); if (!host) return;
+  const g = document.createElement('div');
+  g.className = 'cq-filter-group vx-flow';
+  host.prepend(g);
+  const render = () => {
+    const cur = FLOWS.find(f => f.id === FLOW);
+    g.innerHTML = `
+      <button class="cq-dropdown vx-flow__btn" id="vxFlowBtn" aria-haspopup="listbox" aria-expanded="false" title="Choose how agents and tools are updated after a new integration version">
+        <span class="vx-flow__k cq-caption-reg">Update flow</span><span class="cq-body2-med">${esc(cur.label)}</span>
+        <svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-pp_chevron"/></svg>
+      </button>
+      <div class="cq-pop vx-flow__pop" id="vxFlowPop" role="listbox" aria-label="Update flow">
+        <div class="cq-pop__list">${FLOWS.map(f => `
+          <button class="cq-option vx-flow__opt${f.id === FLOW ? ' is-picked' : ''}" role="option" aria-selected="${f.id === FLOW}" data-flow="${f.id}">
+            <span class="cq-option__label"><span class="vx-strong">${esc(f.label)}</span><span class="vx-vopt__sub">${esc(f.desc)}</span></span>
+            <svg class="cq-option__tick" width="16" height="16" viewBox="0 0 16 16"><use href="#i-check"/></svg>
+          </button>`).join('')}</div>
+      </div>`;
+  };
+  render();
+  addEventListener('message', e => {
+    const f = e.data && e.data.cqShared && e.data.cqShared.lxFlow;
+    if (FLOWS.some(x => x.id === f) && f !== FLOW) { FLOW = f; try { localStorage.setItem('vx-flow', f); } catch (err) { /* */ } render(); if (window.LX) { LX.syncMotion(); LX.render(); } }
+  });
+  g.addEventListener('click', e => {
+    const opt = e.target.closest('[data-flow]');
+    if (opt) {
+      e.stopPropagation();
+      FLOW = opt.dataset.flow;
+      try { localStorage.setItem('vx-flow', FLOW); } catch (err) { /* private mode */ }
+      if (window.LX) LX.syncMotion();
+      if (window.parent !== window) parent.postMessage({ cqShare: { lxFlow: FLOW } }, '*');
+      render();
+      if (up) renderUsages();
+      toast(`${FLOWS.find(f => f.id === FLOW).label} is on. It applies the next time you update agents and tools after publishing.`);
+      return;
+    }
+    if (e.target.closest('#vxFlowBtn')) {
+      e.stopPropagation();
+      const pop = $$('vxFlowPop'), open = !pop.classList.contains('is-open');
+      closeAllPops();
+      pop.classList.toggle('is-open', open);
+      $$('vxFlowBtn').classList.toggle('is-open', open);
+      $$('vxFlowBtn').setAttribute('aria-expanded', String(open));
+    }
+  });
+})();
+$$('vxUseClose').addEventListener('click', finishUsages);
+/* Optional step: leave the rest for later. The detail panel keeps an
+   "Update N to <tag>" button for whatever is still on an older version. */
+$$('vxUseLater').addEventListener('click', () => {
+  if (!up) return;
+  const it = liveById(up.id), tag = tagOf(up.id, up.v);
+  const left = up.ids.filter(k => latestOf(k).cfg.uses[up.id] !== up.v).length;
+  finishUsages();
+  if (left) toast(`${left} agent${left > 1 ? 's and tools stay' : ' or tool stays'} on a previous version. Update ${left > 1 ? 'them' : 'it'} later from ${it.name}’s detail panel with “Update ${left} to ${tag}”.`);
+});
+
+/* ── Keyboard ── */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (menu.classList.contains('is-open')) { e.stopPropagation(); closeMenu(); return; }
+  if ($$('vxEditScrim').classList.contains('is-open')) { e.stopPropagation(); closeEditor(); return; }
+  if ($$('vxUseScrim').classList.contains('is-open')) { e.stopPropagation(); finishUsages(); }
+}, true);
+$$('vxEditScrim').addEventListener('click', e => { if (e.target === $$('vxEditScrim')) closeEditor(); });
+
+/* ── Toast ── */
+let tt = null;
+function toast(msg) {
+  const el = $$('vxToast');
+  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><span>${esc(msg)}</span></div>`;
+  el.classList.add('is-on');
+  clearTimeout(tt);
+  tt = setTimeout(() => el.classList.remove('is-on'), 4500);
+}
+
+/* Open on Live integrations, since that is where versions live. */
+const liveTab = document.querySelector('[data-tab="live"]');
+if (liveTab && state.tab !== 'live') liveTab.click();
+renderTable();
+})();
+</script>

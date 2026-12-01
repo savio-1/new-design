@@ -1,0 +1,25 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const live = async () => (await p.$('iframe.is-live')).contentFrame();
+  await p.goto('file://' + process.cwd() + '/cogentiq-integration-versions.html'); await p.waitForTimeout(2000); await (await (await p.$('iframe.is-live')).contentFrame()).evaluate(() => parent.postMessage({ cqNav: 'integrations.html' }, '*'));
+  await p.waitForTimeout(2500);
+  let f = await live();
+  await f.click('#vxFlowBtn'); await p.waitForTimeout(200);
+  await f.click('[data-flow="easy"]'); await p.waitForTimeout(300);
+  await f.evaluate(() => parent.postMessage({ cqNav: 'automations.html' }, '*'));
+  await p.waitForTimeout(4000);
+  f = await live();
+  await f.click('#auGrid .au-card:nth-child(1) [data-more]'); await p.waitForTimeout(250);
+  await f.click('#axMenu [data-act="edit"]'); await p.waitForTimeout(400);
+  await p.screenshot({ path: 'tav3-a.png' }); await f.click('#axGo'); await p.waitForTimeout(4000); await p.screenshot({ path: 'tav3-b.png' });
+  f = await live();
+  await f.click('#aeMain'); await p.waitForTimeout(1800);
+  await f.click('#aeMain'); await p.waitForTimeout(1200);
+  console.log('V3 moment showing:', !!(await f.$('#aeMoment.is-on')));
+  await p.waitForTimeout(4200);
+  console.log('V3 notice showing:', !!(await f.$('#aeNotice.is-on')));
+  await p.screenshot({ path: 'tav3.png' });
+  await b.close();
+})();

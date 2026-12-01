@@ -1,0 +1,216 @@
+<style>
+/* ══ Model hub · edit a model as a new version ══ */
+.mx-menu { position: fixed; z-index: 90; width: 236px; display: none; flex-direction: column; padding: 6px;
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); }
+.mx-menu.is-open { display: flex; }
+.mx-menu .cq-option { padding: 0 10px; height: 36px; gap: 10px; border-radius: var(--radius-md); }
+.mx-menu .cq-option:hover { background: var(--backgrounds-seg-control-tabs-1); color: var(--text-primary); }
+.mx-menu .cq-option svg { flex: none; color: var(--text-teritiary); }
+.mx-menu .mx-sep { height: 1px; margin: 4px 2px; background: var(--strokes-line-1); }
+.mx-menu .mx-danger, .mx-menu .mx-danger svg { color: #f24822 !important; }
+.mx-from { margin-left: 10px; margin-right: auto; font: 500 12px/16px var(--font-geist-mono); padding: 2px 8px; border-radius: 6px;
+  background: var(--backgrounds-badge-blue); color: var(--text-coloured-blue); border: 1px solid var(--strokes-colour-blue); }
+.mx-help { display: block; margin-top: 6px; font: 400 12px/16px var(--font-geist); color: var(--text-teritiary); }
+.mx-help.is-bad { color: #f24822; }
+#fTag { font-family: var(--font-geist-mono); }
+.mx-ver { flex: none; margin-left: 6px; font: 500 11px/16px var(--font-geist-mono); color: var(--text-teritiary); }
+.mx-used { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--strokes-line-1); }
+.mx-used__h { display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary); }
+.mx-used__r { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.mx-used__r .nm { flex: 1; min-width: 0; color: var(--text-primary); font: 500 13px/18px var(--font-geist); }
+.mx-used__r .tg { font: 400 11px/16px var(--font-geist-mono); color: var(--text-teritiary); }
+.mm-test-ok { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: var(--backgrounds-badge-green); color: var(--text-primary); font: 500 13px/18px var(--font-geist); margin-bottom: 8px; }
+.mm-test-ok svg { color: var(--text-coloured-green); }
+.lx-flow { margin-right: 8px; }
+</style>
+
+<div class="cq mx-menu" id="mxMenu" role="menu" aria-label="Model options">
+  <button class="cq-option cq-body2-reg" data-mx="edit"><svg width="16" height="16"><use href="#ag-i-edit"/></svg>Edit as new version</button>
+  <button class="cq-option cq-body2-reg" data-mx="dup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" stroke="currentColor" stroke-width="1.3"/></svg>Duplicate</button>
+  <div class="mx-sep"></div>
+  <button class="cq-option cq-body2-reg mx-danger" data-mx="del"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.7 4.7h10.6M6.4 4.7V3.4c0-.4.3-.7.7-.7h1.8c.4 0 .7.3.7.7v1.3M4.1 4.7l.6 8c0 .4.4.7.8.7h5c.4 0 .8-.3.8-.7l.6-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Delete</button>
+</div>
+
+<script>
+(function () {
+const L = window.LX;
+MODELS.forEach((m, i) => { m.lxId = L.hubIds[i] || ('mh-' + i); if (!L.ent('model', m.lxId)) L.ensure('model', m.lxId, { name: m.name, provider: m.provider, vendorModel: m.vendorModel, temp: m.temp }, 1); });
+const verOf = m => { const l = m.lxId && L.latest('model', m.lxId); return l ? l.tag : 'v1'; };
+L.mountFlowSwitch(document.querySelector('.bar-actions'));
+L.syncMotion();
+
+/* version beside each model's name */
+const baseCard = cardHTML;
+cardHTML = function (m, i) {
+  return baseCard(m, i).replace(/(<span class="card-title t-body1-med">[\s\S]*?<\/span>)/, `$1<span class="mx-ver">${esc(verOf(m))}</span>`);
+};
+
+/* ── menu: cards' options, the panel's more button, the panel's Edit ── */
+const menu = $('mxMenu');
+let mi = -1;
+function openMenu(btn, i) {
+  mi = i;
+  const r = btn.getBoundingClientRect();
+  menu.classList.add('is-open');
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+  menu.style.top = (r.bottom + 4 + h > innerHeight ? r.top - h - 4 : r.bottom + 4) + 'px';
+}
+const closeMenu = () => menu.classList.remove('is-open');
+document.addEventListener('click', e => {
+  const opt = e.target.closest('#cardArea .card .icon-btn-24');
+  if (opt) { e.stopPropagation(); e.preventDefault(); const i = Number(opt.closest('.card').dataset.index); menu.classList.contains('is-open') && mi === i ? closeMenu() : openMenu(opt, i); return; }
+  const more = e.target.closest('.panel-actions [aria-label="More actions"]');
+  if (more && state.selected != null) { e.stopPropagation(); openMenu(more, state.selected); return; }
+  const edit = e.target.closest('.panel-actions .btn-primary');
+  if (edit && state.selected != null) { e.stopPropagation(); editAsNew(state.selected); return; }
+  const dots = e.target.closest('#tableBody [data-mxdots]');
+  if (dots) { e.stopPropagation(); const i = Number(dots.dataset.mxdots); menu.classList.contains('is-open') && mi === i ? closeMenu() : openMenu(dots, i); return; }
+  const rowEdit = e.target.closest('#tableBody [data-edit]');
+  if (rowEdit) { e.stopPropagation(); editAsNew(Number(rowEdit.dataset.edit)); return; }
+  if (!e.target.closest('#mxMenu')) closeMenu();
+}, true);
+menu.addEventListener('click', e => {
+  const b = e.target.closest('[data-mx]'); if (!b) return;
+  const i = mi; closeMenu();
+  const m = MODELS[i]; if (!m) return;
+  if (b.dataset.mx === 'edit') editAsNew(i);
+  if (b.dataset.mx === 'dup') {
+    const copy = { ...m, name: m.name + ' (copy)', lxId: 'mh-copy-' + Date.now(), updatedAt: new Date() };
+    L.ensure('model', copy.lxId, { name: copy.name, provider: m.provider, vendorModel: m.vendorModel, temp: m.temp }, 1);
+    MODELS.splice(i + 1, 0, copy); renderCards(); L.toast(`Duplicated ${m.name}.`);
+  }
+  if (b.dataset.mx === 'del') { deleteModel(i); L.toast(`Deleted ${m.name}.`); }
+});
+
+/* ── Edit as new version: the Figma model modal, plus a version tag and a test ── */
+const vm = { on: false, i: -1, tested: false, testing: false };
+$('fDesc').closest('.mm-block').insertAdjacentHTML('afterend', `
+  <div class="mm-block" id="mxTagBlock" hidden>
+    <div class="field">
+      <label class="field-label t-body2-reg" for="fTag">Version tag*</label>
+      <span class="control"><input id="fTag" type="text" placeholder="e.g. v4" autocomplete="off" /></span>
+      <span class="mx-help" id="fTagHelp"></span>
+    </div>
+  </div>`);
+$('modalTitle').insertAdjacentHTML('afterend', '<span class="mx-from" id="mxFrom" hidden></span>');
+const tagBad = () => { const t = $('fTag').value.trim(); return !t ? 'empty' : L.vers('model', MODELS[vm.i].lxId).some(x => x.tag.toLowerCase() === t.toLowerCase()) ? 'dup' : ''; };
+function editAsNew(i) {
+  openModal(i);
+  const m = MODELS[i];
+  vm.on = true; vm.i = i; vm.tested = false; vm.testing = false;
+  $('modalTitle').textContent = 'Edit as new version';
+  $('mxFrom').hidden = false;
+  $('mxFrom').textContent = `From ${verOf(m)}`;
+  $('mxTagBlock').hidden = false;
+  $('fTag').value = 'v' + (L.latest('model', m.lxId).v + 1);
+  refreshModal();
+}
+const baseOpen = openModal;
+openModal = function (i) {
+  vm.on = false;
+  $('mxTagBlock').hidden = true; $('mxFrom').hidden = true;
+  baseOpen(i);
+};
+const baseRefresh = refreshModal;
+refreshModal = function () {
+  baseRefresh();
+  if (!vm.on) return;
+  const bad = tagBad(), help = $('fTagHelp');
+  help.className = 'mx-help' + (bad === 'dup' ? ' is-bad' : '');
+  help.textContent = bad === 'dup' ? `${$('fTag').value.trim()} is already used by an earlier version. Pick a different tag.`
+    : `Must be unique. Current version: ${verOf(MODELS[vm.i])}.`;
+  const p = $('modalPrimary');
+  if (form.step === 1) { p.disabled = p.disabled || !!bad; return; }
+  p.disabled = p.disabled || !!bad || vm.testing;
+  p.textContent = vm.testing ? 'Testing…' : vm.tested ? `Publish ${$('fTag').value.trim()}` : 'Test';
+};
+['fName', 'fDesc', 'fProvider', 'fKey', 'fModel', 'fTemp', 'fTempNum', 'fTag'].forEach(id =>
+  $(id).addEventListener('input', () => { if (vm.on) { vm.tested = false; refreshModal(); } }));
+$('modalPrimary').addEventListener('click', e => {
+  if (vm.on && form.step === 2 && vm.tested) { e.stopImmediatePropagation(); return L.buttonPublish($('modalPrimary'), () => publishModel()); }
+  if (!vm.on || form.step !== 2 || vm.tested) return;
+  e.stopImmediatePropagation();
+  if (vm.testing || $('modalPrimary').disabled) return;
+  vm.testing = true; refreshModal();
+  setTimeout(() => {
+    if (!vm.on) return;
+    vm.testing = false; vm.tested = true;
+    const t = $('testTranscript');
+    $('testEmpty').style.display = 'none';
+    t.classList.add('is-on');
+    t.innerHTML = `<div class="mm-test-ok"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8.2l2 2 4-4.6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Test passed</div>
+      <p class="mm-msg is-you t-body2-reg">Summarise this in one line: our Q3 revenue grew 12% on new enterprise deals.</p>
+      <p class="mm-msg t-body2-reg">Q3 revenue rose 12%, driven by new enterprise deals. · ${esc($('fModel').value.trim() || MODELS[vm.i].vendorModel)} · temperature ${esc($('fTemp').value)} · 0.9s</p>`;
+    refreshModal();
+  }, 1100);
+}, true);
+const basePublish = publishModel;
+publishModel = function () {
+  if (!vm.on) return basePublish();
+  const i = vm.i, id = MODELS[i].lxId, tag = $('fTag').value.trim();
+  vm.on = false;
+  basePublish();
+  const m = MODELS[i];
+  m.lxId = id;
+  L.publishVersion('model', id, tag, { name: m.name, provider: m.provider, vendorModel: m.vendorModel, temp: m.temp }, 'Updated configuration');
+  renderCards();
+  const card = document.querySelector(`#cardArea .card[data-index="${i}"]`);
+  L.publishMoment({ kind: 'model', id, name: m.name, tag, el: card }).then(() => {
+    if (!L.notice('model', id, { onReview: () => L.cascade('model', id, { published: true }) })) L.toast(`Published ${m.name} ${tag}. No agents, tools or assistants use it yet.`);
+  });
+};
+
+/* ── the detail panel: version and what uses it ── */
+const basePanel = openPanel;
+openPanel = function (i) {
+  basePanel(i);
+  const m = MODELS[i]; if (!m) return;
+  const old = $('mxUsed'); old && old.remove();
+  const deps = L.dependents('model', m.lxId), l = L.latest('model', m.lxId);
+  const behind = deps.filter(d => d.usesV < l.v).length;
+  const box = document.createElement('div');
+  box.className = 'mx-used'; box.id = 'mxUsed';
+  box.innerHTML = `<div class="mx-used__h cq-caption-med"><span>Version lineage</span>
+      ${behind ? `<button class="cq-btn cq-btn--tonal cq-btn--sm" id="mxUpd">Update ${behind} to ${esc(l.tag)}</button>` : ''}</div>
+    ${L.lineage('model', m.lxId, { sel: window.mxSelV != null ? window.mxSelV : l.v })}`;
+  window.mxSelV = null;
+  const rows = $('panelRows');
+  (rows.closest('.panel-section') || rows.parentElement).insertAdjacentElement('afterend', box);
+  const u = $('mxUpd'); u && u.addEventListener('click', () => L.cascade('model', m.lxId, { onClose: () => openPanel(i) }));
+};
+/* the panel header is the same on every artifact: Edit as new version, Share, ⋮ */
+(function () {
+  const pa = document.querySelector('#panel .panel-actions'); if (!pa) return;
+  pa.style.display = 'none';
+  pa.insertAdjacentHTML('afterend', AP.actions('this model'));
+  const t = $('panelTitle'); t && t.insertAdjacentHTML('afterend', '<span class="ap-ver" id="mxPanelVer"></span>');
+  AP.bind($('panel'), () => state.selected == null ? null : {
+    edit: () => editAsNew(state.selected),
+    share: () => AP.share(MODELS[state.selected].name),
+    duplicate: () => { mi = state.selected; menu.querySelector('[data-mx="dup"]').click(); },
+    delete: () => { const i = state.selected; mi = i; closePanel(); menu.querySelector('[data-mx="del"]').click(); },
+  });
+})();
+const basePanel2 = openPanel;
+openPanel = function (i) { basePanel2(i); const v = $('mxPanelVer'); if (v && MODELS[i]) v.textContent = verOf(MODELS[i]); };
+/* every artifact opens the same panel: header, Configuration and Versions */
+const mhP = AP.panel('Model details');
+mhP.onClose = () => { if (state.selected != null) { state.selected = null; renderCards(); } };
+openPanel = function (i) {
+  const m = MODELS[i]; if (!m) return;
+  state.selected = i; renderCards();
+  const l = L.latest('model', m.lxId), sel = window.mxSelV != null ? window.mxSelV : null; window.mxSelV = null;
+  const rows = [['Model', `<span class="ap-pill">${logoHTML(m.provider, 16)} ${esc(m.vendor || '')} <b>${esc(m.vendorModel || m.model || '')}</b></span>`],
+    ['API key', esc(m.key || '••••••••')], ['Temperature', esc(m.temp)], ['Max tokens', esc(m.tokens || '—')], ['Top P', esc(m.topP || '—')], ...(m.args || []).map(([k, v]) => [k, esc(v)])];
+  mhP.open({ key: 'model:' + m.lxId, tags: (m.tags || []).map(t => ({ t, tone: tone(t) })), logo: logoHTML(m.provider, 24), title: m.name, ver: l.tag, desc: m.panelDesc || m.desc,
+    tabs: [{ label: 'Configuration', html: () => AP.sec('Model configuration', rows) + L.apDetails('model', m.lxId) }, L.apVersions('model', m.lxId, sel)] },
+    { edit: () => editAsNew(i),
+      duplicate: () => { mi = i; menu.querySelector('[data-mx="dup"]').click(); },
+      delete: () => { mhP.close(); mi = i; menu.querySelector('[data-mx="del"]').click(); } });
+};
+closePanel = function () { if (mhP.isOpen()) mhP.close(); else { state.selected = null; renderCards(); } };
+L.host.onChange = () => { renderCards(); if (mhP.isOpen() && state.selected != null) openPanel(state.selected); };
+renderCards();
+})();
+</script>

@@ -1,0 +1,213 @@
+<style>
+/* ══ Model hub · every version is its own card; Group by folds them ══ */
+.filters-bar { position: relative; z-index: 6; }
+.card-area.is-grouped { display: flex; flex-direction: column; gap: 28px; }
+.mx-sec { display: flex; flex-direction: column; gap: 12px; animation: mxSec .35s ease-out both; animation-delay: calc(var(--i) * 50ms); }
+.mx-sec__h { display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+.mx-sec__h .logo-box { width: 24px; height: 24px; background: none; }
+.mx-sec__h b { font: 500 16px/24px var(--font-geist); letter-spacing: -.64px; }
+.mx-sec__h .n { color: var(--text-secondary); font: 500 16px/24px var(--font-geist); }
+.mx-sec__h .sub { margin-left: 4px; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+.mx-sec__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1280px) { .mx-sec__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mx-sec__grid .card { height: auto; min-height: 112px; }
+.mx-live, .mx-old { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; height: 20px; padding: 0 7px; border-radius: 999px; font: 500 11px/16px var(--font-geist); }
+.mx-live { color: var(--text-coloured-green); background: var(--backgrounds-badge-green); }
+.mx-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mx-old { color: var(--text-teritiary); background: var(--backgrounds-card-bg-4); }
+.mx-grp-pop { width: 300px !important; }
+.mx-grp-pop .tag-opt .lbl { white-space: normal; }
+.mx-grp-pop .tag-opt .sub { display: block; font-size: 12px; line-height: 16px; color: var(--text-teritiary); }
+.mx-grp-pop .tag-opt { height: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; }
+
+/* family, folded: the live card with its earlier versions stacked behind it */
+.mx-fam { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.mx-fam__stack { position: relative; padding-bottom: 12px; }
+.mx-fam__stack::before, .mx-fam__stack::after { content: ""; position: absolute; height: 24px; border-radius: 0 0 12px 12px; border: 1px solid var(--strokes-line-1); border-top: 0; background: var(--backgrounds-card-bg-4); z-index: 0; }
+.mx-fam__stack::before { left: 10px; right: 10px; bottom: 6px; }
+.mx-fam__stack::after { left: 22px; right: 22px; bottom: 0; opacity: .55; }
+.mx-fam > .card, .mx-fam__stack > .card { position: relative; z-index: 1; height: auto; min-height: 112px; width: 100%; }
+.mx-fam__more { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0 4px; padding: 2px 4px; border-radius: 6px;
+  color: var(--text-secondary); font: 500 12px/16px var(--font-geist); cursor: pointer; }
+.mx-fam__more:hover { color: var(--text-primary); background: var(--backgrounds-card-bg-4); }
+.mx-fam__more svg { transition: transform .2s ease; }
+.mx-fam__more.is-open svg { transform: rotate(90deg); }
+/* family, opened: spans the row, live card first, earlier ones on a tree line */
+.mx-fam.is-open { grid-column: 1 / -1; padding: 14px; border-radius: 14px; border: 1px solid var(--strokes-line-1); background: var(--backgrounds-page-bg-3); gap: 0; }
+.mx-fam__h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--text-primary); }
+.mx-fam__h b { font: 500 14px/20px var(--font-geist); }
+.mx-fam__h .sub { color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+.mx-fam__h .mx-fam__more { margin: 0 0 0 auto; }
+.mx-fam__tree { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1280px) { .mx-fam__tree { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mx-fam__tree .card { height: auto; min-height: 112px; position: relative; }
+.mx-fam__tree .card + .card::before { content: ""; position: absolute; left: -13px; top: 50%; width: 12px; border-top: 1px dashed var(--strokes-line-1); }
+
+/* table: every version a row; family folds into a tree */
+.mx-tfold { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--text-teritiary); cursor: pointer; }
+.mx-tfold:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.mx-tfold svg { transition: transform .2s ease; }
+.mx-tfold.is-open svg { transform: rotate(90deg); }
+.mx-tfold.is-empty { cursor: default; }
+.mx-tfold.is-empty:hover { background: none; }
+.t-row.is-child { background: var(--backgrounds-page-bg-3); }
+.t-row.is-child .t-model-cell { position: relative; padding-left: 58px; }
+.mx-ttree { position: absolute; left: 28px; top: 0; height: 50%; width: 18px; border-left: 1px solid var(--strokes-line-1); border-bottom: 1px solid var(--strokes-line-1); border-bottom-left-radius: 6px; }
+.t-row.is-child:not(.is-last) .mx-ttree::after { content: ""; position: absolute; left: -1px; top: 100%; height: 100%; border-left: 1px solid var(--strokes-line-1); }
+.table-area.table-area { --t-cols: 340px minmax(120px, 1fr) 190px 200px minmax(110px, 1fr) 100px; }
+.mx-by { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mx-by .nm { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-by .t-caption1-reg { color: var(--text-teritiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-tcount { margin-left: 8px; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); white-space: nowrap; }
+@keyframes mxSec { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mx-sec { animation: none; } }
+</style>
+<script>
+(function () {
+const L = window.LX;
+const GROUPS = [
+  { id: 'none', label: 'None', sub: 'Every version as its own card' },
+  { id: 'family', label: 'Model family', sub: 'One card per model, its versions folded behind it' },
+  { id: 'provider', label: 'Provider', sub: 'Claude, OpenAI, Azure and so on' },
+];
+state.group = 'none';
+const famOpen = new Set();
+let curV = null;          /* the version picked in the open panel */
+document.querySelector('.filter-left').insertAdjacentHTML('beforeend', `
+  <div class="filter-group">
+    <button class="dropdown t-body2-reg" id="mxGroupDd" aria-expanded="false"><span id="mxGroupLabel"></span>
+      <svg class="ic chev" width="20" height="20" viewBox="0 0 20 20"><use href="#ic-arrowdown"/></svg></button>
+    <div class="tag-pop mx-grp-pop" id="mxGroupPop"><div class="tag-pop-list" id="mxGroupList"></div></div>
+  </div>`);
+function renderGroupPop() {
+  $('mxGroupLabel').textContent = 'Group by: ' + GROUPS.find(g => g.id === state.group).label;
+  $('mxGroupDd').classList.toggle('is-set', state.group !== 'none');
+  $('mxGroupList').innerHTML = GROUPS.map(g => `
+    <button class="tag-opt t-body2-reg${state.group === g.id ? ' is-picked' : ''}" data-grp="${g.id}">
+      <span class="lbl">${esc(g.label)}<span class="sub">${esc(g.sub)}</span></span>
+      <svg class="ic tick" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-check"/></svg>
+    </button>`).join('');
+}
+const closeGrp = () => { $('mxGroupPop').classList.remove('is-open'); $('mxGroupDd').classList.remove('is-open'); $('mxGroupDd').setAttribute('aria-expanded', 'false'); };
+$('mxGroupDd').addEventListener('click', e => {
+  e.stopPropagation();
+  const open = !$('mxGroupPop').classList.contains('is-open');
+  document.querySelectorAll('.tag-pop.is-open').forEach(p => p.classList.remove('is-open'));
+  document.querySelectorAll('.dropdown.is-open').forEach(b => b.classList.remove('is-open'));
+  if (open) { $('mxGroupPop').classList.add('is-open'); $('mxGroupDd').classList.add('is-open'); $('mxGroupDd').setAttribute('aria-expanded', 'true'); }
+});
+$('mxGroupList').addEventListener('click', e => {
+  const o = e.target.closest('[data-grp]'); if (!o) return;
+  e.stopPropagation();
+  state.group = o.dataset.grp; renderGroupPop(); closeGrp(); renderCards();
+});
+document.addEventListener('click', e => { if (!e.target.closest('#mxGroupPop, #mxGroupDd')) closeGrp(); });
+
+const lv = m => { const l = m.lxId && L.latest('model', m.lxId); return l ? l.v : 0; };
+const VS = m => (m.lxId ? L.vers('model', m.lxId) : []).slice().reverse();      /* newest first */
+const CHEV = '<svg width="12" height="12" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const picked = (i, v, live) => state.selected === i && (curV == null ? live : curV === v);
+/* one card for one version of a model */
+function versionCard(m, x) {
+  const i = MODELS.indexOf(m), live = x.v === lv(m);
+  let h = cardHTML(m, i)
+    .replace(/<span class="mx-ver">[^<]*<\/span>/, `<span class="mx-ver">${esc(x.tag)}</span>`)
+    .replace(`data-index="${i}"`, `data-index="${i}" data-mxv="${x.v}"`);
+  if (!live) h = h.replace(/(<span class="card-desc">)[\s\S]*?(<\/span>)/, `$1${esc((x.note || 'Published') + ' · ' + x.date + ' · ' + x.by)}$2`);
+  h = h.replace('class="card is-selected"', 'class="card"').replace('class="card"', `class="card${live ? '' : ' is-oldv'}${picked(i, x.v, live) ? ' is-selected' : ''}"`);
+  return h;
+}
+/* one table row for one version */
+function versionRow(m, x, o = {}) {
+  const i = MODELS.indexOf(m), live = x.v === lv(m), n = VS(m).length;
+  let h = rowHTML(m, i)
+    .replace(`data-index="${i}"`, `data-index="${i}" data-mxv="${x.v}"`)
+    .replace(/(<span class="name t-body1-med">[^<]*<\/span>)/, `$1`)
+    .replace(/<span class="name t-body1-med">([^<]*)<\/span>/, `<span class="name t-body1-med">$1<span class="mx-ver">${esc(x.tag)}</span>${o.head && n > 1 ? `<span class="mx-tcount">${n} versions</span>` : ''}</span>`)
+    .replace(/(<span class="t-cell t-updated-cell t-body2-reg">)[^<]*(<\/span>)/, `$1${esc(x.date)}$2`)
+    .replace(/<span class="t-cell t-by-cell">[\s\S]*?<span class="nm t-body2-med">[^<]*<\/span>\s*<\/span>/, () => {
+      const upd = x.v === 1 || x.by === 'You' && !m.lxId ? m.author : x.by;
+      return `<span class="t-cell t-by-cell"><span class="avatar"><svg viewBox="0 0 20 20"><use href="#ic-avatarA"/></svg><span>${esc(upd[0])}</span></span>
+        <span class="mx-by"><span class="nm t-body2-med">${esc(upd)}</span><span class="t-caption1-reg">Created by ${esc(m.author)}</span></span></span>`;
+    });
+  if (!live) h = h.replace(/(<span class="desc t-caption1-reg">)[^<]*(<\/span>)/, `$1${esc(x.note || 'Published')}$2`);
+  h = h.replace(/<button class="icon-btn-32" data-delete="\d+"[\s\S]*?<\/button>/, `<button class="icon-btn-32" data-mxdots="${i}" aria-label="More actions for ${esc(m.name)} ${esc(x.tag)}" aria-haspopup="menu"><svg class="ic" width="16" height="16" viewBox="0 0 16 16"><use href="#ic-optionsh"/></svg></button>`)
+    .replace(/aria-label="Edit [^"]*"/, `aria-label="Edit ${esc(m.name)} as a new version"`);
+  if (o.head) h = h.replace('<span class="t-cell t-model-cell">', `<span class="t-cell t-model-cell">${n > 1
+    ? `<span role="button" tabindex="0" class="mx-tfold${famOpen.has(i) ? ' is-open' : ''}" data-mxfam="${i}" aria-expanded="${famOpen.has(i)}" aria-label="${famOpen.has(i) ? 'Hide' : 'Show'} earlier versions">${CHEV}</span>`
+    : '<span class="mx-tfold is-empty"></span>'}`);
+  if (o.child) h = h.replace('<span class="t-cell t-model-cell">', '<span class="t-cell t-model-cell"><span class="mx-ttree"></span>');
+  const cls = `t-row${live ? '' : ' is-oldv'}${o.child ? ' is-child' : ''}${o.last ? ' is-last' : ''}${picked(i, x.v, live) ? ' is-selected' : ''}`;
+  return h.replace(/class="t-row[^"]*"/, `class="${cls}"`);
+}
+function familyCell(m) {
+  const i = MODELS.indexOf(m), vs = VS(m), open = famOpen.has(i), more = vs.length - 1;
+  const btn = `<button class="mx-fam__more${open ? ' is-open' : ''}" data-mxfam="${i}" aria-expanded="${open}">${CHEV}${open ? 'Fold versions' : `${more} earlier version${more > 1 ? 's' : ''}`}</button>`;
+  if (!more) return `<div class="mx-fam">${versionCard(m, vs[0])}</div>`;
+  if (!open) return `<div class="mx-fam has-more"><div class="mx-fam__stack">${versionCard(m, vs[0])}</div>${btn}</div>`;
+  return `<div class="mx-fam is-open">
+    <div class="mx-fam__h"><span class="logo-box prov" style="width:24px;height:24px;background:none">${logoHTML(m.provider, 24)}</span><b>${esc(m.name)}</b><span class="sub">${vs.length} versions · newest first</span>${btn}</div>
+    <div class="mx-fam__tree">${vs.map(x => versionCard(m, x)).join('')}</div>
+  </div>`;
+}
+function section(k, title, logo, count, cards, sub) {
+  return `<section class="mx-sec" style="--i:${k}">
+    <div class="mx-sec__h"><span class="logo-box prov">${logo}</span><b>${esc(title)}</b><span class="n">(${count})</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</div>
+    <div class="mx-sec__grid">${cards}</div>
+  </section>`;
+}
+const baseRender = renderCards;
+renderCards = function () {
+  baseRender();
+  const area = $('cardArea');
+  area.classList.remove('is-grouped');
+  const list = visibleModels().filter(m => lv(m));
+  if (!list.length) return;
+  /* table */
+  $('tableBody').innerHTML = list.map(m => {
+    const vs = VS(m);
+    if (state.group === 'family') {
+      const i = MODELS.indexOf(m), older = vs.slice(1);
+      return versionRow(m, vs[0], { head: true }) + (famOpen.has(i) ? older.map((x, k) => versionRow(m, x, { child: true, last: k === older.length - 1 })).join('') : '');
+    }
+    return vs.map(x => versionRow(m, x)).join('');
+  }).join('');
+  /* grid */
+  if (state.group === 'provider') {
+    const by = new Map();
+    list.forEach(m => { if (!by.has(m.vendor)) by.set(m.vendor, []); by.get(m.vendor).push(m); });
+    area.classList.add('is-grouped');
+    area.innerHTML = [...by.entries()].sort((a, b) => b[1].length - a[1].length)
+      .map(([vendor, ms], k) => section(k, vendor, logoHTML(ms[0].provider, 24), ms.length, ms.map(m => versionCard(m, VS(m)[0])).join(''))).join('');
+  } else if (state.group === 'family') {
+    area.innerHTML = list.map(familyCell).join('');
+  } else {
+    area.innerHTML = list.flatMap(m => VS(m).map(x => versionCard(m, x))).join('');
+  }
+  $('modelCount').textContent = state.group === 'none' ? list.reduce((n, m) => n + VS(m).length, 0) : list.length;
+};
+/* fold / unfold a family; open the panel on the version that was clicked */
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-mxfam]');
+  if (f) { e.stopPropagation(); const i = Number(f.dataset.mxfam); famOpen.has(i) ? famOpen.delete(i) : famOpen.add(i); return renderCards(); }
+  const c = e.target.closest('.card[data-mxv], .t-row[data-mxv]');
+  if (!c || e.target.closest('[data-edit], [data-delete], [data-mxdots], .icon-btn-24')) return;
+  e.stopPropagation();
+  const i = Number(c.dataset.index), v = Number(c.dataset.mxv), live = v === lv(MODELS[i]);
+  if (picked(i, v, live)) { curV = null; return closePanel(); }
+  fromCard = true; curV = v; window.mxSelV = v;
+  openPanel(i);
+  fromCard = false;
+}, true);
+let fromCard = false;
+const baseOpenP = openPanel;
+openPanel = function (i) { if (!fromCard) curV = null; return baseOpenP.apply(this, arguments); };
+const baseClose = closePanel;
+closePanel = function () { curV = null; return baseClose.apply(this, arguments); };
+/* the table's "Created by" column now leads with who updated each version */
+const byHead = [...document.querySelectorAll('.t-head span')].find(s => s.textContent.trim() === 'Created by');
+if (byHead) byHead.textContent = 'Last updated by';
+renderGroupPop();
+renderCards();
+})();
+</script>

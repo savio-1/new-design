@@ -1,0 +1,20 @@
+<script>
+/* Skills: every artifact opens the same panel (header, Configuration, Versions) */
+(function () {
+  const skP = AP.panel('Skill details');
+  skP.onClose = () => { if (state.selected != null) { state.selected = null; render(); } };
+  openPanel = function (i) {
+    const s = activeList()[i]; if (!s) return;
+    state.selected = i; render();
+    const who = (PEOPLE[s.by] || {}).name || 'Cogentiq', docs = docsFor(s), major = +(String(s.version).match(/^v(\d+)/) || [0, 1])[1] || 1;
+    const rows = [['Type', AP.esc(s.type)], ['Used by agent', AP.esc(s.agent || '—')], ['Files', docs.map(d => `<span class="ap-pill">${AP.esc(d.file)}</span>`).join('')], ['Source', s.official ? 'Cogentiq skill' : 'Workspace skill'], ['Marketplace', s.published ? 'Published' : 'Not published']];
+    const items = Array.from({ length: Math.min(major, 6) }, (_, k) => ({ tag: k === 0 ? s.version : `v${major - k}.0.0`, live: k === 0, by: who, note: k === 0 ? 'Current version' : major - k === 1 ? 'Created' : 'Updated instructions',
+      users: k === 0 && s.agent ? [{ name: s.agent, sub: 'Agent · uses ' + s.version }] : [] }));
+    skP.open({ key: 'skill:' + s.name, tags: [{ t: s.type }], logo: '<svg width="18" height="18" viewBox="0 0 16 16"><use href="#ic-skill"/></svg>', title: s.name, ver: s.version, desc: s.desc,
+      tabs: AP.tabs('Skill', rows, { ver: s.version, created: who, by: who, at: '' }, () => AP.versions(AP.lineage(items))) },
+      { edit: () => AP.toast(`Editing ${s.name} as a new version. ${s.version} stays live until you publish.`),
+        duplicate: () => AP.toast(`Duplicated ${s.name}.`), delete: () => { skP.close(); AP.toast(`Deleted ${s.name}.`); } });
+  };
+  closePanel = function () { if (skP.isOpen()) skP.close(); else { state.selected = null; render(); } };
+})();
+</script>

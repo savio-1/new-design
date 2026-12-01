@@ -1,0 +1,418 @@
+<style>
+/* ══ Artifact panel · one header for every artifact (Model hub's right panel) ══
+   Tags and close · logo, name, version · description · Edit as new version,
+   Share, and ⋮ (Duplicate, Delete). Values are the Model hub panel's own. */
+.ap-head { width: 100%; box-sizing: border-box; flex: none; display: flex; flex-direction: column; gap: 16px; padding: 8px 16px 20px; border-bottom: 1px solid var(--strokes-line-1); }
+.ap-top { display: flex; flex-direction: column; gap: 10px; }
+.ap-tags-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+.ap-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ap-tag { height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; border-radius: 6px; line-height: 1; box-sizing: border-box;
+  font: 400 12px/normal var(--font-geist-mono); letter-spacing: -0.12px; border: 1px solid var(--strokes-colour-blue); background: var(--backgrounds-badge-blue); color: var(--text-coloured-blue); white-space: nowrap; }
+.ap-tag[data-tone="indigo"] { background: var(--backgrounds-badge-indigo); border-color: var(--strokes-colour-indigo); color: var(--text-coloured-indigo); }
+.ap-tag[data-tone="green"] { background: var(--backgrounds-badge-green); border-color: var(--strokes-colour-green); color: var(--text-coloured-green); }
+.ap-tag[data-tone="cyan"] { background: var(--backgrounds-badge-cyan); border-color: var(--strokes-colour-cyan); color: var(--text-coloured-cyan); }
+.ap-tag[data-tone="light-green"] { background: var(--backgrounds-badge-light-green); border-color: var(--strokes-colour-light-green); color: var(--text-coloured-light-green); }
+.ap-close { margin-left: auto; width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--text-teritiary); cursor: pointer; }
+.ap-close:hover { color: var(--text-primary); }
+.ap-title-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ap-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ap-logo { width: 32px; height: 32px; flex: none; border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: var(--backgrounds-page-bg-3); }
+.ap-logo > img, .ap-logo > svg { max-width: 100%; max-height: 100%; }
+.ap-title { min-width: 0; font: 500 16px/24px var(--font-geist); letter-spacing: -0.64px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-ver { flex: none; font: 500 11px/16px var(--font-geist-mono); color: var(--text-teritiary); }
+.ap-desc { margin: 0; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-teritiary); }
+.ap-actions { display: flex; align-items: center; gap: 12px; }
+.ap-btn { flex: 1 1 0; height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 12px; border-radius: 8px;
+  font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; white-space: nowrap; cursor: pointer; border: 0; transition: background .15s ease, filter .15s ease; }
+.ap-btn svg { flex: none; }
+.ap-btn--primary { background: var(--backgrounds-button-primary, #0d99ff); color: var(--text-button-white, #fff); }
+.ap-btn--primary:hover { filter: brightness(.92); }
+.ap-btn--secondary { background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); }
+.ap-btn--secondary:hover { background: var(--backgrounds-button-hover-tonal-1); } /* DS: Backgrounds/Button/Hover/Tonal-1 */
+/* Builder entry (agents, automations, assistants): a card at the top of Configuration */
+.ap-builder { flex-direction: row !important; align-items: center; gap: 12px !important; }
+.ap-builder__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ap-builder__t b { font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-primary); }
+.ap-builder__t span { font: 400 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
+.ap-builder__btn { flex: none; height: 28px; padding: 4px 10px; font-size: 13px; background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); }
+.ap-builder__btn:hover { background: var(--backgrounds-button-hover-tonal-1); }
+.ap-more { width: 32px; height: 32px; flex: none; border-radius: 8px; display: grid; place-items: center; color: var(--text-teritiary); cursor: pointer; transition: background .15s ease; }
+.ap-more:hover, .ap-more[aria-expanded="true"] { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.ap-menu { position: fixed; z-index: 140; width: 200px; display: none; flex-direction: column; padding: 6px; border-radius: 10px; box-sizing: border-box;
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.ap-menu.is-open { display: flex; }
+.ap-menu button { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; text-align: left; cursor: pointer; font: 400 14px/20px var(--font-geist); color: var(--text-primary); }
+.ap-menu button svg { flex: none; color: var(--text-teritiary); }
+.ap-menu button:hover { background: var(--backgrounds-card-bg-4); }
+.ap-menu .ap-sep { height: 1px; margin: 4px 2px; background: var(--strokes-line-1); }
+.ap-menu .is-danger, .ap-menu .is-danger svg { color: #f24822; }
+
+/* the full panel, for pages that didn't have one */
+.ap-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: 420px; max-width: 100vw; box-sizing: border-box; display: flex; flex-direction: column; padding: 20px 0 16px;
+  background: var(--backgrounds-page-bg-2); border-left: 1px solid var(--strokes-line-3); box-shadow: -8px 0 24px rgba(0,0,0,.18); overflow-y: auto;
+  transform: translateX(100%); visibility: hidden; transition: transform .28s cubic-bezier(.4,0,.2,1), visibility .28s; }
+.ap-panel.is-open { transform: none; visibility: visible; }
+.ap-seg-wrap { flex: none; padding: 16px; }
+.ap-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--backgrounds-seg-control-tabs-1); }
+.ap-seg button { padding: 4px 8px; border-radius: 8px; font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-button-tonal-2); white-space: nowrap; cursor: pointer; }
+.ap-seg button.is-on { background: var(--backgrounds-card-bg-2); color: var(--text-primary); box-shadow: 0 1px 2px rgba(33,33,33,.2); }
+.ap-seg button:not(.is-on):hover { color: var(--text-primary); background: color-mix(in srgb, var(--backgrounds-card-bg-2) 55%, transparent); } /* same hover as .cq-seg */
+.ap-sec { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 20px 16px; border-bottom: 1px solid var(--strokes-line-1); }
+.ap-sec:last-child { border-bottom: 0; }
+.ap-sec__h { margin: 0; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); text-transform: uppercase; }
+.ap-rows { display: flex; flex-direction: column; }
+.ap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--strokes-line-3); }
+.ap-row:last-child { border-bottom: 0; }
+.ap-row .k { flex: none; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
+.ap-row .v { min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); text-align: right; }
+.ap-row .v.is-long { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.ap-pill { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 12px; background: var(--backgrounds-card-bg-4); border: 1px solid var(--strokes-line-3);
+  font: 400 12px/16px var(--font-geist); color: var(--text-secondary); white-space: nowrap; }
+.ap-pill b { font-family: var(--font-geist-mono); font-weight: 500; font-size: 11px; color: var(--text-teritiary); }
+.ap-status { height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 12px; background: var(--backgrounds-badge-green); color: var(--text-coloured-green); font: 500 12px/16px var(--font-geist); }
+.ap-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ap-toast { position: fixed; left: 50%; top: 16px; z-index: 200; transform: translateX(-50%); padding: 10px 14px; border-radius: 10px; background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default);
+  color: var(--text-primary); font: 400 14px/20px var(--font-geist); box-shadow: 0 12px 32px rgba(0,0,0,.35); opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.ap-toast.is-on { opacity: 1; }
+/* version lineage, the same as the versioned pages' */
+.lx-lin { display: flex; flex-direction: column; }
+.lx-lin__node { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding-bottom: 14px; }
+.lx-lin__node::before { content: ""; position: absolute; left: 8px; top: 14px; bottom: -2px; width: 2px; background: var(--strokes-line-1); }
+.lx-lin__node.is-first::before { display: none; }
+.lx-lin__dot { position: relative; z-index: 1; margin-top: 4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--strokes-icon-default); background: var(--backgrounds-page-bg-2); left: 3px; }
+.lx-lin__node.is-live .lx-lin__dot { border-color: var(--text-coloured-green); background: var(--text-coloured-green); box-shadow: 0 0 0 4px var(--backgrounds-badge-green); }
+.lx-lin__node.is-sel .lx-lin__b { background: var(--backgrounds-badge-blue); border-color: var(--strokes-colour-blue); }
+.lx-lin__b { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 10px; margin: -8px 0 0 -4px; border-radius: 10px; border: 1px solid transparent; }
+.lx-lin__t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.lx-lin__tag { font: 600 13px/20px var(--font-geist-mono); color: var(--text-primary); }
+.lx-lin__live { display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 7px; border-radius: 999px; font: 500 11px/16px var(--font-geist); color: var(--text-coloured-green); background: var(--backgrounds-badge-green); }
+.lx-lin__origin { color: var(--text-teritiary); }
+.lx-lin__when { margin-left: auto; color: var(--text-teritiary); }
+.lx-lin__note { color: var(--text-secondary); margin: 0; }
+.lx-lin__use { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; color: var(--text-coloured-blue); cursor: pointer; }
+.lx-lin__use:hover { text-decoration: underline; }
+.lx-lin__use svg { transition: transform .2s ease; }
+.lx-lin__use.is-open svg { transform: rotate(90deg); }
+.lx-lin__none { color: var(--text-teritiary); }
+.lx-lin__list { display: flex; flex-direction: column; margin-top: 4px; border-radius: 8px; border: 1px solid var(--strokes-line-1); background: var(--backgrounds-page-bg-1); overflow: hidden; }
+.lx-lin__list[hidden] { display: none; }
+.lx-lin__u { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.lx-lin__u + .lx-lin__u { border-top: 1px solid var(--strokes-line-3); }
+.lx-lin__u .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lx-lin__u .nm b { font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lx-lin__u .nm span, .lx-lin__k { color: var(--text-teritiary); }
+.lx-lin__k { flex: none; font-family: var(--font-geist-mono); }
+.ap-sec__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ap-lin-live { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; font: 500 11px/16px var(--font-geist); color: var(--text-coloured-green); background: var(--backgrounds-badge-green); }
+/* buttons: Cogentiq design system icons; Share's dropdown at the end */
+/* Split button (DS: Split button): one button that hugs its content: action, 1px divider at 30% of the text colour, chevron */
+.ap-btn--split { flex: none; justify-content: flex-start; gap: 8px; padding: 6px 8px 6px 12px; }
+.ap-btn__l { display: inline-flex; align-items: center; gap: 4px; }
+.ap-btn__chev { flex: none; display: grid; place-items: center; height: 16px; padding-left: 8px; border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.ap-btn__chev svg { width: 16px; height: 16px; transition: transform .15s ease; }
+.ap-btn--split[aria-expanded="true"] .ap-btn__chev svg { transform: rotate(180deg); }
+/* spacing between a section heading and what's under it */
+.ap-sec { gap: 12px; }
+.ap-sec .lx-lin { margin-top: 4px; }
+.ap-sec .lx-lin__b { margin-top: -6px; }
+/* the live dot is the design system's Online icon, 16px */
+.lx-lin .lx-lin__node .lx-lin__dot { width: 16px; height: 16px; left: 1px; margin-top: 2px; box-sizing: border-box; border: 0; background: none; box-shadow: none; display: grid; place-items: center; }
+.lx-lin .lx-lin__node .lx-lin__dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--strokes-icon-default); box-sizing: border-box; background: var(--backgrounds-page-bg-2); }
+.lx-lin .lx-lin__node.is-live .lx-lin__dot { background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDIwIDIwIiBmaWxsPSJub25lIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PGNpcmNsZSBjeD0iMTAuMzMzNSIgY3k9IjEwIiByPSI0IiBmaWxsPSIjMTRBRTVDIi8+PC9zdmc+") center / 16px 16px no-repeat; }
+.lx-lin .lx-lin__node.is-live .lx-lin__dot::after { display: none; }
+.lx-lin .lx-lin__node::before { left: 8px; top: 18px; }
+.ap-status::before { content: none; }
+.ap-status { padding-left: 2px; gap: 2px; }
+.ap-status img { display: block; }
+/* "Artifacts using this" in its own view */
+.ap-crumbs { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 16px 12px; border-bottom: 1px solid var(--strokes-line-1); font: 400 13px/18px var(--font-geist); color: var(--text-teritiary); }
+.ap-crumb__back { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--text-secondary); cursor: pointer; }
+.ap-crumb__back:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.ap-crumb { color: var(--text-secondary); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+button.ap-crumb:hover { color: var(--text-primary); text-decoration: underline; }
+.ap-crumb.is-cur { color: var(--text-primary); cursor: default; max-width: none; }
+.ap-crumb__sep { color: var(--text-teritiary); }
+.ap-crumbs .ap-close { margin-left: auto; }
+.ap-subhead { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px; border-bottom: 1px solid var(--strokes-line-1); }
+.ap-subhead__t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-subhead__t b { font: 500 16px/24px var(--font-geist); letter-spacing: -0.64px; color: var(--text-primary); }
+.ap-subhead__t span { font: 400 13px/18px var(--font-geist); color: var(--text-teritiary); }
+.ap-ulist { display: flex; flex-direction: column; border-radius: 10px; border: 1px solid var(--strokes-line-1); overflow: hidden; }
+.ap-ulist .lx-lin__u { padding: 12px; }
+.ap-ulist .lx-lin__u + .lx-lin__u { border-top: 1px solid var(--strokes-line-3); }
+.ap-empty { margin: 0; padding: 16px; color: var(--text-teritiary); font: 400 13px/18px var(--font-geist); }
+/* ── Version lineage · block tree (DS: Lineage/Version block, Branch toggle, Connector, Show more) ──
+   Any version can be edited into a new one, so lineage is a tree. Each version is its own block; the
+   versions edited from it sit under it, 32px in, joined by a line that curves into each block. */
+.lt { display: flex; flex-direction: column; gap: 12px; }
+.lt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 400 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
+.lt-all { font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-coloured-blue); cursor: pointer; }
+.lt-all:hover { text-decoration: underline; }
+.lt-node { display: flex; flex-direction: column; min-width: 0; }
+.lt-block { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--radius-md, 8px); background: var(--backgrounds-card-bg-2); border: 1px solid var(--strokes-card-default); box-shadow: 0 1px 1px rgba(18, 18, 18, .06); transition: background .15s ease, border-color .15s ease; }
+.lt-block.is-sel { border-color: var(--strokes-card-selected); box-shadow: 0 0 0 .5px var(--strokes-card-selected); }
+.lt-head { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 12px; text-align: left; width: 100%; cursor: pointer; }
+.lt-head:hover { background: var(--backgrounds-card-bg-4); }
+.lt-chev { flex: none; width: 16px; height: 16px; color: var(--text-teritiary); transition: transform .2s ease; }
+.lt-block.is-open .lt-chev { transform: rotate(90deg); }
+.lt-tag { flex: none; font: 600 14px/20px var(--font-geist-mono); color: var(--text-primary); }
+.lt-block.is-sel .lt-tag { color: var(--text-coloured-blue); }
+.lt-live { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-coloured-green); background: var(--backgrounds-badge-green); }
+.lt-note { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); }
+.lt-used { flex: none; font: 400 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
+.lt-det { display: none; flex-direction: column; gap: 12px; padding: 16px; background: var(--backgrounds-page-bg-3); border-top: 1px solid var(--strokes-card-default); }
+.lt-block.is-open .lt-det { display: flex; }
+.lt-det h5 { margin: 0 0 4px; font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-primary); }
+.lt-det p { margin: 0; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); }
+.lt-meta { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 8px; font: 400 12px/16px var(--font-geist); letter-spacing: -0.24px; }
+.lt-meta dt { color: var(--text-teritiary); }
+.lt-meta dd { margin: 0; color: var(--text-secondary); min-width: 0; }
+.lt-meta dd.mono { font-family: var(--font-geist-mono); font-weight: 500; }
+.lt-meta .lx-lin__use { padding: 0; font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; display: inline-flex; align-items: center; gap: 2px; color: var(--text-coloured-blue); cursor: pointer; }
+.lt-meta .lx-lin__use:hover { text-decoration: underline; }
+.lt-meta .lx-lin__list { margin-top: 6px; }
+.lt-kids { position: relative; display: flex; flex-direction: column; padding-top: 8px; }
+.lt-kids.is-deep > .lt-branch > .lt-row { padding-left: 0; }
+.lt-row { position: relative; padding-left: 32px; padding-bottom: 8px; }
+.lt-row:last-child { padding-bottom: 0; }
+/* Connector: Branch = the line runs on to the next sibling; the last one only curves in */
+.lt-row::before { content: ""; position: absolute; left: 15.5px; top: 0; bottom: 0; width: 1px; background: var(--strokes-line-2, var(--strokes-type-default)); }
+.lt-row:last-child::before { display: none; }
+.lt-row::after { content: ""; position: absolute; left: 15.5px; top: 0; width: 16.5px; height: 24px; border-left: 1px solid var(--strokes-line-2, var(--strokes-type-default)); border-bottom: 1px solid var(--strokes-line-2, var(--strokes-type-default)); border-bottom-left-radius: 8px; box-sizing: border-box; }
+.lt-kids.is-deep > .lt-branch > .lt-row::before, .lt-kids.is-deep > .lt-branch > .lt-row::after { display: none; }
+.lt-kids > .lt-stem { position: absolute; left: 15.5px; top: 0; width: 1px; height: 10px; background: var(--strokes-line-2, var(--strokes-type-default)); }
+.lt-tog { position: absolute; z-index: 1; left: 6px; top: 2px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--backgrounds-card-bg-2); border: 1px solid var(--strokes-card-default); color: var(--text-teritiary); cursor: pointer; }
+.lt-tog:hover, .lt-more:hover .lt-tog-i { border-color: var(--strokes-icon-default); color: var(--text-secondary); }
+.lt-tog svg, .lt-tog-i svg { width: 12px; height: 12px; }
+.lt-more { display: none; align-items: center; gap: 10px; padding: 2px 6px; font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); cursor: pointer; text-align: left; }
+.lt-more:hover { color: var(--text-primary); }
+.lt-tog-i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--backgrounds-card-bg-2); border: 1px solid var(--strokes-card-default); color: var(--text-teritiary); }
+.lt-kids--line { padding-top: 28px; }
+.lt-kids--line > .lt-branch > .lt-row { padding-left: 0; }
+.lt-kids--line > .lt-branch > .lt-row::before, .lt-kids--line > .lt-branch > .lt-row::after { display: none; }
+.lt-kids--line > .lt-stem { height: 28px; }
+.lt-kids--line > .lt-tog { top: 4px; }
+.lt-kids.is-closed { padding-top: 8px; }
+.lt-kids.is-closed > .lt-branch, .lt-kids.is-closed > .lt-tog, .lt-kids.is-closed > .lt-stem { display: none; }
+.lt-kids.is-closed > .lt-more { display: flex; }
+</style>
+<script>
+window.AP = (function () {
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const I = {
+    edit: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.33333 16.6667H6.66666L15.4167 7.91666C15.6355 7.69779 15.8091 7.43796 15.9276 7.15199C16.0461 6.86602 16.107 6.55953 16.107 6.25C16.107 5.94047 16.0461 5.63397 15.9276 5.348C15.8091 5.06204 15.6355 4.8022 15.4167 4.58333C15.1978 4.36446 14.938 4.19084 14.652 4.07239C14.366 3.95394 14.0595 3.89297 13.75 3.89297C13.4405 3.89297 13.134 3.95394 12.848 4.07239C12.562 4.19084 12.3022 4.36446 12.0833 4.58333L3.33333 13.3333V16.6667Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M11.25 5.41667L14.5833 8.75001" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+    share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.66669 7.5H5.83335C5.39133 7.5 4.9674 7.6756 4.65484 7.98816C4.34228 8.30072 4.16669 8.72464 4.16669 9.16667V15.8333C4.16669 16.2754 4.34228 16.6993 4.65484 17.0118C4.9674 17.3244 5.39133 17.5 5.83335 17.5H14.1667C14.6087 17.5 15.0326 17.3244 15.3452 17.0118C15.6578 16.6993 15.8334 16.2754 15.8334 15.8333V9.16667C15.8334 8.72464 15.6578 8.30072 15.3452 7.98816C15.0326 7.6756 14.6087 7.5 14.1667 7.5H13.3334" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M10 11.6667V2.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M7.5 5L10 2.5L12.5 5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+    chev: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+    back: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    dots: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M9.16669 10C9.16669 10.221 9.25448 10.433 9.41076 10.5893C9.56705 10.7456 9.77901 10.8334 10 10.8334C10.221 10.8334 10.433 10.7456 10.5893 10.5893C10.7456 10.433 10.8334 10.221 10.8334 10C10.8334 9.77901 10.7456 9.56705 10.5893 9.41076C10.433 9.25448 10.221 9.16669 10 9.16669C9.77901 9.16669 9.56705 9.25448 9.41076 9.41076C9.25448 9.56705 9.16669 9.77901 9.16669 10Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M9.16669 15.8333C9.16669 16.0543 9.25448 16.2663 9.41076 16.4226C9.56705 16.5789 9.77901 16.6667 10 16.6667C10.221 16.6667 10.433 16.5789 10.5893 16.4226C10.7456 16.2663 10.8334 16.0543 10.8334 15.8333C10.8334 15.6123 10.7456 15.4004 10.5893 15.2441C10.433 15.0878 10.221 15 10 15C9.77901 15 9.56705 15.0878 9.41076 15.2441C9.25448 15.4004 9.16669 15.6123 9.16669 15.8333Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M9.16669 4.16665C9.16669 4.38766 9.25448 4.59962 9.41076 4.7559C9.56705 4.91218 9.77901 4.99998 10 4.99998C10.221 4.99998 10.433 4.91218 10.5893 4.7559C10.7456 4.59962 10.8334 4.38766 10.8334 4.16665C10.8334 3.94563 10.7456 3.73367 10.5893 3.57739C10.433 3.42111 10.221 3.33331 10 3.33331C9.77901 3.33331 9.56705 3.42111 9.41076 3.57739C9.25448 3.73367 9.16669 3.94563 9.16669 4.16665Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+    close: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 5L5 15" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M5 5L15 15" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+    market: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 6h11l-1-3.5h-9L2.5 6Zm0 0v6.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6M6 9h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    team: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5.5" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M2 13c.4-2.2 2-3.4 4-3.4s3.6 1.2 4 3.4M10.5 3.6a2 2 0 0 1 0 3.8M12 9.9c1.1.4 1.8 1.5 2 3.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    dup: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.66666 8.44466C6.66666 7.97311 6.85398 7.52087 7.18742 7.18743C7.52086 6.85399 7.9731 6.66666 8.44466 6.66666H14.222C14.4555 6.66666 14.6867 6.71265 14.9024 6.80201C15.1181 6.89136 15.3141 7.02233 15.4792 7.18743C15.6443 7.35253 15.7753 7.54854 15.8646 7.76425C15.954 7.97997 16 8.21117 16 8.44466V14.222C16 14.4555 15.954 14.6867 15.8646 14.9024C15.7753 15.1181 15.6443 15.3141 15.4792 15.4792C15.3141 15.6443 15.1181 15.7753 14.9024 15.8647C14.6867 15.954 14.4555 16 14.222 16H8.44466C8.21117 16 7.97996 15.954 7.76425 15.8647C7.54853 15.7753 7.35252 15.6443 7.18742 15.4792C7.02232 15.3141 6.89135 15.1181 6.802 14.9024C6.71265 14.6867 6.66666 14.4555 6.66666 14.222V8.44466Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M4.67467 13.158C4.47023 13.0415 4.30018 12.873 4.18172 12.6697C4.06325 12.4663 4.00057 12.2353 4 12V5.33333C4 4.6 4.6 4 5.33333 4H12C12.5 4 12.772 4.25667 13 4.66667" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+    del: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.33334 5.83333H16.6667" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M4.16666 5.83333L4.99999 15.8333C4.99999 16.2754 5.17558 16.6993 5.48815 17.0118C5.80071 17.3244 6.22463 17.5 6.66666 17.5H13.3333C13.7754 17.5 14.1993 17.3244 14.5118 17.0118C14.8244 16.6993 15 16.2754 15 15.8333L15.8333 5.83333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M7.5 5.83333V3.33333C7.5 3.11232 7.5878 2.90036 7.74408 2.74408C7.90036 2.5878 8.11232 2.5 8.33333 2.5H11.6667C11.8877 2.5 12.0996 2.5878 12.2559 2.74408C12.4122 2.90036 12.5 3.11232 12.5 3.33333V5.83333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  };
+  /* the row of actions alone, for panels that keep their own top part */
+  const actions = name => `<div class="ap-actions">
+      <button class="ap-btn ap-btn--primary" data-apact="edit">${I.edit}Edit as new version</button>
+      <button class="ap-btn ap-btn--secondary ap-btn--split" data-apact="share" aria-haspopup="menu" aria-expanded="false"><span class="ap-btn__l">${I.share}Share</span><span class="ap-btn__chev">${I.chev}</span></button>
+      <button class="ap-more" data-apact="more" aria-label="More options for ${esc(name || 'this item')}" aria-haspopup="menu" aria-expanded="false">${I.dots}</button>
+    </div>`;
+  /* the whole header */
+  function head(o) {
+    const tags = (o.tags || []).map(t => `<span class="ap-tag" data-tone="${esc(t.tone || 'blue')}">${esc(t.t)}</span>`).join('');
+    return `<div class="ap-head">
+      <div class="ap-top">
+        <div class="ap-tags-row"><div class="ap-tags">${tags}</div><button class="ap-close" data-apact="close" aria-label="Close details">${I.close}</button></div>
+        <div class="ap-title-block">
+          <div class="ap-title-row"><span class="ap-logo">${o.logo || ''}</span><span class="ap-title">${esc(o.title)}</span>${o.ver ? `<span class="ap-ver">${esc(o.ver)}</span>` : ''}</div>
+          ${o.desc ? `<p class="ap-desc">${esc(o.desc)}</p>` : ''}
+        </div>
+      </div>
+      ${actions(o.title)}
+    </div>`;
+  }
+  let menu = null, menuH = null, menuBtn = null;
+  function closeMenu() { if (menu) menu.classList.remove('is-open'); if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false'); menuBtn = null; }
+  const MENUS = {
+    more: () => `<button data-apm="duplicate" role="menuitem">${I.dup}Duplicate</button><div class="ap-sep"></div><button class="is-danger" data-apm="delete" role="menuitem">${I.del}Delete</button>`,
+    share: () => `<button data-apm="shareMarket" role="menuitem">${I.market}Share to marketplace</button><button data-apm="shareWorkspace" role="menuitem">${I.team}Share to workspace</button>`,
+  };
+  function openMenu(btn, h, kind = 'more') {
+    if (!menu) {
+      menu = document.createElement('div'); menu.className = 'cq ap-menu'; menu.setAttribute('role', 'menu');
+      document.body.appendChild(menu);
+      menu.addEventListener('click', e => { const b = e.target.closest('[data-apm]'); if (!b) return; e.stopPropagation(); const h = menuH; closeMenu(); h && h[b.dataset.apm] && h[b.dataset.apm](); });
+      document.addEventListener('click', e => { if (menu.classList.contains('is-open') && !e.target.closest('.ap-menu, [data-apact="more"], [data-apact="share"]')) closeMenu(); }, true);
+      addEventListener('scroll', closeMenu, true);
+    }
+    if (menuBtn === btn && menu.classList.contains('is-open')) return closeMenu();
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    menu.innerHTML = MENUS[kind]();
+    menu.style.width = kind === 'share' ? '220px' : '200px';
+    menuH = h; menuBtn = btn; btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    menu.classList.add('is-open');
+    menu.style.left = Math.max(8, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = (r.bottom + 4 + menu.offsetHeight > innerHeight ? r.top - menu.offsetHeight - 4 : r.bottom + 4) + 'px';
+  }
+  /* one listener per container; handlers are asked for at click time */
+  function bind(root, getH) {
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-apact]'); if (!b || !root.contains(b)) return;
+      e.stopPropagation(); e.preventDefault();
+      const h = getH() || {}, a = b.dataset.apact;
+      if (a === 'more' || a === 'share') {
+        const name = h.name || 'this item';
+        return openMenu(b, { shareMarket: () => toast(`Submitted ${name} to the marketplace for review. It’s listed once it’s approved.`),
+          shareWorkspace: () => toast(`Shared ${name} with the workspace. Everyone in it can find and use it.`), ...h }, a);
+      }
+      h[a] && h[a]();
+    }, true);
+  }
+  let tt = null, tEl = null;
+  function toast(msg) {
+    if (window.LX && LX.toast) return LX.toast(msg);
+    if (!tEl) { tEl = document.createElement('div'); tEl.className = 'cq ap-toast'; tEl.setAttribute('role', 'status'); document.body.appendChild(tEl); }
+    tEl.textContent = msg; tEl.classList.add('is-on'); clearTimeout(tt); tt = setTimeout(() => tEl.classList.remove('is-on'), 2600);
+  }
+  const share = name => toast(`Link to ${name} copied. Anyone in the workspace with access can open it.`);
+  /* a full panel for pages that had none */
+  function panel(label) {
+    const el = document.createElement('aside');
+    el.className = 'cq ap-panel'; el.setAttribute('aria-label', label || 'Details'); el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+    let h = null, tab = 0, tabs = [], curKey = null, cur = null, sub = null;
+    function renderMain() {
+      el.innerHTML = head(cur) + (tabs.length > 1 ? `<div class="ap-seg-wrap"><div class="ap-seg" role="tablist">${tabs.map((t, i) => `<button data-aptab="${i}" role="tab">${esc(t.label)}</button>`).join('')}</div></div>` : '') + '<div class="ap-body"></div>';
+      paint();
+    }
+    function openSub(tag, listHtml) {
+      sub = { tag };
+      el.innerHTML = `<div class="ap-crumbs">
+          <button class="ap-crumb__back" data-apback aria-label="Back to ${esc(cur.title)}">${I.back}</button>
+          <button class="ap-crumb" data-apback>${esc(cur.title)}</button><span class="ap-crumb__sep">/</span><span class="ap-crumb is-cur">Artifacts using ${esc(tag)}</span>
+          <button class="ap-close" data-apact="close" aria-label="Close details">${I.close}</button></div>
+        <div class="ap-subhead"><span class="ap-logo">${cur.logo || ''}</span><span class="ap-subhead__t"><b>Artifacts using ${esc(cur.title)} ${esc(tag)}</b><span>Everything below is on ${esc(tag)}. Open one from its own page to update it.</span></span></div>
+        <section class="ap-sec"><p class="ap-sec__h">${listHtml ? `${(listHtml.match(/lx-lin__u/g) || []).length} artifact${(listHtml.match(/lx-lin__u/g) || []).length === 1 ? '' : 's'}` : 'No artifacts'}</p><div class="ap-ulist">${listHtml || '<p class="ap-empty">Not used by any artifact.</p>'}</div></section>`;
+    }
+    const paint = () => {
+      el.querySelector('.ap-body').innerHTML = tabs[tab] ? tabs[tab].html() : '';
+      el.querySelectorAll('[data-aptab]').forEach(b => b.classList.toggle('is-on', +b.dataset.aptab === tab));
+    };
+    bind(el, () => h);
+    el.addEventListener('click', e => {
+      const t = e.target.closest('[data-aptab]'); if (t) { tab = +t.dataset.aptab; paint(); }
+      const u = e.target.closest('[data-aplinuse], [data-linuse]');
+      if (u) {
+        const node = u.closest('.lt-block, .lx-lin__node'), list = u.parentElement.querySelector('.lx-lin__list');
+        const tg = node && node.querySelector('.lt-tag, .lx-lin__tag'); const tag = tg ? tg.textContent : '';
+        openSub(tag, list ? list.innerHTML : '');
+      }
+      if (e.target.closest('[data-apback]')) { sub = null; renderMain(); }
+      e.stopPropagation();
+    });
+    const api = {
+      el,
+      open(o, handlers) {
+        if (o.key !== curKey) tab = 0;
+        curKey = o.key; cur = o; sub = null;
+        h = { close: api.close, name: o.title, ...handlers };
+        tabs = o.tabs || []; tab = Math.min(tab, Math.max(0, tabs.length - 1));
+        renderMain();
+        el.classList.add('is-open'); el.setAttribute('aria-hidden', 'false');
+      },
+      refresh() { if (el.classList.contains('is-open')) paint(); },
+      close() { el.classList.remove('is-open'); el.setAttribute('aria-hidden', 'true'); closeMenu(); api.onClose && api.onClose(); },
+      isOpen: () => el.classList.contains('is-open'),
+    };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && api.isOpen() && !document.querySelector('.is-open.lx-scrim, .lx-scrim.is-open, .ag-wrap.is-open, .lx-tp-scrim.is-open')) api.close(); });
+    return api;
+  }
+  const sec = (title, rows, action) => `<section class="ap-sec">${title ? (action ? `<div class="ap-sec__row"><p class="ap-sec__h">${esc(title)}</p>${action}</div>` : `<p class="ap-sec__h">${esc(title)}</p>`) : ''}<div class="ap-rows">${rows.map(([k, v, long]) => `<div class="ap-row"><span class="k">${esc(k)}</span><span class="v${long ? ' is-long' : ''}">${v}</span></div>`).join('')}</div></section>`;
+  const details = o => sec('', [['Version', `<span class="ap-pill"><b>${esc(o.ver)}</b></span>`], ['Created by', esc(o.created)], ['Last updated by', esc(o.by)], ['Last updated', esc(o.at || '—')], ['Status', `<span class="ap-status"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDIwIDIwIiBmaWxsPSJub25lIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PGNpcmNsZSBjeD0iMTAuMzMzNSIgY3k9IjEwIiByPSI0IiBmaWxsPSIjMTRBRTVDIi8+PC9zdmc+" width="16" height="16" alt="">${esc(o.status || 'Active')}</span>`]]);
+  const versions = (lineageHtml, action) => `<section class="ap-sec"><div class="ap-sec__row"><p class="ap-sec__h">Version lineage</p>${action || ''}</div>${lineageHtml}</section>`;
+  /* ── Version lineage as a block tree (DS: Lineage/*) ──
+     items: [{ v, tag, from, date, by, note, live, sel, users: [html rows] , usedLabel, linuse }]
+     from = the version it was edited from; a version with none (or an unknown one) is a root. */
+  const CHEV = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CHEV_D = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function tree(items, o = {}) {
+    if (!items.length) return '<p class="ap-empty">No versions yet.</p>';
+    const byV = new Map(items.map(x => [x.v, { ...x, kids: [] }]));
+    const roots = [];
+    [...byV.values()].sort((a, b) => a.v - b.v).forEach(n => {
+      const p = n.from != null && n.from !== n.v ? byV.get(n.from) : null;
+      (p ? p.kids : roots).push(n);
+    });
+    const count = n => n.kids.reduce((s, k) => s + 1 + count(k), 0);
+    const hasLive = n => n.live || n.kids.some(hasLive);
+    const hasSel = n => n.sel || n.kids.some(hasSel);
+    const leaves = [...byV.values()].filter(n => !n.kids.length).length;
+    const big = items.length > 6;
+    let anyShut = false;
+    const block = (n, depth) => {
+      const kids = n.kids, open = n.sel;
+      const fromTag = n.from != null && byV.get(n.from) ? byV.get(n.from).tag : null;
+      const used = n.users && n.users.length;
+      const det = `<div class="lt-det">
+          <div><h5>What changed</h5><p>${esc(n.note || 'Published')}</p></div>
+          <dl class="lt-meta">
+            <dt>Edited from</dt><dd class="${fromTag ? 'mono' : ''}">${fromTag ? esc(fromTag) : 'First version'}</dd>
+            <dt>Published</dt><dd>${[n.date, n.by].filter(Boolean).map(esc).join(' · ') || '—'}</dd>
+            <dt>Used by</dt><dd>${used
+              ? `<button class="lx-lin__use" ${n.linuse ? `data-linuse="${n.linuse}"` : 'data-aplinuse'} aria-expanded="false">${n.usedLabel || (n.users.length + ' artifact' + (n.users.length === 1 ? '' : 's'))}${CHEV.replace('viewBox', 'width="12" height="12" viewBox')}</button><div class="lx-lin__list"${n.linuse ? ` data-linlist="${n.linuse}"` : ''} hidden>${n.users.join('')}</div>`
+              : 'Not used by any artifact'}</dd>
+          </dl>
+        </div>`;
+      const closed = big && !hasLive(n) && !hasSel(n) ? false : false;
+      let kidsHtml = '';
+      if (kids.length) {
+        const shut = big && !kids.some(k => hasLive(k) || hasSel(k));
+        if (shut) anyShut = true;
+        const hidden = count(n), liveIn = kids.some(hasLive) ? (() => { const f = x => x.live ? x : x.kids.map(f).find(Boolean); return kids.map(f).find(Boolean); })() : null;
+        /* One child continues the line (no indent); two or more is a branch, and each branch steps in */
+        const line = kids.length === 1;
+        kidsHtml = `<div class="lt-kids${line ? ' lt-kids--line' : ''}${shut ? ' is-closed' : ''}${!line && depth >= 3 ? ' is-deep' : ''}">
+          <span class="lt-stem"></span><button class="lt-tog" data-lttog aria-label="Hide versions edited from ${esc(n.tag)}" aria-expanded="${!shut}">${CHEV_D}</button>
+          <div class="lt-branch">${kids.map(k => `<div class="lt-row">${block(k, line ? depth : depth + 1)}</div>`).join('')}</div>
+          <button class="lt-more" data-lttog aria-expanded="false"><span class="lt-tog-i">${CHEV}</span>View ${hidden} later version${hidden === 1 ? '' : 's'}${liveIn ? ` · incl. Latest ${esc(liveIn.tag)}` : ''}</button>
+        </div>`;
+      }
+      return `<div class="lt-node" data-ltv="${n.v}">
+        <div class="lt-block${n.sel ? ' is-sel' : ''}${open ? ' is-open' : ''}${n.live ? ' is-live' : ''}">
+          <button class="lt-head" data-ltdet aria-expanded="${!!open}"><span class="lt-chev">${CHEV}</span><b class="lt-tag">${esc(n.tag)}</b>${n.live ? '<span class="lt-live">Latest</span>' : ''}<span class="lt-note">${esc(n.note || 'Published')}</span><span class="lt-used">${used ? (n.usedLabel || n.users.length + ' artifact' + (n.users.length === 1 ? '' : 's')) : 'Not used'}</span></button>
+          ${det}
+        </div>${kidsHtml}
+      </div>`;
+    };
+    const branches = leaves > 1 ? ` · ${leaves} branches` : '';
+    const anyKids = [...byV.values()].some(n => n.kids.length);
+    const body = roots.map(r => block(r, 0)).join('');
+    return `<div class="lt"${o.key ? ` data-lin="${o.key}"` : ''}>
+      <div class="lt-top"><span>${items.length} version${items.length === 1 ? '' : 's'}${branches}</span>${anyKids ? `<button class="lt-all" data-ltall>${anyShut ? 'Expand all' : 'Collapse all'}</button>` : ''}</div>
+      ${body}
+    </div>`;
+  }
+  document.addEventListener('click', e => {
+    const d = e.target.closest('[data-ltdet]');
+    if (d) { const b = d.closest('.lt-block'); const on = !b.classList.contains('is-open'); b.classList.toggle('is-open', on); d.setAttribute('aria-expanded', String(on)); return; }
+    const t = e.target.closest('[data-lttog]');
+    if (t) { const k = t.closest('.lt-kids'); const shut = !k.classList.contains('is-closed'); k.classList.toggle('is-closed', shut); k.querySelectorAll(':scope > [data-lttog]').forEach(x => x.setAttribute('aria-expanded', String(!shut))); return; }
+    const a = e.target.closest('[data-ltall]');
+    if (a) { const root = a.closest('.lt'); const expand = a.textContent.trim() === 'Expand all'; root.querySelectorAll('.lt-kids').forEach(k => k.classList.toggle('is-closed', !expand)); a.textContent = expand ? 'Collapse all' : 'Expand all'; }
+  }, true);
+  /* a lineage for artifacts outside the versioning data: newest first */
+  const lineage = items => tree(items.map((x, k) => ({ v: x.v != null ? x.v : items.length - k, tag: x.tag, from: x.from != null ? x.from : (x.v != null ? x.v - 1 : items.length - k - 1), date: x.date, by: x.by, note: x.note, live: x.live, sel: x.sel,
+    users: (x.users || []).map(u => `<div class="lx-lin__u"><span class="nm"><b class="cq-body2-med">${esc(u.name)}</b><span class="cq-caption-reg">${esc(u.sub || '')}</span></span></div>`) })));
+  /* the two tabs every artifact panel has */
+  /* Agents, automations and assistants are built on a canvas: their Configuration tab leads with a way into the builder */
+  /* DS icon: External link (348:138511) */
+  const BUILD_IC = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 5H5a1.67 1.67 0 0 0-1.67 1.67V15A1.67 1.67 0 0 0 5 16.67h8.33A1.67 1.67 0 0 0 15 15v-5M9.17 10.83l7.5-7.5M12.5 3.33h4.17V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const builder = kindLabel => `<button class="ap-btn ap-builder__btn" data-apact="builder" title="Open this ${esc(kindLabel.toLowerCase())} in the builder. Changes there are saved as a new version.">${BUILD_IC}Open builder</button>`;
+  const tabs = (kindLabel, rows, det, versionsHtml) => [
+    { label: 'Configuration', html: () => sec(`${kindLabel} configuration`, rows, /^(Automation|Agent|Assistant)$/.test(kindLabel) ? builder(kindLabel) : '') + details(det) },
+    { label: 'Versions', html: () => versionsHtml() },
+  ];
+  return { head, actions, bind, toast, share, panel, sec, esc, closeMenu, details, versions, lineage, tree, tabs, builder };
+})();
+</script>

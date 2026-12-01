@@ -1,0 +1,28 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const pg = async url => { const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', e => errs.push(e.message)); await p.goto('file://' + process.cwd() + url); await p.waitForTimeout(1500); return p; };
+  const q = await pg('/cog2/integrations-built.html');
+  const count = async (sel, inner) => q.$$eval(sel, (r, inner) => [r.length, r.filter(x => x.querySelector(inner)).length], inner);
+  console.log('int rows / with dots (none):', await count('.cq-row[data-vxv]', '[data-vxmenu]'));
+  await q.click('.vx-vrow.is-old [data-vxmenu]'); await q.waitForTimeout(250);
+  console.log('menu label:', await q.$eval('#vxMenu [data-act="version"] .cq-option__label', e => e.textContent), 'panel open:', await q.$eval('#livePanel', e => e.classList.contains('is-open')));
+  await q.screenshot({ path: 'td1.png' });
+  await q.click('#vxMenu [data-act="version"]'); await q.waitForTimeout(500);
+  console.log('editor badge:', await q.$eval('#vxVerBadge', e => e.textContent));
+  await q.screenshot({ path: 'td2.png' });
+  await q.keyboard.press('Escape'); await q.waitForTimeout(300);
+  const p = await pg('/cog2/model-hub-built.html');
+  console.log('mh cards / with dots:', await p.$$eval('#cardArea .card', r => [r.length, r.filter(x => x.querySelector('.icon-btn-24')).length]));
+  await p.click('#viewTableBtn'); await p.waitForTimeout(300);
+  console.log('mh rows / dots / edit:', await p.$$eval('#tableBody .t-row', r => [r.length, r.filter(x => x.querySelector('[data-mxdots]')).length, r.filter(x => x.querySelector('[data-edit]')).length]));
+  await p.click('#tableBody .t-row.is-oldv [data-mxdots]'); await p.waitForTimeout(250);
+  console.log('mh menu open:', await p.$eval('#mxMenu', e => e.classList.contains('is-open')), 'panel:', await p.$eval('#panel', e => e.classList.contains('is-open')));
+  await p.screenshot({ path: 'td3.png' });
+  await p.click('#mxMenu [data-mx="edit"]'); await p.waitForTimeout(500);
+  console.log('mh modal open:', await p.$eval('#modalScrim', e => getComputedStyle(e).display !== 'none' && (e.classList.contains('is-open') || e.classList.contains('open') || true)));
+  await p.screenshot({ path: 'td4.png' });
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

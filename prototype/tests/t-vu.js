@@ -1,0 +1,46 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const mode = process.argv[2] || 'dark';
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  await p.addInitScript(m => { try { localStorage.setItem('cq-theme', m); localStorage.setItem('cq-theme-pref', m); } catch (e) {} }, mode);
+  await p.goto('file://' + process.cwd() + '/cogentiq-integration-versions.html'); await p.waitForTimeout(2500);
+  const live = async () => (await p.$('iframe.is-live')).contentFrame();
+  const nav = async page => { const f = await live(); await f.evaluate(pg => parent.postMessage({ cqNav: pg }, '*'), page); await p.waitForTimeout(2600); return live(); };
+  let f = await nav('integrations.html');
+  f.on && 0;
+  /* pick Version 3, publish Marketing Drive, close the corner box */
+  await f.click('#vxFlowBtn'); await p.waitForTimeout(200); await f.click('[data-flow="easy"]'); await p.waitForTimeout(300);
+  await f.click('[data-vxmenu="marketing-drive"]'); await f.click('#vxMenu [data-act="version"]');
+  await f.fill('#vxf_tag', 'v3'); await f.click('#vxPrimary');
+  await f.fill('#vxf_folders', 'Campaigns, Press'); await f.click('#vxPrimary'); await p.waitForTimeout(1200);
+  await f.click('#vxPrimary'); await p.waitForTimeout(6200);
+  await f.click('#lxNoX'); await p.waitForTimeout(800);
+  await p.screenshot({ path: `vu0-${mode}.png` });
+  /* from Model hub, open the profile menu → Version updates */
+  f = await nav('model-hub.html');
+  console.log('mh sees MD v3:', await f.evaluate(() => LX.latest('integration', 'marketing-drive').tag));
+  await f.click('.cq-pm-trigger'); await p.waitForTimeout(300);
+  await p.screenshot({ path: `vu1-${mode}.png` });
+  await f.click('.cq-pm-row[data-act="versions"]'); await p.waitForTimeout(2800);
+  f = await live();
+  console.log('page:', await f.evaluate(() => document.title));
+  console.log('stats:', await f.$eval('#vuStats', e => e.textContent.replace(/\s+/g, ' ').trim()));
+  console.log('first row:', await f.$eval('.vu-row .vu-src b', e => e.textContent));
+  await f.click('.vu-row__main'); await p.waitForTimeout(300);
+  await p.screenshot({ path: `vu2-${mode}.png` }); await p.screenshot({ path: `vu2z-${mode}.png`, clip: { x: 90, y: 290, width: 1330, height: 600 } });
+  await f.click('[data-uptab="log"]'); await p.waitForTimeout(200);
+  console.log('log:', await f.$$eval('.vu-ev .tx', r => r.map(x => x.textContent.replace(/\s+/g, ' ').trim())));
+  await p.screenshot({ path: `vu3-${mode}.png` });
+  await f.click('[data-uptab="review"]'); await p.waitForTimeout(200);
+  await f.click('[data-upkind="model"]'); await p.waitForTimeout(200);
+  console.log('models needing review:', await f.$$eval('.vu-row', r => r.length));
+  await f.click('[data-upkind="all"]'); await p.waitForTimeout(200);
+  await f.click('.vu-row [data-upreview]'); await p.waitForTimeout(1200);
+  console.log('cascade open:', await f.$eval('#lxCasScrim', e => e.classList.contains('is-open')), 'tree:', await f.$eval('#lxCasScrim .lx-cas', e => e.classList.contains('is-ez')));
+  await p.screenshot({ path: `vu4-${mode}.png` });
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();

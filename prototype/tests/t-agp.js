@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const mode = process.argv[2] || 'dark';
+  const p = await b.newPage({ viewport: { width: 1440, height: 820 } });
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(m => { try { localStorage.setItem('cq-theme', m); localStorage.setItem('cq-theme-pref', m); } catch (e) {} }, mode);
+  await p.goto('file://' + process.cwd() + '/cog2/agents-built.html'); await p.waitForTimeout(1500);
+  await p.mouse.move(900, 500);
+  await p.screenshot({ path: `agp-${mode}.png` });
+  console.log('cards:', await p.$$eval('.agl-card', r => r.length), '| orchestrators:', await p.$$eval('.agl-corner', r => r.length));
+  const imgs = await p.$$eval('.agl-card img', r => r.filter(i => !i.complete || !i.naturalWidth).length);
+  console.log('broken images:', imgs);
+  const g = await p.$eval('.agl-card', e => { const r = e.getBoundingClientRect(); const ic = e.querySelector('.agl-ic').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), ic: [ic.width, ic.height] }; });
+  console.log('card geometry:', JSON.stringify(g));
+  await p.click('.agl-card [data-agmore]'); await p.waitForTimeout(200);
+  console.log('menu:', await p.$eval('.agl-menu', e => e.textContent));
+  console.log(errs.join('\n') || 'no errors');
+  await b.close();
+})();
