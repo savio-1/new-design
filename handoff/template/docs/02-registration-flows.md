@@ -31,6 +31,11 @@ fixed header, a segmented stepper, a scrolling body and a footer.
 - Escape and the X close the modal; there is no "are you sure".
 - Registration is not activation. The agent enters governance review, and
   a note under the footer says so.
+- An info strip sits just above the buttons on **all three steps**:
+  "Integrate our observability SDK with the remote agent to track
+  activities under monitoring dashboard." It lives outside the scrolling
+  body (`.ag-sdk-strip`, between `#wizBody` and the footer) so it never
+  scrolls away.
 
 | Step | Figma | Render |
 | --- | --- | --- |
