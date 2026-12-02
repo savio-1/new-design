@@ -33,9 +33,12 @@ fixed header, a segmented stepper, a scrolling body and a footer.
   a note under the footer says so.
 - An info strip sits just above the buttons on **all three steps**:
   "Integrate our observability SDK with the remote agent to track
-  activities under monitoring dashboard." It lives outside the scrolling
-  body (`.ag-sdk-strip`, between `#wizBody` and the footer) so it never
-  scrolls away.
+  activities under monitoring dashboard." It is a slim full-bleed band
+  (29px, 6px × 16px padding, 14px info icon) fused to the top of the
+  button bar: the footer's divider moves above the band
+  (`.ag-sdk-strip + .cq-modal__foot { border-top: 0 }`), so band and
+  buttons read as one unit. It lives outside the scrolling body, between
+  `#wizBody` and the footer, so it never scrolls away.
 
 | Step | Figma | Render |
 | --- | --- | --- |
