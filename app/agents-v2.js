@@ -1205,6 +1205,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
   window.cqShareHandlers = window.cqShareHandlers || {};
   window.cqShareHandlers.builder = function (dest) {
     if (!B) return;
+    var bm = byId('agbMenu'); if (bm) bm.hidden = true;
     if (!B.isNew && window.cqPublish) return window.cqPublish.open(B.a, dest);
     openPublish(dest);
   };
@@ -1220,7 +1221,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
   function paintPublish() {
     var el = byId('agp'); if (!el) return;
     var a = B.a;
-    var steps = [[1, 'Describe your agent'], [2, 'Choose who can use it'], [3, 'Review and share']];
+    var steps = [[1, 'Describe your agent'], [2, P.where === 'marketplace' ? 'Choose what to share' : 'Choose the workspace'], [3, 'Review and share']];
     var bad = { name: P.tried && !P.name.trim(), desc: P.tried && !P.desc.trim(), cat: P.tried && !P.cat };
     var main = '';
     if (P.step === 1) {
@@ -1243,10 +1244,6 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
     } else if (P.step === 2) {
       var conns = a.tools.length ? a.tools.slice(0, 3).join(', ') + (a.tools.length > 3 ? '…' : '') : 'none';
       main =
-        '<div class="agp__f"><span class="agp__l"><span>Who can use it</span></span>' +
-          '<button class="agp__radio' + (P.where === 'workspace' ? ' is-on' : '') + '" data-where="workspace"><i></i><span class="agp__ric agp__ric--ws"><svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg></span><span><b>A workspace</b><span>Everyone in the workspace you choose can find and run it under Agents.</span></span></button>' +
-          '<button class="agp__radio' + (P.where === 'marketplace' ? ' is-on' : '') + '" data-where="marketplace"><i></i><span class="agp__ric agp__ric--mk"><svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M2.5 6.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6.5M1.75 3.5l1-1.75h10.5l1 1.75v1a2 2 0 0 1-4 0 2 2 0 0 1-4.25 0 2 2 0 0 1-4.25 0v-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.5 14v-3.5h3V14" stroke="currentColor" stroke-width="1.3"/></svg></span><span><b>Marketplace</b><span>Anyone in the organisation can find it and add it to their own workspace.</span></span></button>' +
-        '</div>' +
         (P.where === 'workspace'
           ? '<div class="agp__f"><span class="agp__l"><span>Workspace <i style="color:#f24822;font-style:normal">*</i></span></span>' +
               '<div class="agp__selwrap"><select class="agp__in" id="agpWs">' + PUB_WS.map(function (w) {
@@ -1274,7 +1271,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
     }
     byId('agp').innerHTML =
       '<div class="agp" role="dialog" aria-modal="true" aria-label="Share agent">' +
-        '<div class="agp__head"><b>Share agent</b><button class="agb-x" data-agp="close" aria-label="Close">' + SVG.close + '</button></div>' +
+        '<div class="agp__head"><b>' + (P.where === 'marketplace' ? 'Share to marketplace' : 'Share to workspace') + '</b><button class="agb-x" data-agp="close" aria-label="Close">' + SVG.close + '</button></div>' +
         '<div class="agp__body">' +
           '<div class="agp__side"><div class="agp__steps">' + steps.map(function (s) {
             return '<button class="agp__step' + (P.step === s[0] ? ' is-on' : P.step > s[0] ? ' is-done' : '') + '" data-agp-step="' + s[0] + '"><i>' + (P.step > s[0] ? '✓' : s[0]) + '</i>' + s[1] + '</button>';
@@ -1380,7 +1377,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
       var S = setupState();
       menu.innerHTML = (B.mode === 'view' ? '<button data-menu="edit">Edit agent</button>' : '') +
         '<button data-menu="dup">Duplicate</button><button data-menu="versions">Version history</button>' +
-        (!S && !B.isNew && window.cqPublish ? '<button data-menu="publish">Share to marketplace</button>' : '') +
+        (!S && !B.isNew && window.cqPublish ? '<button class="cqp-cm__sub" data-cqs="builder" data-cqs-side="right" aria-haspopup="menu" aria-expanded="false"><span>Share</span><svg class="cqp-cm__chev" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor"/></svg></button>' : '') +
         (S ? '<button data-menu="discard" class="is-danger">Discard from workspace</button>' : '<button data-menu="delete" class="is-danger">Delete agent</button>');
       menu.hidden = !menu.hidden; return;
     }

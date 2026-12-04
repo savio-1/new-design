@@ -208,6 +208,10 @@
     '.cqp-why--secret{border-color:var(--cqp-warn-edge);color:var(--cqp-warn-fg)}',
     '.cqp-warn{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:8px;border:1px solid var(--cqp-warn-edge);background:var(--cqp-warn-bg);color:var(--cqp-warn-fg);font:400 12px/16px var(--font-geist)}',
     '.cqp-warn svg{flex:none;margin-top:1px}',
+    '.cqp-cm__sub .cqp-cm__chev{margin-left:auto}',
+    '.cqp-cm__sub > svg:first-child{width:16px;height:16px}',
+    '.cqp-cm__sub{display:flex !important;align-items:center;gap:8px}',
+    '.cqp-cm .cqp-cm__sub[aria-expanded="true"]{background:var(--backgrounds-card-bg-4)}',
     '.cqs-split{flex:none !important;min-width:0 !important;height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;padding:6px 8px 6px 12px;border-radius:8px;border:0;cursor:pointer;font:500 14px/20px var(--font-geist);letter-spacing:-.56px;white-space:nowrap;transition:background .15s ease,filter .15s ease}',
     '.cqs-split svg{flex:none}',
     '.cqs-split__l{display:inline-flex;align-items:center;gap:4px}',
@@ -233,6 +237,7 @@
   var SH = {
     share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.66 7.5H5.83C5.39 7.5 4.96 7.67 4.65 7.98C4.34 8.30 4.16 8.72 4.16 9.16V15.83C4.16 16.27 4.34 16.69 4.65 17.01C4.96 17.32 5.39 17.5 5.83 17.5H14.16C14.60 17.5 15.03 17.32 15.34 17.01C15.65 16.69 15.83 16.27 15.83 15.83V9.16C15.83 8.72 15.65 8.30 15.34 7.98C15.03 7.67 14.60 7.5 14.16 7.5H13.33" stroke="currentColor"/><path d="M10 11.66V2.5" stroke="currentColor"/><path d="M7.5 5L10 2.5L12.5 5" stroke="currentColor"/></svg>',
     chev: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor"/></svg>',
+    right: '<svg class="cqp-cm__chev" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor"/></svg>',
     store: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l18 0"/><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"/><path d="M5 21l0 -10.15"/><path d="M19 21l0 -10.15"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/></svg>',
     team: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.33 10.83C8.33 11.27 8.50 11.69 8.82 12.01C9.13 12.32 9.55 12.5 10 12.5C10.44 12.5 10.86 12.32 11.17 12.01C11.49 11.69 11.66 11.27 11.66 10.83C11.66 10.39 11.49 9.96 11.17 9.65C10.86 9.34 10.44 9.16 10 9.16C9.55 9.16 9.13 9.34 8.82 9.65C8.50 9.96 8.33 10.39 8.33 10.83Z" stroke="currentColor"/><path d="M6.66 17.5V16.66C6.66 16.22 6.84 15.80 7.15 15.48C7.46 15.17 7.89 15 8.33 15H11.66C12.10 15 12.53 15.17 12.84 15.48C13.15 15.80 13.33 16.22 13.33 16.66V17.5" stroke="currentColor"/><path d="M12.5 4.16C12.5 4.60 12.67 5.03 12.98 5.34C13.30 5.65 13.72 5.83 14.16 5.83C14.60 5.83 15.03 5.65 15.34 5.34C15.65 5.03 15.83 4.60 15.83 4.16C15.83 3.72 15.65 3.30 15.34 2.98C15.03 2.67 14.60 2.5 14.16 2.5C13.72 2.5 13.30 2.67 12.98 2.98C12.67 3.30 12.5 3.72 12.5 4.16Z" stroke="currentColor"/><path d="M14.16 8.33H15.83C16.27 8.33 16.69 8.50 17.01 8.82C17.32 9.13 17.5 9.55 17.5 9.99V10.83" stroke="currentColor"/><path d="M4.16 4.16C4.16 4.60 4.34 5.03 4.65 5.34C4.96 5.65 5.39 5.83 5.83 5.83C6.27 5.83 6.69 5.65 7.01 5.34C7.32 5.03 7.50 4.60 7.50 4.16C7.50 3.72 7.32 3.30 7.01 2.98C6.69 2.67 6.27 2.5 5.83 2.5C5.39 2.5 4.96 2.67 4.65 2.98C4.34 3.30 4.16 3.72 4.16 4.16Z" stroke="currentColor"/><path d="M5.83 8.33H4.16C3.72 8.33 3.30 8.50 2.98 8.82C2.67 9.13 2.5 9.55 2.5 9.99V10.83" stroke="currentColor"/></svg>'
   };
@@ -257,6 +262,12 @@
     smBtn = btn; btn.setAttribute('aria-expanded', 'true');
     sm.hidden = false;
     var r = btn.getBoundingClientRect(), w = sm.offsetWidth, h = sm.offsetHeight;
+    if (btn.dataset.cqsSide === 'right') {
+      var lx = r.right + 4 + w > innerWidth - 8 ? r.left - w - 4 : r.right + 4;
+      sm.style.left = Math.max(8, lx) + 'px';
+      sm.style.top = Math.max(8, Math.min(r.top - 7, innerHeight - h - 8)) + 'px';
+      return;
+    }
     sm.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
     sm.style.top = (r.bottom + 4 + h > innerHeight - 8 ? r.top - h - 4 : r.bottom + 4) + 'px';
   }
@@ -304,14 +315,14 @@
   cm.className = 'cqp-cm'; cm.hidden = true; cm.setAttribute('role', 'menu');
   document.body.appendChild(cm);
   var cmItem = null;
-  function closeMenu() { cm.hidden = true; cmItem = null; }
+  function closeMenu() { cm.hidden = true; cmItem = null; if (smBtn && smBtn.dataset.cqs === 'card') smClose(); }
+  window.cqShareHandlers.card = function (dest) { var it = cmItem; closeMenu(); if (it) open(it.a, dest); };
   function openMenu(btn, item) {
     cmItem = item;
     cm.innerHTML =
       '<button type="button" role="menuitem" data-cqp="edit">' + IC.edit + 'Edit as new version</button>' +
       '<button type="button" role="menuitem" data-cqp="dup">' + IC.dup + 'Duplicate</button><hr />' +
-      '<button type="button" role="menuitem" class="is-pub" data-cqp="publish">' + SH.store + 'Share to marketplace</button>' +
-      '<button type="button" role="menuitem" class="is-pub" data-cqp="publish-ws">' + SH.team + 'Share to workspace</button>';
+      '<button type="button" role="menuitem" class="cqp-cm__sub" data-cqs="card" data-cqs-side="right" aria-haspopup="menu" aria-expanded="false">' + SH.share + '<span>Share</span>' + SH.right + '</button>';
     cm.hidden = false;
     var r = btn.getBoundingClientRect(), w = cm.offsetWidth, h = cm.offsetHeight;
     var left = Math.min(Math.max(8, r.right - w), innerWidth - w - 8);
@@ -417,14 +428,9 @@
         '</div>';
     };
     $('cqpDlg').innerHTML =
-      '<div class="cqp-hdr"><h2 id="cqpTitle">Share</h2><button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
+      '<div class="cqp-hdr"><h2 id="cqpTitle">' + (P.dest === 'workspace' ? 'Share to workspace' : 'Share to marketplace') + '</h2><button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
       '<div class="cqp-body">' +
         '<div class="cqp-art"><span class="cqp-tile cqp-tile--' + PAGE + '">' + (PAGE === 'agent' ? IC.agent : IC.flow) + '</span><span><span class="t">' + E(a.name) + '</span><span class="s">' + E(meta) + '</span></span></div>' +
-        /* Where it goes: the Marketplace, or one workspace. */
-        '<div class="cqp-f"><span class="cqp-f__l">Share to</span><div class="cqp-dest">' +
-          '<button type="button" class="cqp-opt' + (P.dest === 'marketplace' ? ' is-on' : '') + '" data-cqp-dest="marketplace"><span class="cqp-opt__ic cqp-opt__ic--mk"><svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M2.5 6.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6.5M1.75 3.5l1-1.75h10.5l1 1.75v1a2 2 0 0 1-4 0 2 2 0 0 1-4.25 0 2 2 0 0 1-4.25 0v-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.5 14v-3.5h3V14" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="tx"><b>Marketplace</b><span>Anyone in the organisation can find it and add it to their workspace.</span></span><i></i></button>' +
-          '<button type="button" class="cqp-opt' + (P.dest === 'workspace' ? ' is-on' : '') + '" data-cqp-dest="workspace"><span class="cqp-opt__ic cqp-opt__ic--ws"><svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="tx"><b>A workspace</b><span>Everyone in the workspace you choose can find and run it.</span></span><i></i></button>' +
-        '</div></div>' +
         (P.dest === 'workspace' ? dd('ws', 'Workspace', WORKSPACES, P.ws) : '') +
         '<div class="cqp-f"><span class="cqp-f__l">Name</span><span class="cqp-lockwrap"><input class="cqp-in is-locked" value="' + E(a.name) + '" readonly /><span class="cqp-lock">' + IC.lock + '</span></span>' +
           '<p class="cqp-hint">Comes from the ' + PAGE + '. Rename it in the builder to change it here.</p></div>' +
