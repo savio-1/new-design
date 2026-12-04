@@ -775,7 +775,7 @@
             '<button type="button" class="mkws-x" data-mkws-dlg-close aria-label="Close">' + IC.close + '</button>' +
           '</div>' +
           '<p class="mkws-dlg__text cq-body2-reg" id="mkwsDlgD"><b>' + E(w.name) + '</b> came with everything it uses. ' +
-            E(w.publisher) + ' kept some details private when publishing it, so fill in your own before the first run.</p>' +
+            E(w.publisher) + ' kept some details private when sharing it, so fill in your own before the first run.</p>' +
         '</div>' +
         '<span class="mkws-dlg__label cq-caption-med">TO FILL IN · ' + T.left + ' OF ' + T.total + ' DETAILS</span>' +
         '<div class="mkws-steps">' + needs.map(function (n) {
@@ -870,7 +870,7 @@
             '<div>' +
               '<h2 class="mkws-cfg__h cq-subhead1-med">Fill in what the publisher kept private</h2>' +
               '<p class="mkws-cfg__lede cq-body2-reg">Every agent, tool, integration and model this ' + WORD + ' uses came with it. ' +
-                'Only the details below were kept private when it was published. Add your own and it can be used straight away.</p>' +
+                'Only the details below were kept private when it was shared. Add your own and it can be used straight away.</p>' +
             '</div>' +
             '<div data-mkws-left="' + E(w.ref) + '">' + noteHTML(w) + '</div>' +
             groups +
@@ -1075,7 +1075,7 @@
   function checksOf(w) {
     if (isPub(w)) return [
       ['Listing complete', 'Name, description, about, industry (' + (w.industry || '—') + ') and function (' + (w.func || '—') + ') are filled in'],
-      ['Shared details', w.secrets && w.secrets.length ? 'Keys shared for ' + listAnd(w.secrets) + ' are allowed by the publishing policy' : 'Keys, links and account details stay private'],
+      ['Shared details', w.secrets && w.secrets.length ? 'Keys shared for ' + listAnd(w.secrets) + ' are allowed by the sharing policy' : 'Keys, links and account details stay private'],
       ['No customer data', 'Nothing in the shared details holds customer or personal data'],
       ['Naming guidelines', 'The name and description follow the Marketplace guidelines'],
       ['Visibility', 'Listed for every workspace in your organisation']
@@ -1183,11 +1183,11 @@
     var NOUN = PAGE === 'agent' ? 'agent' : 'automation', NOUNS = PAGE === 'agent' ? 'Agents' : 'Automations';
     p.innerHTML =
       '<div class="mkreq-head"><h2 class="cq-subhead1-med">Requests</h2>' +
-        '<p class="cq-body2-reg">' + NOUNS + ' you asked to add from the Marketplace or publish to it, and where each review stands.</p></div>' +
+        '<p class="cq-body2-reg">' + NOUNS + ' you asked to add from the Marketplace or share to it, and where each review stands.</p></div>' +
       '<div class="mkreq-sub" role="tablist" aria-label="Request type">' +
         '<button type="button" role="tab" data-mkreq-flow="all" aria-selected="' + (reqFlow === 'all') + '">All <span class="n">' + nAll + '</span></button>' +
         '<button type="button" role="tab" data-mkreq-flow="add" aria-selected="' + (reqFlow === 'add') + '">Adding to workspace <span class="n">' + nAdd + '</span></button>' +
-        '<button type="button" role="tab" data-mkreq-flow="publish" aria-selected="' + (reqFlow === 'publish') + '">Publishing to Marketplace <span class="n">' + nPub + '</span></button>' +
+        '<button type="button" role="tab" data-mkreq-flow="publish" aria-selected="' + (reqFlow === 'publish') + '">Sharing to Marketplace <span class="n">' + nPub + '</span></button>' +
       '</div>' +
       (list.length ? '<div class="cqr-q"><table class="cqr-table mkreq-table"><thead><tr><th>' + (PAGE === 'agent' ? 'Agent' : 'Automation') + '</th><th>Requested</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
           list.map(reqRow).join('') + '</tbody></table></div>'
@@ -1196,8 +1196,8 @@
             '<span class="cq-body2-reg">' + NOUNS + ' you add from the Marketplace wait here while they are reviewed.</span>' +
             '<button type="button" class="cq-btn cq-btn--tonal" data-mkreq-browse>Browse the Marketplace</button></div>'
           : '<div class="mkreq-empty"><span class="cq-body1-med" style="color:var(--text-primary)">Nothing submitted yet</span>' +
-            '<span class="cq-body2-reg">' + NOUNS + ' you publish to the Marketplace wait here while they are reviewed.</span>' +
-            '<button type="button" class="cq-btn cq-btn--tonal" data-mkreq-ws>Pick one to publish</button></div>');
+            '<span class="cq-body2-reg">' + NOUNS + ' you share to the Marketplace wait here while they are reviewed.</span>' +
+            '<button type="button" class="cq-btn cq-btn--tonal" data-mkreq-ws>Pick one to share</button></div>');
     if (focused) { var f = p.querySelector('[data-mkreq-open="' + focused + '"]'); if (f) f.focus({ preventScroll: true }); }
     markSel();
   }
@@ -1312,7 +1312,7 @@
       paintReqs(true);
       return;
     }
-    if (e.target.closest('[data-mkreq-ws]')) { e.stopPropagation(); reqShow(false); var f0 = seg && seg.querySelector(':scope > button:not([data-mkreq])'); if (f0) f0.click(); say('Open the ⋯ on any ' + (PAGE === 'agent' ? 'agent' : 'automation') + ' and choose Publish to Marketplace'); return; }
+    if (e.target.closest('[data-mkreq-ws]')) { e.stopPropagation(); reqShow(false); var f0 = seg && seg.querySelector(':scope > button:not([data-mkreq])'); if (f0) f0.click(); say('Open the ⋯ on any ' + (PAGE === 'agent' ? 'agent' : 'automation') + ' and choose Share to marketplace'); return; }
     if (e.target.closest('[data-mkreq-browse]')) { e.stopPropagation(); post({ cqNav: 'marketplace.html' }); }
   }, true);
   document.addEventListener('keydown', function (e) {

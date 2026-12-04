@@ -729,8 +729,9 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
       acts += '<button class="agb-btn agb-btn--primary" data-b="finish"' + (S.left.length ? ' disabled' : '') + '>Finish setup</button>';
     } else {
       var canPublish = B.tested && hasModel();
-      acts += '<button class="agb-btn agb-btn--primary" data-b="publish"' + (canPublish ? '' : ' disabled') +
-        ' title="' + (canPublish ? 'Publish this agent' : 'Run a test first. Publish unlocks once a test passes.') + '">Publish</button>';
+      acts += window.cqShareBtn
+        ? window.cqShareBtn('builder', { cls: 'agb-btn agb-btn--primary', disabled: !canPublish, title: canPublish ? '' : 'Run a test first. Share unlocks once a test passes.' })
+        : '<button class="agb-btn agb-btn--primary" data-b="publish"' + (canPublish ? '' : ' disabled') + '>Share</button>';
     }
     if (!(edit && B.isNew && !S)) acts += '<button class="agb-more" data-b="more" aria-label="More options">' + SVG.options + '</button>';
     byId('agbActions').innerHTML = acts;
@@ -1199,10 +1200,18 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
   var CATS = ['Finance', 'HR', 'IT', 'Marketing', 'Operations', 'Sales'];
   var DOMS = ['CPG', 'Financial services', 'Insurance', 'Media', 'Pharma', 'Telco'];
   var P = null;
-  function openPublish() {
+  /* Share ▾ in the header: a saved agent goes through the Share dialog the
+     admins review against; a brand-new one through this builder's own. */
+  window.cqShareHandlers = window.cqShareHandlers || {};
+  window.cqShareHandlers.builder = function (dest) {
+    if (!B) return;
+    if (!B.isNew && window.cqPublish) return window.cqPublish.open(B.a, dest);
+    openPublish(dest);
+  };
+  function openPublish(dest) {
     var a = B.a;
     P = { step: 1, name: a.name === 'Untitled agent' ? '' : a.name, desc: a.isDesc ? a.desc : (a.goal || ''), cat: '', doms: [],
-      where: 'workspace', ws: 'Finance', shareConn: false, shareModel: false, tried: false };
+      where: dest === 'marketplace' ? 'marketplace' : 'workspace', ws: 'Finance', shareConn: false, shareModel: false, tried: false };
     var el = document.createElement('div');
     el.className = 'agp-scrim'; el.id = 'agp';
     document.body.appendChild(el);
@@ -1211,7 +1220,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
   function paintPublish() {
     var el = byId('agp'); if (!el) return;
     var a = B.a;
-    var steps = [[1, 'Describe your agent'], [2, 'Choose who can use it'], [3, 'Review and publish']];
+    var steps = [[1, 'Describe your agent'], [2, 'Choose who can use it'], [3, 'Review and share']];
     var bad = { name: P.tried && !P.name.trim(), desc: P.tried && !P.desc.trim(), cat: P.tried && !P.cat };
     var main = '';
     if (P.step === 1) {
@@ -1243,7 +1252,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
               '<div class="agp__selwrap"><select class="agp__in" id="agpWs">' + PUB_WS.map(function (w) {
                 return '<option value="' + E(w[0]) + '"' + (P.ws === w[0] ? ' selected' : '') + '>' + E(w[0]) + (w[1] ? ' · ' + w[1] : '') + '</option>';
               }).join('') + '</select></div>' +
-              '<span style="color:var(--text-teritiary);font:400 12px/16px var(--font-geist)">Only workspaces where you can publish are listed.</span></div>' : '') +
+              '<span style="color:var(--text-teritiary);font:400 12px/16px var(--font-geist)">Only workspaces you can share to are listed.</span></div>' : '') +
         (P.where === 'marketplace'
           ? '<div class="agp__f"><span class="agp__l"><span>Share with people who add it</span></span>' +
               '<button class="agp__check' + (P.shareConn ? ' is-on' : '') + '" data-share="conn"><span class="box">' + (P.shareConn ? '✓' : '') + '</span><span><b>My connections</b><span>Tools it uses: ' + E(conns) + '. They run on your signed-in accounts.</span></span></button>' +
@@ -1264,8 +1273,8 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
         '</div></div>';
     }
     byId('agp').innerHTML =
-      '<div class="agp" role="dialog" aria-modal="true" aria-label="Publish agent">' +
-        '<div class="agp__head"><b>Publish agent</b><button class="agb-x" data-agp="close" aria-label="Close">' + SVG.close + '</button></div>' +
+      '<div class="agp" role="dialog" aria-modal="true" aria-label="Share agent">' +
+        '<div class="agp__head"><b>Share agent</b><button class="agb-x" data-agp="close" aria-label="Close">' + SVG.close + '</button></div>' +
         '<div class="agp__body">' +
           '<div class="agp__side"><div class="agp__steps">' + steps.map(function (s) {
             return '<button class="agp__step' + (P.step === s[0] ? ' is-on' : P.step > s[0] ? ' is-done' : '') + '" data-agp-step="' + s[0] + '"><i>' + (P.step > s[0] ? '✓' : s[0]) + '</i>' + s[1] + '</button>';
@@ -1276,7 +1285,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
         '</div>' +
         '<div class="agp__foot">' +
           '<button class="agp__btn agp__btn--ghost" data-agp="' + (P.step === 1 ? 'close' : 'back') + '">' + (P.step === 1 ? 'Cancel' : 'Back') + '</button>' +
-          '<button class="agp__btn agp__btn--primary" data-agp="next">' + (P.step === 3 ? 'Publish' : 'Next') + '</button>' +
+          '<button class="agp__btn agp__btn--primary" data-agp="next">' + (P.step === 3 ? 'Share' : 'Next') + '</button>' +
         '</div>' +
       '</div>';
   }
@@ -1297,7 +1306,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
     B.mode = 'view'; B.tested = false; B.past = []; B.future = []; B.last = snapshot(a);
     render();
     paint();
-    say(a.name + (a.published.where === 'marketplace' ? ' is published to the Marketplace' : ' is published to the ' + a.published.ws + ' workspace'));
+    say(a.name + (a.published.where === 'marketplace' ? ' is shared to the Marketplace' : ' is shared with the ' + a.published.ws + ' workspace'));
   }
 
   function say(msg) { if (window.mkwsSay) window.mkwsSay(msg); else if (typeof toast === 'function') toast(msg); }
@@ -1371,7 +1380,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
       var S = setupState();
       menu.innerHTML = (B.mode === 'view' ? '<button data-menu="edit">Edit agent</button>' : '') +
         '<button data-menu="dup">Duplicate</button><button data-menu="versions">Version history</button>' +
-        (!S && !B.isNew && window.cqPublish ? '<button data-menu="publish">Publish to Marketplace</button>' : '') +
+        (!S && !B.isNew && window.cqPublish ? '<button data-menu="publish">Share to marketplace</button>' : '') +
         (S ? '<button data-menu="discard" class="is-danger">Discard from workspace</button>' : '<button data-menu="delete" class="is-danger">Delete agent</button>');
       menu.hidden = !menu.hidden; return;
     }

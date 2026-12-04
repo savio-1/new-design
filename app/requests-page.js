@@ -1,5 +1,5 @@
 /* Marketplace requests: one page where the whole workspace tracks what it
-   has asked to add from the Marketplace or publish to it, whatever the
+   has asked to add from the Marketplace or share to it, whatever the
    kind (agents, automations, assistants, tools, skills, guardrails).
    Built on the platform page's own frame: the rail and header stay, the
    body is replaced. Open requests sit in the table; added, live and
@@ -18,7 +18,7 @@
   if (head) {
     var t = head.querySelector('.cq-subhead2-med'), sub = head.querySelector('.hdr-sub');
     if (t) t.textContent = 'Marketplace requests';
-    if (sub) sub.textContent = 'Everything your workspace asked to add from the Marketplace or publish to it, in one place.';
+    if (sub) sub.textContent = 'Everything your workspace asked to add from the Marketplace or share to it, in one place.';
   }
   /* First level, in the page bar: Open and History, with search on the right. */
   var bar = document.querySelector('.cq-page__bar');
@@ -175,7 +175,7 @@
     }
     /* Every type has its tab, whether or not anything is in it yet. */
     var kinds = ['agent', 'automation', 'assistant', 'tool', 'skill', 'guardrail'];
-    var FLOWS = [['all', 'All requests'], ['add', 'Adding to workspace'], ['publish', 'Publishing to Marketplace']];
+    var FLOWS = [['all', 'All requests'], ['add', 'Adding to workspace'], ['publish', 'Sharing to Marketplace']];
     var flowName = FLOWS.filter(function (f) { return f[0] === V.flow; })[0][1];
     var chip = function (attr, v, label, n, on) { return '<button type="button" class="cqr-chip" data-rq-' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + (n != null ? ' <span class="n">' + n + '</span>' : '') + '</button>'; };
     rootEl.innerHTML =

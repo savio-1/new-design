@@ -1,6 +1,6 @@
 /* Publishing from the artifact's own screen. The ⋯ on an agent or
    automation card (and row) offers Edit as new version, Duplicate and
-   Publish to Marketplace. Publishing opens the same form as the
+   Share to marketplace. Publishing opens the same form as the
    Marketplace's publish flow, with this artifact already chosen: the name
    and description come from it, the publisher adds About, Industry and
    Domain and decides which details go along. Submitting sends it for
@@ -102,7 +102,7 @@
     '.cqp-cm hr{border:0;border-top:1px solid var(--strokes-card-default);margin:4px 2px}',
     '.cqp-cm .is-pub svg{color:var(--text-coloured-blue)}',
     /* the dialog */
-    '.cqp{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,18,18,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}',
+    '.cqp{position:fixed;inset:0;z-index:290;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,18,18,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}',
     '.cqp[hidden]{display:none}',
     '.cqp-dlg{width:min(640px,100%);height:min(760px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);border-radius:12px;box-shadow:0 4px 12px rgba(33,33,33,.16);color:var(--text-primary);font-family:var(--font-geist)}',
     '.cqp-dlg[hidden]{display:none}',
@@ -138,7 +138,7 @@
     '.cqp-lock{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--text-teritiary);pointer-events:none;display:inline-flex}',
     '.cqp-f.has-error .cqp-in{border-color:var(--text-coloured-red,#dc3412)}',
     '.cqp-row{display:flex;gap:16px}',
-    '.cqp-ex{position:fixed;z-index:260;color:var(--text-primary);font-family:var(--font-geist);display:flex;flex-direction:column;border-radius:12px;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-selected,#0d99ff);box-shadow:0 14px 40px rgba(0,0,0,.45)}',
+    '.cqp-ex{position:fixed;z-index:300;color:var(--text-primary);font-family:var(--font-geist);display:flex;flex-direction:column;border-radius:12px;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-selected,#0d99ff);box-shadow:0 14px 40px rgba(0,0,0,.45)}',
     '.cqp-ex::before{content:"";position:absolute;top:-6px;right:28px;width:10px;height:10px;transform:rotate(45deg);background:var(--backgrounds-page-bg-2);border-left:1px solid var(--strokes-card-selected,#0d99ff);border-top:1px solid var(--strokes-card-selected,#0d99ff)}',
     '.cqp-ex.is-up::before{top:auto;bottom:-6px;transform:rotate(225deg)}',
     '.cqp-ex__h{display:flex;align-items:center;gap:8px;padding:10px 10px 4px 14px}',
@@ -208,9 +208,96 @@
     '.cqp-why--secret{border-color:var(--cqp-warn-edge);color:var(--cqp-warn-fg)}',
     '.cqp-warn{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:8px;border:1px solid var(--cqp-warn-edge);background:var(--cqp-warn-bg);color:var(--cqp-warn-fg);font:400 12px/16px var(--font-geist)}',
     '.cqp-warn svg{flex:none;margin-top:1px}',
+    '.cqs-split{flex:none !important;min-width:0 !important;height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;padding:6px 8px 6px 12px;border-radius:8px;border:0;cursor:pointer;font:500 14px/20px var(--font-geist);letter-spacing:-.56px;white-space:nowrap;transition:background .15s ease,filter .15s ease}',
+    '.cqs-split svg{flex:none}',
+    '.cqs-split__l{display:inline-flex;align-items:center;gap:4px}',
+    '.cqs-split__chev{flex:none;display:grid;place-items:center;height:16px;padding-left:8px;border-left:1px solid color-mix(in srgb,currentColor 30%,transparent)}',
+    '.cqs-split__chev svg{width:16px;height:16px;transition:transform .15s ease}',
+    '.cqs-split[aria-expanded="true"] .cqs-split__chev svg{transform:rotate(180deg)}',
+    '.cqs-split--panel{background:var(--backgrounds-button-tonal-1);color:var(--text-button-tonal-1)}',
+    '.cqs-split--panel:hover{background:var(--backgrounds-button-hover-tonal-1,var(--backgrounds-button-tonal-1))}',
+    '.cqs-menu{position:fixed;z-index:1200;width:220px;display:flex;flex-direction:column;padding:6px;border-radius:10px;box-sizing:border-box;background:var(--backgrounds-card-bg-3);border:1px solid var(--strokes-card-default);box-shadow:0 12px 32px rgba(0,0,0,.35)}',
+    '.cqs-menu[hidden]{display:none}',
+    '.cqs-menu button{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;font:400 14px/20px var(--font-geist);color:var(--text-primary)}',
+    '.cqs-menu button svg{flex:none;color:var(--text-teritiary)}',
+    '.cqs-menu button:hover,.cqs-menu button:focus-visible{background:var(--backgrounds-card-bg-4);outline:0}',
     '@media (max-width:560px){.cqp-row{flex-direction:column}.cqp-grid{grid-template-columns:1fr}.cqp-res__p{padding-left:12px}}'
   ].join('\n');
   document.head.appendChild(css);
+
+  /* ── Share: a split button whose menu opens on hover ──
+     As in the artifact panel elsewhere on the platform: Share, a divider,
+     a chevron. Hovering (or clicking, or Enter) shows Share to marketplace
+     and Share to workspace. Whoever renders the button registers what each
+     choice does under window.cqShareHandlers[src]. */
+  var SH = {
+    share: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.66 7.5H5.83C5.39 7.5 4.96 7.67 4.65 7.98C4.34 8.30 4.16 8.72 4.16 9.16V15.83C4.16 16.27 4.34 16.69 4.65 17.01C4.96 17.32 5.39 17.5 5.83 17.5H14.16C14.60 17.5 15.03 17.32 15.34 17.01C15.65 16.69 15.83 16.27 15.83 15.83V9.16C15.83 8.72 15.65 8.30 15.34 7.98C15.03 7.67 14.60 7.5 14.16 7.5H13.33" stroke="currentColor"/><path d="M10 11.66V2.5" stroke="currentColor"/><path d="M7.5 5L10 2.5L12.5 5" stroke="currentColor"/></svg>',
+    chev: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor"/></svg>',
+    store: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l18 0"/><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"/><path d="M5 21l0 -10.15"/><path d="M19 21l0 -10.15"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/></svg>',
+    team: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.33 10.83C8.33 11.27 8.50 11.69 8.82 12.01C9.13 12.32 9.55 12.5 10 12.5C10.44 12.5 10.86 12.32 11.17 12.01C11.49 11.69 11.66 11.27 11.66 10.83C11.66 10.39 11.49 9.96 11.17 9.65C10.86 9.34 10.44 9.16 10 9.16C9.55 9.16 9.13 9.34 8.82 9.65C8.50 9.96 8.33 10.39 8.33 10.83Z" stroke="currentColor"/><path d="M6.66 17.5V16.66C6.66 16.22 6.84 15.80 7.15 15.48C7.46 15.17 7.89 15 8.33 15H11.66C12.10 15 12.53 15.17 12.84 15.48C13.15 15.80 13.33 16.22 13.33 16.66V17.5" stroke="currentColor"/><path d="M12.5 4.16C12.5 4.60 12.67 5.03 12.98 5.34C13.30 5.65 13.72 5.83 14.16 5.83C14.60 5.83 15.03 5.65 15.34 5.34C15.65 5.03 15.83 4.60 15.83 4.16C15.83 3.72 15.65 3.30 15.34 2.98C15.03 2.67 14.60 2.5 14.16 2.5C13.72 2.5 13.30 2.67 12.98 2.98C12.67 3.30 12.5 3.72 12.5 4.16Z" stroke="currentColor"/><path d="M14.16 8.33H15.83C16.27 8.33 16.69 8.50 17.01 8.82C17.32 9.13 17.5 9.55 17.5 9.99V10.83" stroke="currentColor"/><path d="M4.16 4.16C4.16 4.60 4.34 5.03 4.65 5.34C4.96 5.65 5.39 5.83 5.83 5.83C6.27 5.83 6.69 5.65 7.01 5.34C7.32 5.03 7.50 4.60 7.50 4.16C7.50 3.72 7.32 3.30 7.01 2.98C6.69 2.67 6.27 2.5 5.83 2.5C5.39 2.5 4.96 2.67 4.65 2.98C4.34 3.30 4.16 3.72 4.16 4.16Z" stroke="currentColor"/><path d="M5.83 8.33H4.16C3.72 8.33 3.30 8.50 2.98 8.82C2.67 9.13 2.5 9.55 2.5 9.99V10.83" stroke="currentColor"/></svg>'
+  };
+  window.cqShareHandlers = window.cqShareHandlers || {};
+  window.cqShareBtn = function (src, o) {
+    o = o || {};
+    return '<button type="button" class="cqs-split ' + (o.cls || '') + '" data-cqs="' + src + '" aria-haspopup="menu" aria-expanded="false"' +
+      (o.disabled ? ' disabled' : '') + (o.title ? ' title="' + E(o.title) + '"' : '') + '>' +
+      '<span class="cqs-split__l">' + SH.share + 'Share</span><span class="cqs-split__chev">' + SH.chev + '</span></button>';
+  };
+  var sm = document.createElement('div');
+  sm.className = 'cqs-menu'; sm.hidden = true; sm.setAttribute('role', 'menu');
+  sm.innerHTML = '<button type="button" role="menuitem" data-cqs-to="marketplace">' + SH.store + 'Share to marketplace</button>' +
+    '<button type="button" role="menuitem" data-cqs-to="workspace">' + SH.team + 'Share to workspace</button>';
+  document.body.appendChild(sm);
+  var smBtn = null, smT = 0;
+  function smClose() { clearTimeout(smT); sm.hidden = true; if (smBtn) smBtn.setAttribute('aria-expanded', 'false'); smBtn = null; }
+  function smOpen(btn) {
+    clearTimeout(smT);
+    if (btn.disabled) return;
+    if (smBtn && smBtn !== btn) smBtn.setAttribute('aria-expanded', 'false');
+    smBtn = btn; btn.setAttribute('aria-expanded', 'true');
+    sm.hidden = false;
+    var r = btn.getBoundingClientRect(), w = sm.offsetWidth, h = sm.offsetHeight;
+    sm.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+    sm.style.top = (r.bottom + 4 + h > innerHeight - 8 ? r.top - h - 4 : r.bottom + 4) + 'px';
+  }
+  function smLater() { clearTimeout(smT); smT = setTimeout(smClose, 220); }
+  document.addEventListener('mouseover', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cqs]');
+    if (b) return smOpen(b);
+    if (e.target.closest && e.target.closest('.cqs-menu')) return clearTimeout(smT);
+    if (smBtn) smLater();
+  });
+  document.addEventListener('click', function (e) {
+    var to = e.target.closest('[data-cqs-to]');
+    if (to && smBtn) {
+      e.stopPropagation(); e.preventDefault();
+      var src = smBtn.dataset.cqs, f = window.cqShareHandlers[src]; smClose();
+      if (f) f(to.dataset.cqsTo);
+      return;
+    }
+    var b = e.target.closest('[data-cqs]');
+    if (b) { e.stopPropagation(); e.preventDefault(); if (smBtn === b && !sm.hidden) return smClose(); smOpen(b); var f1 = sm.querySelector('button'); if (f1 && e.detail === 0) f1.focus(); return; }
+    if (!sm.hidden && !e.target.closest('.cqs-menu')) smClose();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sm.hidden) { e.stopPropagation(); var b = smBtn; smClose(); if (b) b.focus(); } }, true);
+  window.addEventListener('scroll', function () { if (!sm.hidden) smClose(); }, true);
+
+  /* Automations: the detail panel gets Share next to Open in builder. */
+  if (PAGE === 'automation' && typeof window.openPanel === 'function') {
+    var curAuto = null, _op = window.openPanel;
+    window.openPanel = function (i) {
+      var r = _op.apply(this, arguments);
+      curAuto = AUTOS[i] || null;
+      var row = document.querySelector('#auPanel .au-panel__actions');
+      if (row && !row.querySelector('[data-cqs]')) {
+        var more = row.querySelector('.cq-icon-btn');
+        var tmp = document.createElement('div'); tmp.innerHTML = window.cqShareBtn('auto', { cls: 'cqs-split--panel' });
+        row.insertBefore(tmp.firstChild, more || null);
+      }
+      return r;
+    };
+    window.cqShareHandlers.auto = function (dest) { if (curAuto) open(curAuto, dest); };
+  }
 
   /* ── The ⋯ menu on a card or row ── */
   var cm = document.createElement('div');
@@ -223,7 +310,8 @@
     cm.innerHTML =
       '<button type="button" role="menuitem" data-cqp="edit">' + IC.edit + 'Edit as new version</button>' +
       '<button type="button" role="menuitem" data-cqp="dup">' + IC.dup + 'Duplicate</button><hr />' +
-      '<button type="button" role="menuitem" class="is-pub" data-cqp="publish">' + IC.store + 'Publish to Marketplace</button>';
+      '<button type="button" role="menuitem" class="is-pub" data-cqp="publish">' + SH.store + 'Share to marketplace</button>' +
+      '<button type="button" role="menuitem" class="is-pub" data-cqp="publish-ws">' + SH.team + 'Share to workspace</button>';
     cm.hidden = false;
     var r = btn.getBoundingClientRect(), w = cm.offsetWidth, h = cm.offsetHeight;
     var left = Math.min(Math.max(8, r.right - w), innerWidth - w - 8);
@@ -262,6 +350,7 @@
   function act(k, it) {
     var a = it.a;
     if (k === 'publish') return open(a);
+    if (k === 'publish-ws') return open(a, 'workspace');
     if (k === 'edit') {
       if (PAGE === 'agent' && window.agb && window.agb.editVersion) return window.agb.editVersion(it.i);
       if (typeof openPanel === 'function') openPanel(it.i);
@@ -279,7 +368,7 @@
     }
   }
 
-  /* ── Publish to Marketplace, for this artifact ── */
+  /* ── Share to marketplace, for this artifact ── */
   var P = null;
   var root = document.createElement('div');
   root.className = 'cqp'; root.hidden = true;
@@ -305,8 +394,8 @@
     };
   }
 
-  function open(a) {
-    P = { a: a, res: resourcesOf(a), dest: 'marketplace', ws: '', about: '', industry: '', func: '', share: false, tab: 'agents', open: null, dd: null, err: {} };
+  function open(a, dest) {
+    P = { a: a, res: resourcesOf(a), dest: dest === 'workspace' ? 'workspace' : 'marketplace', ws: '', about: '', industry: '', func: '', share: false, tab: 'agents', open: null, dd: null, err: {} };
     P.on = defaults();
     var firstTab = TABS.filter(function (t) { return P.res.some(function (r) { return r.rk === t[0]; }); })[0];
     if (firstTab) P.tab = firstTab[0];
@@ -328,11 +417,11 @@
         '</div>';
     };
     $('cqpDlg').innerHTML =
-      '<div class="cqp-hdr"><h2 id="cqpTitle">Publish</h2><button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
+      '<div class="cqp-hdr"><h2 id="cqpTitle">Share</h2><button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
       '<div class="cqp-body">' +
         '<div class="cqp-art"><span class="cqp-tile cqp-tile--' + PAGE + '">' + (PAGE === 'agent' ? IC.agent : IC.flow) + '</span><span><span class="t">' + E(a.name) + '</span><span class="s">' + E(meta) + '</span></span></div>' +
         /* Where it goes: the Marketplace, or one workspace. */
-        '<div class="cqp-f"><span class="cqp-f__l">Publish to</span><div class="cqp-dest">' +
+        '<div class="cqp-f"><span class="cqp-f__l">Share to</span><div class="cqp-dest">' +
           '<button type="button" class="cqp-opt' + (P.dest === 'marketplace' ? ' is-on' : '') + '" data-cqp-dest="marketplace"><span class="cqp-opt__ic cqp-opt__ic--mk"><svg width="20" height="20" viewBox="0 0 16 16" fill="none"><path d="M2.5 6.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6.5M1.75 3.5l1-1.75h10.5l1 1.75v1a2 2 0 0 1-4 0 2 2 0 0 1-4.25 0 2 2 0 0 1-4.25 0v-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.5 14v-3.5h3V14" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="tx"><b>Marketplace</b><span>Anyone in the organisation can find it and add it to their workspace.</span></span><i></i></button>' +
           '<button type="button" class="cqp-opt' + (P.dest === 'workspace' ? ' is-on' : '') + '" data-cqp-dest="workspace"><span class="cqp-opt__ic cqp-opt__ic--ws"><svg width="20" height="20" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="tx"><b>A workspace</b><span>Everyone in the workspace you choose can find and run it.</span></span><i></i></button>' +
         '</div></div>' +
@@ -354,7 +443,7 @@
       '</div>' +
       '<div class="cqp-ftr"><p class="cqp-hint">' + (P.dest === 'workspace' ? 'The workspace admin there approves it before people can run it.' : 'Goes to your workspace admin, then the platform admin, before it is listed.') + '</p><div class="cqp-acts">' +
         '<button type="button" class="cqp-btn cqp-btn--tonal" data-cqpa="close">Cancel</button>' +
-        '<button type="button" class="cqp-btn cqp-btn--primary" data-cqpa="publish">' + (P.dest === 'workspace' ? 'Publish to workspace' : 'Publish to marketplace') + '</button></div></div>';
+        '<button type="button" class="cqp-btn cqp-btn--primary" data-cqpa="publish">' + (P.dest === 'workspace' ? 'Share to workspace' : 'Share to marketplace') + '</button></div></div>';
     placeExample();
   }
   /* Customize what's shared is the dialog's second page: it takes the
@@ -369,9 +458,17 @@
     root.appendChild(w);
     var box = w.firstChild, r = link.getBoundingClientRect(), dlg = $('cqpDlg').getBoundingClientRect();
     box.style.position = 'fixed'; box.style.right = Math.round(window.innerWidth - r.right - 4) + 'px';
-    var top = r.bottom + 10, room = window.innerHeight - top - 16;
-    if (room < 300) { top = Math.max(16, r.top - 10 - Math.min(460, box.offsetHeight)); box.classList.add('is-up'); }
-    box.style.top = Math.round(top) + 'px'; box.style.width = Math.min(460, dlg.width - 48) + 'px';
+    box.style.width = Math.min(460, dlg.width - 48) + 'px';
+    /* Below the link when it fits, else above; either way the list scrolls
+       so the buttons at the foot stay on screen. */
+    var below = window.innerHeight - r.bottom - 26, above = r.top - 26, h = box.offsetHeight;
+    var up = h > below && above > below, room = up ? above : below;
+    var body = box.querySelector('.cqp-ex__b');
+    if (body && h > room) body.style.maxHeight = Math.max(120, body.offsetHeight - (h - room)) + 'px';
+    h = box.offsetHeight;
+    var top = up ? Math.max(16, r.top - 10 - h) : r.bottom + 10;
+    if (up) box.classList.add('is-up');
+    box.style.top = Math.round(top) + 'px';
   }
   function paintShare() {
     if (!P.share) return paint();
@@ -398,7 +495,7 @@
         '</div></div>';
     }).join('');
     sh.innerHTML =
-      '<div class="cqp-hdr"><button type="button" class="cqp-x" data-cqpa="share-back" aria-label="Back to publish">' + IC.back + '</button><h2 id="cqpTitle">Customize what\'s shared</h2>' +
+      '<div class="cqp-hdr"><button type="button" class="cqp-x" data-cqpa="share-back" aria-label="Back to share">' + IC.back + '</button><h2 id="cqpTitle">Customize what\'s shared</h2>' +
         '<button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
       '<div class="cqp-body">' +
         '<p class="cqp-hint">Tick the details people get when they add this ' + PAGE + '. Keys, links, account details and your data start unticked and stay private.</p>' +
@@ -520,7 +617,7 @@
     var a = name && arr.filter(function (x) { return x.name === name; })[0];
     setTimeout(function () {
       if (a) open(a);
-      else say('To publish, open the ⋯ on a' + (PAGE === 'agent' ? 'n agent' : 'n automation') + ' and choose Publish to Marketplace.');
+      else say('To share, open the ⋯ on a' + (PAGE === 'agent' ? 'n agent' : 'n automation') + ' and choose Share to marketplace.');
     }, 300);
   });
 

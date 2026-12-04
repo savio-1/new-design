@@ -1,4 +1,4 @@
-/* Profile: what you publish to the Marketplace shows in Published the
+/* Profile: what you share to the Marketplace shows in Published the
    moment you submit it, with where its review stands, and stays there
    once it is listed. */
 (function () {
@@ -42,7 +42,7 @@
   };
   document.addEventListener('click', function (e) {
     var pub = e.target.closest('button');
-    if (pub && /Publish to marketplace/i.test(pub.textContent || '') && !pub.closest('[data-mk-track]')) { e.stopPropagation(); e.preventDefault(); go({ cqNav: 'agents.html', cqFocus: 'publish' }); return; }
+    if (pub && /Share to marketplace/i.test(pub.textContent || '') && !pub.closest('[data-mk-track]')) { e.stopPropagation(); e.preventDefault(); go({ cqNav: 'agents.html', cqFocus: 'publish' }); return; }
     var t = e.target.closest('[data-mk-track]');
     if (!t) return;
     e.stopPropagation();
@@ -195,11 +195,11 @@
     var nPub = CREATED.filter(function (c) { return market(c)[0] === 'Published'; }).length;
     var nRev = CREATED.filter(function (c) { return market(c)[0] === 'In review'; }).length;
     $('pfCreSplit').innerHTML = '<div><b>' + CREATED.length + '</b><span>Created, across ' + WSL.filter(function (w) { return CREATED.some(function (c) { return c.ws === w.id; }); }).length + ' workspaces</span></div>' +
-      '<div><b>' + nPub + '</b><span>Published to the Marketplace</span></div><div><b>' + nRev + '</b><span>In review to publish</span></div>';
+      '<div><b>' + nPub + '</b><span>Published to the Marketplace</span></div><div><b>' + nRev + '</b><span>In review to share</span></div>';
     $('pfCreGrid').innerHTML = rows.length ? rows.map(function (c) {
       var m = market(c);
       var act = m[0] === 'Not published'
-        ? (c.pub ? '<button class="cq-btn cq-btn--s cq-btn--outline" type="button" data-cpub="' + c.kind + '|' + E(c.name) + '">Publish</button>' : '')
+        ? (c.pub ? '<button class="cq-btn cq-btn--s cq-btn--outline" type="button" data-cpub="' + c.kind + '|' + E(c.name) + '">Share</button>' : '')
         : m[2] && m[0] !== 'Published' ? '<button class="cq-btn cq-btn--s cq-btn--outline" type="button" data-mk-track="' + E(m[2].ref) + '">Track review</button>'
         : '<button class="cq-btn cq-btn--s cq-btn--ghost" type="button" data-ctab="published">See listing</button>';
       return '<article class="cq-card cq-card--auto"><div class="cq-card__title-row">' + tile(c.kind) +

@@ -114,7 +114,7 @@
     var open = s.state !== 'done' && s.state !== 'rejected';
     return '<span class="cqr-stage__top">' + pill(w, s) + (open ? '<span class="cqr-stage__s">' + E(s.stages[s.i].name) + '</span>' : '') + '</span>';
   }
-  function typeTag(w) { return isPub(w) ? '<span class="cqr-type is-pub">' + IC.up + 'Publish</span>' : '<span class="cqr-type is-add">' + IC.down + 'Add to workspace</span>'; }
+  function typeTag(w) { return isPub(w) ? '<span class="cqr-type is-pub">' + IC.up + 'Share</span>' : '<span class="cqr-type is-add">' + IC.down + 'Add to workspace</span>'; }
   function wsColor(n) { var c = { Finance: '#2f7bff', Marketing: '#7c5cff', Sales: '#e8632b', Support: '#159f7a', 'Customer success': '#159f7a', 'Design systems': '#e8632b' }; return c[n] || '#5a5a5a'; }
   function pill(w, s) {
     s = s || stageOf(w);
@@ -375,7 +375,7 @@
         var who = w.requester || 'Savio Govindu';
         return '<button type="button" class="cqr-mi" data-cqr-open="' + (x.role === 'platform' ? 'admin' : 'monitoring') + '|' + E(w.ref) + '">' +
           '<span class="av" style="background:' + hue(who) + '">' + E(who[0]) + '</span>' +
-          '<span class="tx"><span><b>' + E(who) + '</b> ' + (isPub(w) ? 'wants to publish ' : 'wants to add ') + '<b>' + E(w.name) + '</b>' + (isPub(w) ? ' to the Marketplace' : ' to ' + (w.workspace || HOME)) + '</span>' +
+          '<span class="tx"><span><b>' + E(who) + '</b> ' + (isPub(w) ? 'wants to share ' : 'wants to add ') + '<b>' + E(w.name) + '</b>' + (isPub(w) ? ' to the Marketplace' : ' to ' + (w.workspace || HOME)) + '</span>' +
           '<small>' + E(s.stages[s.i].name) + ' · as ' + (x.role === 'platform' ? 'platform admin' : 'workspace admin') + '</small></span></button>';
       }).join('') : '<div class="cqr-empty">Nothing waiting on you</div>');
   }
@@ -596,7 +596,7 @@
           [['waiting', 'Waiting on you'], ['progress', 'In progress'], ['history', 'History']].map(function (v) {
             return '<button type="button" role="tab" data-cqr-view="' + v[0] + '" aria-selected="' + (Q.view === v[0]) + '">' + v[1] + ' <span class="n">' + n[v[0]] + '</span></button>';
           }).join('') + '</div>' +
-          '<span class="cqr-sp"></span>' + chip('flow', 'all', 'All', null, Q.flow === 'all') + chip('flow', 'publish', 'Publishing to Marketplace', null, Q.flow === 'publish') + chip('flow', 'add', 'Adding to workspaces', null, Q.flow === 'add') + '</div>' +
+          '<span class="cqr-sp"></span>' + chip('flow', 'all', 'All', null, Q.flow === 'all') + chip('flow', 'publish', 'Sharing to Marketplace', null, Q.flow === 'publish') + chip('flow', 'add', 'Adding to workspaces', null, Q.flow === 'add') + '</div>' +
         (list.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th>' + (role === 'platform' ? '<th>Workspace</th>' : '') + '<th>Requested by</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
           list.map(function (w) {
             var s = stageOf(w), mineNow = s.state === 'waiting' && s.stages[s.i].role === role;
