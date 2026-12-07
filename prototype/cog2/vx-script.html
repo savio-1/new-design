@@ -71,6 +71,14 @@ const CONFIG = {
     F('format', 'Output format', 'select', { options: ['JSON', 'Markdown', 'Plain text'] }),
   ],
 };
+/* Custom API integrations: endpoint, auth, and any custom headers the API needs */
+function API_FIELDS() { return [
+  F('url', 'Base URL', 'text', { req: true, full: true, ph: 'https://api.example.com/v1' }),
+  F('method', 'Method', 'select', { options: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }),
+  F('auth', 'Authentication type', 'radio', { req: true, options: ['Bearer token', 'API key', 'None'] }),
+  F('headers', 'Custom headers', 'headers', { full: true, hint: 'Add any custom headers required by your API (e.g., versioning, tracking IDs)' }),
+  F('timeout', 'Timeout (seconds)', 'number', {}),
+]; }
 /* Integration configuration fields, per live integration */
 const SCHEMA = {
   'marketing-drive': [
@@ -114,6 +122,8 @@ const SCHEMA = {
     F('scope', 'Scope', 'select', { options: ['Read only', 'Read & send'] }),
     F('auth', 'Authentication type', 'radio', { req: true, options: ['OAuth 2.0', 'Service account'] }),
   ],
+  'pricing-api': API_FIELDS(),
+  'carrier-rates': API_FIELDS(),
 };
 
 /* ── Entities: every integration, agent and tool, with its versions ──
@@ -140,6 +150,14 @@ const INTG_HISTORY = {
   'team-inbox': [
     ['Mar 9, 2026', 'Priya Nair', 'Connected', { account: 'support@cogentiq.com', scope: 'Read only', auth: 'OAuth 2.0' }],
     ['Jul 14, 2026', 'Priya Nair', 'Allowed drafting replies', { account: 'support@cogentiq.com', scope: 'Read & send', auth: 'OAuth 2.0' }] ],
+  'pricing-api': [
+    ['Sep 8, 2026', 'Arjun Mehta', 'Connected', { url: 'https://pricing.cogentiq.internal/v2', method: 'POST', auth: 'Bearer token', timeout: '15',
+      headers: [['X-Api-Version', '2024-10']] }],
+    ['Oct 14, 2026', 'Arjun Mehta', 'Added tenant and tracing headers', { url: 'https://pricing.cogentiq.internal/v2', method: 'POST', auth: 'Bearer token', timeout: '15',
+      headers: [['X-Api-Version', '2024-10'], ['X-Tenant-Id', 'cogentiq-emea'], ['X-Request-Source', 'cogentiq-agents']] }] ],
+  'carrier-rates': [
+    ['Oct 2, 2026', 'Priya Nair', 'Connected', { url: 'https://gateway.shipgate.io/v3/carriers/rates/quotes/international?region=emea&service=express&include=transit_times,surcharges', method: 'GET', auth: 'API key', timeout: '10',
+      headers: [['X-Api-Key', 'sg_live_4f9a21c7e0'], ['Accept-Language', 'en-US']] }] ],
 };
 LIVE.forEach(it => {
   ENT[it.id] = { kind: 'integration', draft: null,
@@ -202,7 +220,7 @@ const depIc = kind => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidd
 function syncLive(it) {
   const l = latestOf(it.id);
   it.name = l.cfg.name; it.desc = l.cfg.desc;
-  it.kv = (SCHEMA[it.id] || []).map(f => [f.label, f.type === 'secret' ? '••••••••' : l.cfg[f.key]]);
+  it.kv = (SCHEMA[it.id] || []).map(f => [f.label, f.type === 'secret' ? '••••••••' : f.type === 'headers' ? ((n => n + ' header' + (n === 1 ? '' : 's'))((l.cfg[f.key] || []).length)) : l.cfg[f.key]]);
 }
 LIVE.forEach(syncLive);
 
@@ -225,8 +243,19 @@ const showVal = (f, v) => {
   if (v == null || v === '') return '—';
   if (f.type === 'secret') return '••••••••';
   if (f.type === 'toggle') return v === 'true' ? 'On' : 'Off';
+  if (f.type === 'headers') return (v || []).filter(h => h[0]).map(h => h[0] + ': ' + (/key|token|secret|authorization|password/i.test(h[0]) ? '••••••••' : h[1])).join(', ') || '—';
   if (Array.isArray(v)) return v.join(', ') || '—';
   return String(v);
+};
+/* Custom headers in the side panel: a small name / value table. Values of
+   headers that carry credentials (keys, tokens, secrets) stay masked. */
+const hdrsHTML = v => {
+  const list = (v || []).filter(h => h[0]);
+  if (!list.length) return '<span class="ap-hdrs__none">No custom headers</span>';
+  return `<div class="ap-hdrs" role="table" aria-label="Custom headers"><div class="ap-hdrs__h" role="row"><span role="columnheader">Header name</span><span role="columnheader">Header value</span></div>${list.map(([n, val]) => {
+    const hide = /key|token|secret|authorization|password/i.test(n);
+    return `<div class="ap-hdrs__r" role="row"><span class="ap-hdrs__n" role="cell" title="${esc(n)}">${esc(n)}</span><span class="ap-hdrs__val${hide ? ' is-masked' : ''}" role="cell" title="${hide ? 'Hidden' : esc(val)}">${hide ? '••••••••' : esc(val)}</span></div>`;
+  }).join('')}</div>`;
 };
 function changes(key, a, b) {
   const out = [];
@@ -239,6 +268,11 @@ function changes(key, a, b) {
       return;
     }
     if (JSON.stringify(x ?? '') === JSON.stringify(y ?? '')) return;
+    if (f.type === 'headers') {
+      const n = a => (a || []).filter(h => h[0]).length, w = c => c + ' header' + (c === 1 ? '' : 's');
+      out.push(n(x) === n(y) ? { k: f.label, text: `${f.label} changed` } : { k: f.label, from: w(n(x)), to: w(n(y)) });
+      return;
+    }
     if (f.type === 'secret' || f.type === 'textarea') out.push({ k: f.label, text: `${f.label} changed` });
     else out.push({ k: f.label, from: showVal(f, x), to: showVal(f, y) });
   });
@@ -455,6 +489,18 @@ function fieldHTML(f) {
   const id = 'vxf_' + f.key;
   const hint = f.hint ? `<span class="cq-caption-reg vx-hint">${esc(f.hint)}</span>` : '';
   const err = f.err ? `<span class="cq-caption-reg vx-err" role="alert">${esc(f.err)}</span>` : '';
+  if (f.type === 'headers') {
+    const list = Array.isArray(v) ? v : [];
+    return `
+    <div class="vx-box vx-hdrs full">
+      <span class="vx-hdrs__top"><span class="vx-box__head cq-body2-reg"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#ds-api"/></svg>${esc(f.label)}</span>${f.hint ? `<span class="cq-caption-reg vx-hint">${esc(f.hint)}</span>` : ''}</span>
+      ${list.length ? `<div class="vx-hdrs__grid"><span class="cq-field__label">Header name</span><span class="cq-field__label">Header value</span><span></span>${list.map((h, i) => `
+        <div class="cq-control"><input data-hdr="${i}" data-hk="0" value="${esc(h[0])}" placeholder="Enter header name" aria-label="Header name ${i + 1}" autocomplete="off" spellcheck="false" /></div>
+        <div class="cq-control"><input data-hdr="${i}" data-hk="1" value="${esc(h[1])}" placeholder="Enter value" aria-label="Header value ${i + 1}" autocomplete="off" spellcheck="false" /></div>
+        <button type="button" class="vx-hdrs__x" data-hdrdel="${i}" aria-label="Remove header ${i + 1}"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#ds-close"/></svg></button>`).join('')}</div>` : ''}
+      <button type="button" class="cq-btn cq-btn--tonal cq-btn--sm vx-hdrs__add" data-hdradd><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#ds-plus"/></svg>Add header</button>
+    </div>`;
+  }
   if (f.type === 'radio') return `
     <div class="vx-box full">
       <span class="vx-box__head cq-body2-reg">${KEY_IC}${esc(f.label)}${req}</span>
@@ -647,6 +693,23 @@ $$('vxForm').addEventListener('click', e => {
     c.classList.toggle('is-on', i < 0); c.setAttribute('aria-pressed', String(i < 0));
     invalidate(); renderChanges(); renderFoot();
   }
+});
+/* Custom headers: edit a row in place; add or remove a row and redraw */
+const hdrsOf = () => (ed.draft.cfg.headers || []).map(h => [...h]);
+$$('vxForm').addEventListener('input', e => {
+  const t = e.target; if (!ed || t.dataset.hdr == null) return;
+  const list = hdrsOf(); list[+t.dataset.hdr][+t.dataset.hk] = t.value; ed.draft.cfg.headers = list;
+  invalidate(); renderChanges(); renderFoot();
+});
+$$('vxForm').addEventListener('click', e => {
+  if (!ed) return;
+  const add = e.target.closest('[data-hdradd]'), del = e.target.closest('[data-hdrdel]');
+  if (!add && !del) return;
+  const list = hdrsOf();
+  if (add) list.push(['', '']); else list.splice(+del.dataset.hdrdel, 1);
+  ed.draft.cfg.headers = list; invalidate(); renderEditor();
+  const f = add ? $$('vxForm').querySelector(`[data-hdr="${list.length - 1}"][data-hk="0"]`) : $$('vxForm').querySelector('[data-hdradd]');
+  if (f) f.focus();
 });
 $$('vxStep1').addEventListener('click', () => { if (ed && ed.step === 2) { ed.step = 1; renderEditor(); } });
 $$('vxStep2').addEventListener('click', () => { if (ed && ed.step === 1 && !basicMissing()) { ed.step = 2; renderEditor(); } });

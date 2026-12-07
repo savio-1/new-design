@@ -3,8 +3,10 @@
      · descriptions longer than two lines clamp with "…more", which opens
        the whole description in a small dialog;
      · the Share split button uses the Tonal-2 button style;
-     · a Test button (Tonal-1) can sit beside a section heading
-       ([data-aptest]); it opens a quick test dialog. -->
+     · a Test button (Tonal-1) sits beside the configuration heading of
+       models, agents, tools and integrations ([data-aptest]); it opens a
+       quick test dialog suited to the kind;
+     · custom headers of API integrations show as a name / value table. -->
 <style id="cqPanelTweaks">
 .ap-desc.is-clamp { position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ap-desc__more { position: absolute; right: 0; bottom: 0; padding-left: 28px; border: 0; cursor: pointer;
@@ -26,6 +28,8 @@
 .ap-btn--tonal1 { flex: none; height: 28px; padding: 4px 10px; background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); }
 .ap-btn--tonal1:hover { background: var(--backgrounds-button-hover-tonal-1); }
 .ap-btn--tonal1 svg { width: 16px; height: 16px; }
+.ap-sec__acts { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.ap-dlg__ta.is-mono, .ap-dlg__out.is-mono { font: 400 12px/18px var(--font-geist-mono); }
 
 /* dialog used by "…more" and Test */
 .ap-dlg-scrim { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 24px; background: var(--scrim, rgba(18,18,18,.5)); }
@@ -46,6 +50,33 @@
 .ap-dlg__meta { font: 400 12px/16px var(--font-geist); color: var(--text-teritiary); }
 .ap-dlg__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--strokes-line-1); }
 .ap-dlg__foot .ap-btn { flex: none; }
+/* Custom headers (API integrations): label above, a name / value table below */
+.ap-row:has(> .v > .ap-hdrs), .ap-row:has(> .v > .ap-hdrs__none) { flex-direction: column; align-items: stretch; gap: 8px; }
+.ap-row > .v:has(> .ap-hdrs) { display: block; text-align: left; }
+.ap-row > .v:has(> .ap-hdrs__none) { justify-content: flex-start; }
+.ap-hdrs { border: 1px solid var(--strokes-card-default); border-radius: 8px; overflow: hidden; }
+.ap-hdrs__h, .ap-hdrs__r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 8px 12px; }
+.ap-hdrs__h { background: var(--backgrounds-page-bg-3); font: 500 12px/16px var(--font-geist); letter-spacing: -0.24px; color: var(--text-teritiary); }
+.ap-hdrs__r { border-top: 1px solid var(--strokes-card-default); font: 400 12px/16px var(--font-geist-mono); transition: background var(--motion-fast, 140ms) var(--ease-standard, ease); }
+.ap-hdrs__r:hover { background: var(--backgrounds-page-bg-3); }
+.ap-hdrs__n, .ap-hdrs__val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-hdrs__n { color: var(--text-primary); }
+.ap-hdrs__val { color: var(--text-secondary); }
+.ap-hdrs__val.is-masked { color: var(--text-teritiary); letter-spacing: 1px; }
+.ap-hdrs__none { font: 400 14px/20px var(--font-geist); color: var(--text-teritiary); }
+/* URLs (Base URL, Site URL, Endpoint): the whole address, never cut, on a
+   tinted block under the label; long ones wrap over as many lines as needed */
+.ap-row.is-url { flex-direction: column; align-items: stretch; gap: 8px; }
+.ap-row.is-url > .v { display: block; max-width: none; text-align: left; white-space: normal; overflow: visible; }
+.ap-url { display: block; padding: 8px 12px; border-radius: 8px; background: var(--backgrounds-page-bg-3); border: 1px solid var(--strokes-card-default);
+  font: 400 12px/18px var(--font-geist-mono); color: var(--text-primary); white-space: normal; overflow-wrap: anywhere; word-break: break-all; user-select: all; }
+/* …and in the Edit as new version form */
+.vx-hdrs__top { display: flex; flex-direction: column; gap: 4px; }
+.vx-hdrs__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 8px 12px; align-items: center; }
+.vx-hdrs__grid .cq-field__label { margin: 0; }
+.vx-hdrs__x { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-teritiary); cursor: pointer; transition: background var(--motion-fast, 140ms) var(--ease-standard, ease), color var(--motion-fast, 140ms) var(--ease-standard, ease); }
+.vx-hdrs__x:hover, .vx-hdrs__x:focus-visible { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.vx-hdrs__add { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
 .ap-dots::after { content: '…'; animation: apDots 1s steps(3, end) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
 @keyframes apDots { from { width: 0; } to { width: 1.2em; } }
 </style>
@@ -117,27 +148,84 @@
     var panel = b.closest('.ap-panel'), name = panel && panel.querySelector('.ap-title');
     dialog((k ? k.textContent.trim() : 'Details') + (name ? ' · ' + name.textContent.trim() : ''), '<p class="ap-dlg__text">' + esc(t ? t.textContent.trim() : '') + '</p>');
   }, true);
-  function scan() { document.querySelectorAll('.ap-desc').forEach(function (d) { if (d.offsetParent) clamp(d); }); eyes(); }
+  function scan() { document.querySelectorAll('.ap-desc').forEach(function (d) { if (d.offsetParent) clamp(d); }); eyes(); tests(); urls(); }
   new MutationObserver(function () { requestAnimationFrame(scan); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
   window.addEventListener('resize', function () { document.querySelectorAll('.ap-desc').forEach(function (d) { d._apClamp = null; }); scan(); });
-  /* Test (Tonal-1) beside a section heading */
+  /* Test (Tonal-1) beside a section heading. Models carry it in their own
+     markup; agents, tools and integrations get it here, beside the heading of
+     their configuration section (next to Open builder where there is one). */
+  var CHAT = '<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#ds-chat"/></svg>';
+  var TESTABLE = /^(Agent|Tool|Integration) configuration/i;
+  var TEST_TIP = { agent: 'Run this agent on a sample task', tool: 'Try this tool with a sample input', integration: 'Check the connection with a test request' };
+  function tests() {
+    document.querySelectorAll('.ap-panel .ap-sec__h').forEach(function (h) {
+      var m = TESTABLE.exec(h.textContent.trim()), sec = h.closest('.ap-sec');
+      if (!m || !sec || sec.querySelector('[data-aptest]')) return;
+      var kind = m[1].toLowerCase();
+      var btn = '<button class="ap-btn ap-btn--tonal1" data-aptest="' + kind + '" title="' + TEST_TIP[kind] + '">' + CHAT + 'Test</button>';
+      var row = h.parentElement;
+      if (row.classList.contains('ap-sec__row')) {
+        var wrap = document.createElement('span'); wrap.className = 'ap-sec__acts'; wrap.innerHTML = btn;
+        [].slice.call(row.children).filter(function (c) { return c !== h; }).forEach(function (c) { wrap.appendChild(c); });
+        row.appendChild(wrap);
+      } else {
+        row = document.createElement('div'); row.className = 'ap-sec__row'; h.parentNode.insertBefore(row, h); row.appendChild(h); row.insertAdjacentHTML('beforeend', btn);
+      }
+    });
+  }
+  /* URL rows: replace the one-line clamp (and its eye) with the full address */
+  var URLROW = /^(Base URL|Site URL|Endpoint|URL|Webhook URL|Server URL)$/i;
+  function urls() {
+    document.querySelectorAll('.ap-panel .ap-row:not(.is-url)').forEach(function (r) {
+      var k = r.querySelector('.k'); if (!k || !URLROW.test(k.textContent.trim())) return;
+      var src = r.querySelector('.ap-clamp__t') || r.querySelector('.v'); var url = src ? src.textContent.trim() : '';
+      if (!url || url === '—') return;
+      var v = r.querySelector('.v');
+      if (!v) { v = document.createElement('span'); v.className = 'v'; r.appendChild(v); }
+      [].slice.call(r.children).forEach(function (c) { if (c !== k && c !== v) c.remove(); });
+      v.className = 'v'; v.innerHTML = '<span class="ap-url">' + esc(url) + '</span>';
+      r.classList.add('is-url');
+    });
+  }
+  function rowVal(panel, label) {
+    var r = [].slice.call(panel.querySelectorAll('.ap-row')).filter(function (x) { var k = x.querySelector('.k'); return k && k.textContent.trim() === label; })[0];
+    var v = r && (r.querySelector('.ap-clamp__t') || r.querySelector('.v')); return v ? v.textContent.trim() : '';
+  }
+  var TESTS = {
+    model: { label: 'Prompt', ph: 'Ask something to see how this model responds', need: true, run: 'Run test',
+      reply: function (n, q) { return 'Here is how ' + n + ' would answer:\n\nThanks for the question about "' + q + '". This is a sample response from the test sandbox; in the product it streams the real output of the model with its current configuration.'; },
+      meta: function (r, s) { return 'Sample response · ' + s + 's · ' + Math.round(r.length / 4) + ' tokens'; } },
+    agent: { label: 'Task', ph: 'Give the agent a task, e.g. Summarise last week’s escalations', need: true, run: 'Run agent',
+      reply: function (n, q) { return n + ' ran with its current configuration.\n\n1. Read the task and planned three steps.\n2. Called its tools and gathered what it needed.\n3. Checked the result against its guardrails.\n\nAnswer: a draft for "' + q + '". This is a sample run from the test sandbox; in the product it shows the agent’s real output, with each tool call and its result.'; },
+      meta: function (r, s) { return 'Sample run · 3 steps · ' + s + 's · ' + Math.round(r.length / 4) + ' tokens'; } },
+    tool: { label: 'Input', ph: 'A sample input for the tool, as text or JSON', need: true, run: 'Run tool', mono: true,
+      reply: function (n, q) { return JSON.stringify({ status: 'ok', tool: n, input: q, result: 'Sample output from the test sandbox. In the product this is the tool’s real response.' }, null, 2); },
+      meta: function (r, s) { return 'Sample result · ' + s + 's'; } },
+    integration: { label: 'Test request (optional)', ph: 'A message or request body to send. Leave empty to just check the connection.', need: false, run: 'Test connection', mono: true,
+      reply: function (n, q, p) {
+        var url = rowVal(p, 'Base URL'), method = rowVal(p, 'Method') || (url ? 'GET' : ''), hs = [].slice.call(p.querySelectorAll('.ap-hdrs__n')).map(function (x) { return x.textContent.trim(); });
+        return 'Connected to ' + n + '.\n\n' + (url ? method + ' ' + url + '\n' : '') + '→ 200 OK' + (hs.length ? '\n\nSent with ' + hs.length + ' custom header' + (hs.length === 1 ? '' : 's') + ': ' + hs.join(', ') : '') + (q ? '\n\nRequest: ' + q : '') + '\n\nThis is a sample result from the test sandbox; in the product it runs against the live connection.';
+      },
+      meta: function () { return 'Connection test · 200 OK · ' + (140 + Math.floor(Math.random() * 120)) + ' ms'; } }
+  };
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('[data-aptest]'); if (!btn) return;
     e.preventDefault(); e.stopPropagation();
-    var panel = btn.closest('.ap-panel'); var name = (panel && panel.querySelector('.ap-title') || {}).textContent || 'Model';
-    var ver = (panel && panel.querySelector('.ap-ver') || {}).textContent || '';
-    var d = dialog('Test ' + name.trim() + (ver ? ' · ' + ver.trim() : ''),
-      '<label class="ap-dlg__label" for="apTestIn">Prompt</label><textarea id="apTestIn" class="ap-dlg__ta" placeholder="Ask something to see how this model responds"></textarea>' +
-      '<span class="ap-dlg__label">Response</span><div class="ap-dlg__out is-empty" data-out>Run a prompt to see the response here.</div><span class="ap-dlg__meta" data-meta></span>',
-      '<button class="ap-btn ap-btn--tonal2" data-dlg-close style="background:var(--backgrounds-button-tonal-2);color:var(--text-button-tonal-2)">Close</button><button class="ap-btn ap-btn--primary" data-run>Run test</button>');
+    var T = TESTS[btn.getAttribute('data-aptest')] || TESTS.model;
+    var panel = btn.closest('.ap-panel'); var name = ((panel && panel.querySelector('.ap-title') || {}).textContent || 'Model').trim();
+    var ver = ((panel && panel.querySelector('.ap-ver') || {}).textContent || '').trim();
+    var d = dialog('Test ' + name + (ver ? ' · ' + ver : ''),
+      '<label class="ap-dlg__label" for="apTestIn">' + esc(T.label) + '</label><textarea id="apTestIn" class="ap-dlg__ta' + (T.mono ? ' is-mono' : '') + '" placeholder="' + esc(T.ph) + '"></textarea>' +
+      '<span class="ap-dlg__label">Result</span><div class="ap-dlg__out is-empty' + (T.mono ? ' is-mono' : '') + '" data-out>Run the test to see the result here.</div><span class="ap-dlg__meta" data-meta></span>',
+      '<button class="ap-btn ap-btn--tonal2" data-dlg-close style="background:var(--backgrounds-button-tonal-2);color:var(--text-button-tonal-2)">Close</button><button class="ap-btn ap-btn--primary" data-run>' + esc(T.run) + '</button>');
     var out = d.el.querySelector('[data-out]'), meta = d.el.querySelector('[data-meta]'), ta = d.el.querySelector('textarea');
     d.el.querySelector('[data-run]').addEventListener('click', function () {
-      var q = ta.value.trim(); if (!q) { ta.focus(); return; }
-      out.classList.remove('is-empty'); out.innerHTML = '<span class="ap-dots">Generating</span>'; meta.textContent = '';
-      var t0 = Date.now();
+      var q = ta.value.trim(); if (T.need && !q) { ta.focus(); return; }
+      out.classList.remove('is-empty'); out.innerHTML = '<span class="ap-dots">' + (T === TESTS.integration ? 'Connecting' : 'Running') + '</span>'; meta.textContent = '';
+      var t0 = Date.now(), qs = q.slice(0, 80) + (q.length > 80 ? '…' : '');
       setTimeout(function () {
-        var reply = 'Here is how ' + name.trim() + ' would answer:\n\n' + 'Thanks for the question about "' + q.slice(0, 80) + (q.length > 80 ? '…' : '') + '". This is a sample response from the test sandbox; in the product it streams the real output of the model with its current configuration.';
-        out.textContent = ''; var i = 0; (function type() { out.textContent = reply.slice(0, i += 3); if (i < reply.length) setTimeout(type, 12); else meta.textContent = 'Sample response · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's · ' + Math.round(reply.length / 4) + ' tokens'; })();
+        var reply = T.reply(name, qs, panel || document);
+        out.textContent = ''; var i = 0; (function type() { out.textContent = reply.slice(0, i += 3); if (i < reply.length) setTimeout(type, 12); else meta.textContent = T.meta(reply, ((Date.now() - t0) / 1000).toFixed(1)); })();
       }, 700);
     });
   }, true);
