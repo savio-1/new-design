@@ -170,7 +170,7 @@
       } else if (c === 'is-wait') {
         sub = 'Waiting for ' + st.who.toLowerCase();
         if (opts.role && opts.role === st.role) {
-          extra = '<div class="cqr-decide"><textarea class="cqr-note" data-cqr-note placeholder="Note for the requester (optional)"></textarea>' +
+          extra = '<div class="cqr-decide">' +
             '<div class="cqr-decide__acts"><button type="button" class="cqr-btn cqr-btn--ghost" data-cqr-reject="' + E(w.ref) + '|' + st.k + '">Reject</button>' +
             '<button type="button" class="cqr-btn cqr-btn--primary" data-cqr-approve="' + E(w.ref) + '|' + st.k + '">Approve</button></div></div>';
         } else if (opts.links) {

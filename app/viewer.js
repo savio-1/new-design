@@ -306,7 +306,7 @@
           (w.publisher ? '<div class="cqv-kv"><span>Publisher</span><b>' + E(w.publisher) + '</b></div>' : '') +
           (w.industry ? '<div class="cqv-kv"><span>Industry · Domain</span><b>' + E(w.industry + ' · ' + (w.func || '—')) + '</b></div>' : '') +
         '</div>' +
-        (st ? '<span class="cqv-lbl">YOUR DECISION · ' + E(st.name.toUpperCase()) + '</span><textarea class="cqv-note" id="cqvNote" placeholder="Note for the requester (optional)">' + E(V.note || '') + '</textarea>' +
+        (st ? '<span class="cqv-lbl">YOUR DECISION · ' + E(st.name.toUpperCase()) + '</span>' +
               '<p class="cqv-p">Approve or reject from the top bar.</p>' : '') +
         '</div>';
       return;
