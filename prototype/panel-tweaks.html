@@ -1,0 +1,107 @@
+<!-- ══ Panel tweaks ═══════════════════════════════════════════════════
+     Side panel (ap-panel) refinements shared by every page that has it:
+     · descriptions longer than two lines clamp with "…more", which opens
+       the whole description in a small dialog;
+     · the Share split button uses the Tonal-2 button style;
+     · a Test button (Tonal-1) can sit beside a section heading
+       ([data-aptest]); it opens a quick test dialog. -->
+<style id="cqPanelTweaks">
+.ap-desc.is-clamp { position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ap-desc__more { position: absolute; right: 0; bottom: 0; padding-left: 28px; border: 0; cursor: pointer;
+  font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; color: var(--text-coloured-blue);
+  background: linear-gradient(90deg, transparent, var(--ap-desc-bg, var(--backgrounds-card-bg-2)) 24px); }
+.ap-desc__more:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ap-desc__more:focus-visible { outline: 2px solid var(--strokes-type-focus); outline-offset: 2px; border-radius: 4px; }
+
+/* Share · Tonal-2 */
+.ap-btn--split[data-apact="share"] { background: var(--backgrounds-button-tonal-2); color: var(--text-button-tonal-2); }
+.ap-btn--split[data-apact="share"]:hover { background: var(--backgrounds-button-hover-tonal-2); color: var(--text-primary); }
+
+/* section heading with an action on the right */
+.ap-sec__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ap-btn--tonal1 { flex: none; height: 28px; padding: 4px 10px; background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); }
+.ap-btn--tonal1:hover { background: var(--backgrounds-button-hover-tonal-1); }
+.ap-btn--tonal1 svg { width: 16px; height: 16px; }
+
+/* dialog used by "…more" and Test */
+.ap-dlg-scrim { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 24px; background: var(--scrim, rgba(18,18,18,.5)); }
+.ap-dlg { width: min(560px, 100%); max-height: min(640px, calc(100vh - 48px)); display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); box-shadow: var(--shadow-pop); color: var(--text-primary); font-family: var(--font-geist); }
+.ap-dlg__head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--strokes-line-1); }
+.ap-dlg__title { flex: 1; min-width: 0; margin: 0; font: 500 16px/24px var(--font-geist); letter-spacing: -0.64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-dlg__x { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
+.ap-dlg__x:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.ap-dlg__body { padding: 20px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.ap-dlg__text { margin: 0; font: 400 14px/22px var(--font-geist); letter-spacing: -0.56px; color: var(--text-secondary); white-space: pre-wrap; }
+.ap-dlg__label { font: 400 12px/16px var(--font-geist); color: var(--text-teritiary); }
+.ap-dlg__ta { width: 100%; min-height: 96px; box-sizing: border-box; resize: vertical; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--strokes-type-default);
+  background: var(--backgrounds-page-bg-3); color: var(--text-primary); font: 400 14px/20px var(--font-geist); outline: 0; }
+.ap-dlg__ta:focus { border-color: var(--strokes-type-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--strokes-type-focus) 25%, transparent); }
+.ap-dlg__out { min-height: 64px; padding: 12px; border-radius: 8px; background: var(--backgrounds-page-bg-3); font: 400 14px/22px var(--font-geist); color: var(--text-secondary); white-space: pre-wrap; }
+.ap-dlg__out.is-empty { color: var(--text-teritiary); }
+.ap-dlg__meta { font: 400 12px/16px var(--font-geist); color: var(--text-teritiary); }
+.ap-dlg__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--strokes-line-1); }
+.ap-dlg__foot .ap-btn { flex: none; }
+.ap-dots::after { content: '…'; animation: apDots 1s steps(3, end) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+@keyframes apDots { from { width: 0; } to { width: 1.2em; } }
+</style>
+<script id="cqPanelTweaksJs">
+(function () {
+  if (window.APTweaks) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var X = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  function bgOf(el) { for (var n = el; n && n.nodeType === 1; n = n.parentElement) { var b = getComputedStyle(n).backgroundColor; if (b && b !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(b)) return b; } return ''; }
+  function dialog(title, bodyHTML, footHTML) {
+    var s = document.createElement('div'); s.className = 'ap-dlg-scrim';
+    s.innerHTML = '<div class="ap-dlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="ap-dlg__head"><p class="ap-dlg__title">' + esc(title) + '</p><button class="ap-dlg__x" data-dlg-x aria-label="Close">' + X + '</button></div><div class="ap-dlg__body">' + bodyHTML + '</div>' + (footHTML ? '<div class="ap-dlg__foot">' + footHTML + '</div>' : '') + '</div>';
+    var prev = document.activeElement;
+    var close = function () { s.remove(); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus(); };
+    var key = function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    s.addEventListener('click', function (e) { if (e.target === s || e.target.closest('[data-dlg-x], [data-dlg-close]')) close(); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(s); var f = s.querySelector('textarea, [data-dlg-x]'); if (f) f.focus();
+    return { el: s, close: close };
+  }
+  /* "…more" on descriptions longer than two lines */
+  function clamp(d) {
+    /* the description's own text, without the "…more" button this adds */
+    var own = [].filter.call(d.childNodes, function (n) { return n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('ap-desc__more')); }).map(function (n) { return n.textContent; }).join('');
+    if (d._apClamp === own) return; d._apClamp = own;
+    var old = d.querySelector('.ap-desc__more'); if (old) old.remove(); d.classList.remove('is-clamp');
+    var full = own.trim(); if (!full) return;
+    var lh = parseFloat(getComputedStyle(d).lineHeight) || 20;
+    if (d.scrollHeight <= lh * 2 + 2) return;
+    d.classList.add('is-clamp'); d.style.setProperty('--ap-desc-bg', bgOf(d.parentElement) || '');
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ap-desc__more'; b.textContent = '…more'; b.setAttribute('aria-label', 'Read the full description');
+    b.addEventListener('click', function (e) { e.stopPropagation(); var panel = d.closest('.ap-panel'); var t = panel && panel.querySelector('.ap-title');
+      dialog(t ? t.textContent.trim() : 'Description', '<p class="ap-dlg__text">' + esc(full) + '</p>', '<button class="ap-btn ap-btn--primary" data-dlg-close>Close</button>'); });
+    d.appendChild(b);
+  }
+  function scan() { document.querySelectorAll('.ap-desc').forEach(function (d) { if (d.offsetParent) clamp(d); }); }
+  new MutationObserver(function () { requestAnimationFrame(scan); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  window.addEventListener('resize', function () { document.querySelectorAll('.ap-desc').forEach(function (d) { d._apClamp = null; }); scan(); });
+  /* Test (Tonal-1) beside a section heading */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-aptest]'); if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    var panel = btn.closest('.ap-panel'); var name = (panel && panel.querySelector('.ap-title') || {}).textContent || 'Model';
+    var ver = (panel && panel.querySelector('.ap-ver') || {}).textContent || '';
+    var d = dialog('Test ' + name.trim() + (ver ? ' · ' + ver.trim() : ''),
+      '<label class="ap-dlg__label" for="apTestIn">Prompt</label><textarea id="apTestIn" class="ap-dlg__ta" placeholder="Ask something to see how this model responds"></textarea>' +
+      '<span class="ap-dlg__label">Response</span><div class="ap-dlg__out is-empty" data-out>Run a prompt to see the response here.</div><span class="ap-dlg__meta" data-meta></span>',
+      '<button class="ap-btn ap-btn--tonal2" data-dlg-close style="background:var(--backgrounds-button-tonal-2);color:var(--text-button-tonal-2)">Close</button><button class="ap-btn ap-btn--primary" data-run>Run test</button>');
+    var out = d.el.querySelector('[data-out]'), meta = d.el.querySelector('[data-meta]'), ta = d.el.querySelector('textarea');
+    d.el.querySelector('[data-run]').addEventListener('click', function () {
+      var q = ta.value.trim(); if (!q) { ta.focus(); return; }
+      out.classList.remove('is-empty'); out.innerHTML = '<span class="ap-dots">Generating</span>'; meta.textContent = '';
+      var t0 = Date.now();
+      setTimeout(function () {
+        var reply = 'Here is how ' + name.trim() + ' would answer:\n\n' + 'Thanks for the question about "' + q.slice(0, 80) + (q.length > 80 ? '…' : '') + '". This is a sample response from the test sandbox; in the product it streams the real output of the model with its current configuration.';
+        out.textContent = ''; var i = 0; (function type() { out.textContent = reply.slice(0, i += 3); if (i < reply.length) setTimeout(type, 12); else meta.textContent = 'Sample response · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's · ' + Math.round(reply.length / 4) + ' tokens'; })();
+      }, 700);
+    });
+  }, true);
+  window.APTweaks = { dialog: dialog, scan: scan };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
+})();
+</script>

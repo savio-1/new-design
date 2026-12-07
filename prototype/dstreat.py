@@ -369,12 +369,13 @@ treat.log = []
 # Shared micro-interaction layer (prototype/motion.html): appended at the end of <body>
 # so it loads after every page's own styles and scripts.
 _HERE = os.path.dirname(os.path.abspath(__file__))
-MOTION = open(os.path.join(_HERE, 'builder-tweaks.html')).read() + open(os.path.join(_HERE, 'motion.html')).read()
+MOTION = ''.join(open(os.path.join(_HERE, f)).read() for f in ('builder-tweaks.html', 'panel-tweaks.html', 'motion.html'))
 def add_motion(t):
     # Replace, never stack: drop any earlier copy (a page merged from the live
     # artifact already carries one) and append the current version once.
     t = re.sub(r'<!-- ══ Builder tweaks[\s\S]*?</style>\n?', '', t)
     t = re.sub(r'<!-- ══ CogentIQ motion layer[\s\S]*?</script>\n?', '', t)
+    t = re.sub(r'<!-- ══ Panel tweaks[\s\S]*?</script>\n?', '', t)
     i = t.rfind('</body>')
     return (t[:i] + MOTION + t[i:]) if i >= 0 else t + MOTION
 
