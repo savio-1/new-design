@@ -128,8 +128,10 @@
     '.rq-dd__btn .l{color:var(--text-teritiary);font-weight:400}',
     '.rq-dd__menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;padding:4px;border-radius:10px;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);box-shadow:0 8px 24px rgba(0,0,0,.3)}',
     '.rq-dd__menu[hidden]{display:none}',
-    '.rq-dd__menu button{width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:left;color:var(--text-primary);font:400 13px/18px var(--font-geist)}',
-    '.rq-dd__menu button:hover{background:var(--backgrounds-card-bg-4)}',
+    '.rq-dd__menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background .12s ease;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:left;color:var(--text-primary);font:400 13px/18px var(--font-geist)}',
+    '.rq-dd__menu button:hover{background:var(--backgrounds-seg-control-tabs-1)}',
+    '.rq-dd__menu button .n{color:var(--text-teritiary)}',
+    '.rq-dd__menu button[aria-checked="true"] .n{color:inherit}',
     '.rq-dd__menu button[aria-checked="true"]{background:var(--backgrounds-button-tonal-1);color:var(--text-coloured-blue)}',
     '.rq-chips{display:flex;gap:6px;flex-wrap:wrap}',
     '.rq-ic{width:32px;height:32px;flex:none;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}',
@@ -175,21 +177,26 @@
       seg.querySelectorAll('[data-rq-view]').forEach(function (b) { var on = b.getAttribute('data-rq-view') === V.view; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
       if (typeof cqSegSync === 'function') requestAnimationFrame(function () { cqSegSync(seg); });
     }
-    /* Every type has its tab, whether or not anything is in it yet. */
+    /* Tabs split by what is being asked for; the type sits in a dropdown on the right. */
     var kinds = ['agent', 'automation', 'assistant', 'tool', 'skill', 'guardrail'];
-    var FLOWS = [['all', 'All requests'], ['add', 'Adding to workspace'], ['publish', 'Sharing to Marketplace']];
-    var flowName = FLOWS.filter(function (f) { return f[0] === V.flow; })[0][1];
+    var flowOf = function (w) { return w.flow === 'publish' ? 'publish' : 'add'; };
+    var byKind = base.filter(function (w) { return V.kind === 'all' || kindOf(w) === V.kind; });
+    var FLOWS = [['all', 'All'], ['publish', 'Share'], ['add', 'Add to workspace']];
+    var TYPES = [['all', 'All types']].concat(kinds.map(function (k) { return [k, KIND[k][1]]; }));
+    var typeName = TYPES.filter(function (t) { return t[0] === V.kind; })[0][1];
     var chip = function (attr, v, label, n, on) { return '<button type="button" class="cqr-chip" data-rq-' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + (n != null ? ' <span class="n">' + n + '</span>' : '') + '</button>'; };
     rootEl.innerHTML =
       '<div class="rq-bar">' +
-        '<div class="rq-tabs" role="tablist" aria-label="Type">' + [['all', 'All', base.length]].concat(kinds.map(function (k) { return [k, KIND[k][1], base.filter(function (w) { return kindOf(w) === k; }).length]; })).map(function (t) {
-          return '<button type="button" role="tab" data-rq-kind="' + t[0] + '" aria-selected="' + (V.kind === t[0]) + '">' + t[1] + ' <span class="n">' + t[2] + '</span></button>';
+        '<div class="rq-tabs" role="tablist" aria-label="Request">' + FLOWS.map(function (f) {
+          var n = byKind.filter(function (w) { return f[0] === 'all' || flowOf(w) === f[0]; }).length;
+          return '<button type="button" role="tab" data-rq-flow="' + f[0] + '" aria-selected="' + (V.flow === f[0]) + '">' + f[1] + ' <span class="n">' + n + '</span></button>';
         }).join('') + '</div>' +
         '<span class="rq-sp"></span>' +
-        '<div class="rq-dd"><button type="button" class="rq-dd__btn" data-rq-dd aria-haspopup="menu" aria-expanded="' + !!V.dd + '"><span class="l">Show</span>' + flowName +
+        '<div class="rq-dd"><button type="button" class="rq-dd__btn" data-rq-dd aria-haspopup="menu" aria-expanded="' + !!V.dd + '"><span class="l">Type</span>' + typeName +
           '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-          '<div class="rq-dd__menu" role="menu"' + (V.dd ? '' : ' hidden') + '>' + FLOWS.map(function (f) {
-            return '<button type="button" role="menuitemradio" aria-checked="' + (V.flow === f[0]) + '" data-rq-flow="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
+          '<div class="rq-dd__menu" role="menu"' + (V.dd ? '' : ' hidden') + '>' + TYPES.map(function (t) {
+            var n = base.filter(function (w) { return (t[0] === 'all' || kindOf(w) === t[0]) && (V.flow === 'all' || flowOf(w) === V.flow); }).length;
+            return '<button type="button" role="menuitemradio" aria-checked="' + (V.kind === t[0]) + '" data-rq-kind="' + t[0] + '"><span>' + t[1] + '</span><span class="n">' + n + '</span></button>'; }).join('') + '</div></div>' +
       '</div>' +
       (rows.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th><th>Requested by</th><th>Requested</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
         rows.map(function (w) {
@@ -259,9 +266,9 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target, x;
-    if ((x = t.closest('[data-rq-view]'))) { V.view = x.getAttribute('data-rq-view'); V.kind = 'all'; return paint(); }
-    if ((x = t.closest('[data-rq-kind]'))) { V.kind = x.getAttribute('data-rq-kind'); return paint(); }
-    if ((x = t.closest('[data-rq-flow]'))) { V.flow = x.getAttribute('data-rq-flow'); V.dd = false; return paint(); }
+    if ((x = t.closest('[data-rq-view]'))) { V.view = x.getAttribute('data-rq-view'); V.kind = 'all'; V.flow = 'all'; return paint(); }
+    if ((x = t.closest('[data-rq-kind]'))) { V.kind = x.getAttribute('data-rq-kind'); V.dd = false; return paint(); }
+    if ((x = t.closest('[data-rq-flow]'))) { V.flow = x.getAttribute('data-rq-flow'); return paint(); }
     if (t.closest('[data-rq-dd]')) { V.dd = !V.dd; return paint(); }
     if (V.dd && !t.closest('.rq-dd')) { V.dd = false; paint(); }
     if ((x = t.closest('[data-rq-add]'))) { e.stopPropagation(); return add(x.getAttribute('data-rq-add')); }
