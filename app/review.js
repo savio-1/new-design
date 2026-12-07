@@ -320,26 +320,31 @@
     '.cqr-switch .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--backgrounds-card-bg-4);color:var(--text-secondary);font:500 11px/1 var(--font-geist)}',
     '.cqr-switch button[aria-selected="true"] .n{background:var(--backgrounds-badge-blue);color:var(--text-coloured-blue)}',
     '.cqd{position:relative}',
-    '.cqd-btn{height:32px;display:inline-flex;align-items:center;gap:4px;padding:0 8px 0 12px;border-radius:var(--radius-md,8px);background:var(--backgrounds-card-bg-5,var(--backgrounds-card-bg-2));border:1px solid var(--strokes-line-3,var(--strokes-card-default));color:var(--text-secondary);cursor:pointer;white-space:nowrap;font:400 13px/18px var(--font-geist);letter-spacing:-.4px}',
-    '.cqd-btn span{padding:0 4px}',
-    '.cqd-btn svg{color:var(--text-teritiary);flex:none}',
-    '.cqd-btn:hover,.cqd-btn[aria-expanded="true"]{border-color:var(--strokes-card-selected)}',
-    '.cqd-btn.is-set{color:var(--text-primary)}',
-    '.cqd-pop{position:absolute;top:40px;right:0;z-index:60;display:flex;width:158px;padding:0;background:var(--backgrounds-card-bg-3);border:1px solid var(--strokes-card-default);border-radius:var(--radius-lg,12px);box-shadow:var(--shadow-pop,0 4px 8px rgba(0,0,0,.12),0 2px 16px rgba(33,33,33,.16));transition:width .18s cubic-bezier(.4,0,.2,1)}',
+    /* Trigger, fields and panel follow the design system Select (size s) and Input: grey field fill with a 1px
+       grey-300 ring, grey-500 ring on hover, blue ring and halo when open; the panel is the white menu surface. */
+    ':root{--cq-ring-hover:#9e9e9e}:root:not([data-mode="light"]){--cq-ring-hover:#757575}',
+    '.cqd-btn{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 12px;border:0;border-radius:8px;background:var(--backgrounds-type-default-bg-1);box-shadow:inset 0 0 0 1px var(--strokes-type-default);color:var(--text-primary);cursor:pointer;white-space:nowrap;font:400 14px/20px var(--font-geist);transition:box-shadow .12s ease,background .12s ease}',
+    '.cqd-btn span{padding:0 2px}',
+    '.cqd-btn svg{color:var(--strokes-icon-default,#757575);flex:none}',
+    '.cqd-btn:hover{box-shadow:inset 0 0 0 1px var(--cq-ring-hover,#9e9e9e)}',
+    '.cqd-btn[aria-expanded="true"]{box-shadow:inset 0 0 0 1px #0d99ff,0 0 0 2px rgba(13,153,255,.3)}',
+
+    '.cqd-pop{position:absolute;top:40px;right:0;z-index:60;display:flex;width:158px;padding:0;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.12);transition:width .18s cubic-bezier(.4,0,.2,1)}',
     '.cqd-pop.is-wide{width:462px}',
     '@media (prefers-reduced-motion:reduce){.cqd-pop{transition:none}}',
-    '.cqd-rail{width:156px;flex:none;display:flex;flex-direction:column;padding:8px 6px}',
-    '.cqd-pop.is-wide .cqd-rail{border-right:1px solid var(--strokes-line-3,var(--strokes-card-default))}',
-    '.cqd-preset{height:36px;padding:0 12px;border-radius:var(--radius-md,8px);display:flex;align-items:center;gap:8px;background:none;border:0;cursor:pointer;text-align:left;color:var(--text-primary);font:500 13px/18px var(--font-geist);letter-spacing:-.4px;transition:background .12s ease}',
-    '.cqd-preset:hover{background:var(--backgrounds-seg-control-tabs-1,var(--backgrounds-card-bg-4))}',
+    '.cqd-rail{width:156px;flex:none;display:flex;flex-direction:column;padding:4px}',
+    '.cqd-pop.is-wide .cqd-rail{border-right:1px solid var(--strokes-card-default)}',
+    '.cqd-preset{height:36px;padding:0 12px;border-radius:var(--radius-md,8px);display:flex;align-items:center;gap:8px;background:none;border:0;cursor:pointer;text-align:left;color:var(--text-primary);font:500 14px/20px var(--font-geist);transition:background .12s ease}',
+    '.cqd-preset:hover{background:var(--backgrounds-card-bg-4)}',
+    '.cqd-preset .tick{margin-left:auto;flex:none}',
     '.cqd-preset.is-picked,.cqd-preset--custom{color:var(--text-coloured-blue)}',
-    '.cqd-rule{height:1px;margin:8px 12px;background:var(--strokes-line-3,var(--strokes-card-default))}',
-    '.cqd-panel{flex:1 1 auto;min-width:0;padding:12px}',
+    '.cqd-rule{height:1px;margin:4px 8px;background:var(--strokes-card-default)}',
+    '.cqd-panel{flex:1 1 auto;min-width:0;padding:12px 16px 16px}',
     '.cqd-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
-    '.cqd-lbl{display:block;margin-bottom:4px;color:var(--text-teritiary);font:400 12px/16px var(--font-geist)}',
-    '.cqd-field{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:var(--radius-md,8px);background:var(--backgrounds-type-default-bg-1,var(--backgrounds-card-bg-2));border:1px solid var(--strokes-line-3,var(--strokes-card-default));color:var(--text-primary);font:400 12px/1 var(--font-geist-mono,ui-monospace,monospace)}',
-    '.cqd-field svg{color:var(--text-teritiary);flex:none}',
-    '.cqd-field.is-active{border-color:var(--strokes-card-selected,#0d99ff)}',
+    '.cqd-lbl{display:block;margin-bottom:6px;color:var(--text-primary);font:500 14px/20px var(--font-geist)}',
+    '.cqd-field{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:8px;background:var(--backgrounds-type-default-bg-1);box-shadow:inset 0 0 0 1px var(--strokes-type-default);color:var(--text-primary);font:400 14px/20px var(--font-geist);font-variant-numeric:tabular-nums;transition:box-shadow .12s ease}',
+    '.cqd-field svg{color:var(--strokes-icon-default,#757575);flex:none}',
+    '.cqd-field.is-active{box-shadow:inset 0 0 0 1px #0d99ff,0 0 0 2px rgba(13,153,255,.3)}',
     '.cqd-field.is-empty{color:var(--text-teritiary)}',
     '.cqd-cal{margin-top:14px}',
     '.cqd-cal__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}',
@@ -357,15 +362,16 @@
     '.cqd-cell.is-edge.is-end:not(.is-start){border-radius:0 var(--radius-md,8px) var(--radius-md,8px) 0}',
     '.cqr-filters{display:inline-flex;align-items:center;gap:8px}',
     '.cqr-dd{position:relative}',
-    '.cqr-dd__btn{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-radius:8px;border:1px solid var(--strokes-card-default);background:var(--backgrounds-card-bg-2);color:var(--text-primary);cursor:pointer;font:500 13px/18px var(--font-geist)}',
-    '.cqr-dd__btn:hover,.cqr-dd__btn[aria-expanded="true"]{border-color:var(--strokes-card-selected)}',
+    '.cqr-dd__btn{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 12px;border:0;border-radius:8px;background:var(--backgrounds-type-default-bg-1);box-shadow:inset 0 0 0 1px var(--strokes-type-default);color:var(--text-primary);cursor:pointer;white-space:nowrap;font:400 14px/20px var(--font-geist);transition:box-shadow .12s ease,background .12s ease}',
+    '.cqr-dd__btn:hover{box-shadow:inset 0 0 0 1px var(--cq-ring-hover,#9e9e9e)}',
+    '.cqr-dd__btn[aria-expanded="true"]{box-shadow:inset 0 0 0 1px #0d99ff,0 0 0 2px rgba(13,153,255,.3)}',
     '.cqr-dd__btn .l{color:var(--text-teritiary);font-weight:400}',
-    '.cqr-dd__menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;padding:4px;border-radius:10px;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);box-shadow:0 8px 24px rgba(0,0,0,.3)}',
+    '.cqr-dd__menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;padding:4px;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.12)}',
     '.cqr-dd__menu[hidden]{display:none}',
-    '.cqr-dd__menu button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:left;color:var(--text-primary);font:400 13px/18px var(--font-geist);transition:background .12s ease}',
-    '.cqr-dd__menu button:hover{background:var(--backgrounds-seg-control-tabs-1)}',
+    '.cqr-dd__menu button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;padding:8px 12px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;color:var(--text-primary);font:500 14px/20px var(--font-geist);transition:background .12s ease}',
+    '.cqr-dd__menu button:hover{background:var(--backgrounds-card-bg-4)}',
     '.cqr-dd__menu button .n{color:var(--text-teritiary)}',
-    '.cqr-dd__menu button[aria-checked="true"]{background:var(--backgrounds-button-tonal-1);color:var(--text-coloured-blue)}',
+    '.cqr-dd__menu button[aria-checked="true"]{background:none;color:var(--text-coloured-blue)}',
     '.cqr-dd__menu button[aria-checked="true"] .n{color:inherit}',
     '.cqr-chip{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;cursor:pointer;background:none;border:1px solid var(--strokes-card-default);',
     '  color:var(--text-secondary);font:500 13px/18px var(--font-geist)}',
@@ -688,12 +694,14 @@
     if (s(d, hi) || (s(d, lo) && !hi)) c += ' is-end';
     return c;
   }
+  /* The design system Select marks the picked option with this tick. */
+  var DTICK = '<svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function dateHTML(D) {
     var sp = span(D);
     return '<div class="cqd">' +
       '<button type="button" class="cqd-btn' + (D.p !== 'all' ? ' is-set' : '') + '" data-cqd-toggle aria-haspopup="dialog" aria-expanded="' + D.open + '">' + DIC.cal + '<span>' + E(dateLabel(D)) + '</span>' + DIC.down + '</button>' +
       (D.open ? '<div class="cqd-pop' + (D.custom ? ' is-wide' : '') + '" role="dialog" aria-label="Date range">' +
-        '<div class="cqd-rail">' + DPRE.map(function (x) { return '<button type="button" class="cqd-preset' + (D.p === x[0] ? ' is-picked' : '') + '" data-cqd-preset="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+        '<div class="cqd-rail">' + DPRE.map(function (x) { return '<button type="button" class="cqd-preset' + (D.p === x[0] ? ' is-picked' : '') + '" data-cqd-preset="' + x[0] + '">' + x[1] + (D.p === x[0] ? DTICK : '') + '</button>'; }).join('') +
           '<div class="cqd-rule"></div><button type="button" class="cqd-preset cqd-preset--custom' + (D.p === 'custom' ? ' is-picked' : '') + '" data-cqd-custom>' + DIC.cal + 'Custom range</button></div>' +
         (D.custom ? '<div class="cqd-panel"><div class="cqd-inputs">' +
             '<div><span class="cqd-lbl">Start date</span><div class="cqd-field' + (!sp[0] ? ' is-empty' : '') + (!D.start || D.end ? ' is-active' : '') + '">' + DIC.cal + '<span>' + (sp[0] ? dmy(sp[0]) : 'DD/MM/YYYY') + '</span></div></div>' +
