@@ -50,12 +50,13 @@
     assistant: ['Assistant', 'Assistants', '<path d="M3 3.5h10v7H7l-3 2.5v-2.5H3v-7Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>', 'cyan'],
     tool: ['Tool', 'Tools', '<path d="M9.8 2.2a3.3 3.3 0 0 0-3.9 4.4L2.3 10.2a1.3 1.3 0 0 0 1.8 1.8l3.6-3.6a3.3 3.3 0 0 0 4.4-3.9l-2 2-1.6-.5-.5-1.6 2-2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>', 'purple'],
     skill: ['Skill', 'Skills', '<path d="m8 2 1.7 3.6 3.8.5-2.8 2.6.7 3.8L8 10.7l-3.4 1.8.7-3.8-2.8-2.6 3.8-.5L8 2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>', 'orange'],
+    integration: ['Integration', 'Integrations', '<path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>', 'cyan'],
     guardrail: ['Guardrail', 'Guardrails', '<path d="M8 1.75 13 3.5v4c0 3-2.2 5.4-5 6.75C5.2 12.9 3 10.5 3 7.5v-4L8 1.75Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>', 'red']
   };
   function kindOf(w) { return KIND[w.kind] ? w.kind : 'agent'; }
   /* The Marketplace's own type tiles: the design system icon on its gradient. */
   var TILE = { agent: ['ic-pp_agent', 'blue'], automation: ['ic-pp_automation', 'teal'], assistant: ['ic-pp_aiassistant', 'indigo'],
-    tool: ['ic-pp_toolsskills', 'orange'], skill: ['ic-pp_skill', 'purple'], guardrail: ['ic-pp_guardrails', 'green'] };
+    tool: ['ic-pp_toolsskills', 'orange'], integration: ['ic-pp_integrations', 'cyan'], skill: ['ic-pp_skill', 'purple'], guardrail: ['ic-pp_guardrails', 'green'] };
   function icon(w, size) {
     var t = TILE[kindOf(w)], n = size || 32, g = n > 32 ? 20 : 16;
     return '<span class="rq-tile rq-tile--' + t[1] + '" style="width:' + n + 'px;height:' + n + 'px;border-radius:' + (n > 32 ? 10 : 8) + 'px"><svg width="' + g + '" height="' + g + '" viewBox="0 0 16 16"><use href="#' + t[0] + '"/></svg></span>';
@@ -65,6 +66,7 @@
   var now = Date.now(), H = 3600000;
   var TEAM = [
     { ref: 'team:salesforce', kind: 'tool', flow: 'add', name: 'Salesforce account lookup', desc: 'Looks up an account, its owner and open opportunities in Salesforce.', publisher: 'Daniel Okafor', requester: 'Nina Foster', workspace: 'Finance', requestedAt: now - 5 * H, approvals: { xadm: { by: 'Hitesh Vijay', at: now - 4 * H } } },
+    { ref: 'team:sfconn', kind: 'integration', flow: 'add', name: 'Salesforce connection', desc: 'The signed-in connection the Salesforce tools use to read accounts, owners and opportunities.', publisher: 'Cogentiq', requester: 'Nina Foster', workspace: 'Finance', requestedAt: now - 5 * H + 6e4, usedBy: ['Salesforce account lookup'] },
     { ref: 'team:faq', kind: 'assistant', flow: 'add', name: 'Finance FAQ assistant', desc: 'Answers policy questions for the finance team from the handbook.', publisher: 'Cogentiq', requester: 'Priya Nair', workspace: 'Finance', requestedAt: now - 40 * 60000 },
     { ref: 'team:vendor', kind: 'agent', flow: 'publish', name: 'Vendor risk screener', desc: 'Screens new vendors against sanctions lists and payment history.', requester: 'Sofia Patel', workspace: 'Finance', requestedAt: now - 3 * H, industry: 'Banking & Financial Services', func: 'Finance', sharedSummary: '19 of 24 details shared', approvals: { xadm: { by: 'Priya Nair', at: now - 2.5 * H } } },
     { ref: 'team:splitter', kind: 'skill', flow: 'publish', name: 'Invoice line splitter', desc: 'Splits a combined invoice line into its cost centres.', requester: 'Marcus Diaz', workspace: 'Finance', requestedAt: now - 30 * H, industry: 'Cross-industry', func: 'Finance', approvals: { xadm: { by: 'Priya Nair', at: now - 29 * H }, iadm: { by: 'Hitesh Vijay', at: now - 26 * H } } },
@@ -107,6 +109,7 @@
     '.rq-tile--indigo{background-image:linear-gradient(225.24deg,#454de0 8.84%,#5860ed 54.42%,#c2c5fa 100%)}',
     '.rq-tile--orange{background-image:linear-gradient(225.24deg,#dd7c0e 8.84%,#fc9e24 54.42%,#fcd19c 100%)}',
     '.rq-tile--purple{background-image:linear-gradient(225.24deg,#8638e5 8.84%,#9747ff 54.42%,#e4ccff 100%)}',
+    '.rq-tile--cyan{background-image:linear-gradient(225.24deg,#0087a8 8.84%,#00a2c2 54.42%,#b6ecf7 100%)}',
     '.rq-tile--green{background-image:linear-gradient(225.24deg,#009951 8.84%,#14ae5c 54.42%,#aff4c6 100%)}',
     '.rq-segn{color:var(--text-teritiary)}',
     '.cq-seg > button.is-active .rq-segn{color:var(--text-secondary)}',
@@ -174,7 +177,7 @@
       if (typeof cqSegSync === 'function') requestAnimationFrame(function () { cqSegSync(seg); });
     }
     /* Every type has its tab, whether or not anything is in it yet. */
-    var kinds = ['agent', 'automation', 'assistant', 'tool', 'skill', 'guardrail'];
+    var kinds = ['agent', 'automation', 'assistant', 'tool', 'integration', 'skill', 'guardrail'];
     var FLOWS = [['all', 'All requests'], ['add', 'Adding to workspace'], ['publish', 'Sharing to Marketplace']];
     var flowName = FLOWS.filter(function (f) { return f[0] === V.flow; })[0][1];
     var chip = function (attr, v, label, n, on) { return '<button type="button" class="cqr-chip" data-rq-' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + (n != null ? ' <span class="n">' + n + '</span>' : '') + '</button>'; };
@@ -227,7 +230,8 @@
           (w.desc ? '<p style="margin:0;color:var(--text-secondary);font:400 13px/18px var(--font-geist)">' + E(w.desc) + '</p>' : '') +
           '<div><div class="cqr-kv"><span>Requested by</span><b>' + E(w.requester || 'Savio Govindu') + '</b></div>' +
             (w.flow === 'publish' ? (w.industry ? '<div class="cqr-kv"><span>Industry · Domain</span><b>' + E(w.industry + ' · ' + (w.func || '—')) + '</b></div>' : '')
-                                  : '<div class="cqr-kv"><span>Publisher</span><b>' + E(w.publisher || '—') + '</b></div>') + '</div>' +
+                                  : '<div class="cqr-kv"><span>Publisher</span><b>' + E(w.publisher || '—') + '</b></div>') +
+            (w.usedBy && w.usedBy.length ? '<div class="cqr-kv"><span>Used by tools</span><b>' + E(w.usedBy.join(', ')) + '</b></div>' : '') + '</div>' +
           (acts.length ? '<div class="rq-acts">' + acts.join('') + '</div>' : '') + '</div>' +
         '<div class="cqr-sec"><span class="cqr-sec__l">Review stages</span>' + CR.trackerHTML(w, { links: true }) + '</div>' +
       '</div>';
