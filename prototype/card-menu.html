@@ -1,0 +1,166 @@
+<!-- ══ Card menu ═══════════════════════════════════════════════════════
+     One ⋯ menu for every artifact, as in the CogentIQ marketplace:
+     Edit as new version · Duplicate · ─ · Share ›  (Share to marketplace,
+     Share to workspace). It replaces the per-page menus behind cards, list
+     rows and the side panel's more button. Edit and Duplicate still run the
+     page's own actions: the page's menu is opened out of sight and its
+     matching item is clicked, so drafts, builders and toasts behave as before. -->
+<style id="cqCardMenu">
+.cq-am { position: fixed; z-index: 1300; min-width: 220px; display: flex; flex-direction: column; padding: 6px; border-radius: 10px; box-sizing: border-box;
+  background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); box-shadow: var(--shadow-pop, 0 12px 32px rgba(0,0,0,.35)); }
+.cq-am[hidden] { display: none; }
+.cq-am button { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: none; box-sizing: border-box;
+  text-align: left; cursor: pointer; white-space: nowrap; font: 400 14px/20px var(--font-geist); letter-spacing: -0.4px; color: var(--text-primary);
+  transition: background var(--motion-fast, 140ms) var(--ease-standard, ease), color var(--motion-fast, 140ms) var(--ease-standard, ease); }
+.cq-am button > svg { flex: none; width: 16px; height: 16px; color: var(--text-teritiary); transition: color var(--motion-fast, 140ms) var(--ease-standard, ease); }
+.cq-am button:hover, .cq-am button:focus-visible, .cq-am button[aria-expanded="true"] { background: var(--backgrounds-seg-control-tabs-1, var(--backgrounds-card-bg-4)); outline: 0; }
+.cq-am button:hover > svg, .cq-am button:focus-visible > svg, .cq-am button[aria-expanded="true"] > svg { color: var(--text-secondary); }
+.cq-am button:active { background: var(--strokes-card-default); }
+.cq-am hr { border: 0; height: 1px; margin: 4px 2px; background: var(--strokes-line-1, var(--strokes-card-default)); }
+.cq-am .cq-am__chev { margin-left: auto; width: 16px; height: 16px; }
+.cq-am-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1400; transform: translate(-50%, 8px); opacity: 0; pointer-events: none; max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 14px; border-radius: 10px; background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default); box-shadow: var(--shadow-pop, 0 12px 32px rgba(0,0,0,.35));
+  color: var(--text-primary); font: 400 14px/20px var(--font-geist); transition: opacity var(--motion-base, 200ms) var(--ease-out, ease), transform var(--motion-base, 200ms) var(--ease-out, ease); }
+.cq-am-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+<script id="cqCardMenuJs">
+(function () {
+  if (window.CQCardMenu) return;
+  var ic = function (id, vb) { return '<svg viewBox="0 0 ' + (vb || 20) + ' ' + (vb || 20) + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+  var CHEV = '<svg class="cq-am__chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5l5 5-5 5"/></svg>';
+  /* every ⋯ trigger on the platform's artifact cards, rows and panels */
+  var TRIG = '[data-apact="more"], [data-agmore], [data-lpmore], [data-asmore], [data-asb="more"], button[data-more="1"], [data-vxmenu], [data-mxdots], ' +
+    '#cardArea .card .icon-btn-24, .panel-actions [aria-label="More actions"], #auPanel [aria-label="More actions"]';
+  var MENUS = '[role="menu"], .ap-menu, .agl-menu, .lp-menu, .mx-menu, .ax-menu, .as-menu, [class*="-menu"]';
+  var OPENCLS = ['is-open', 'open', 'is-on'];
+
+  var cm = document.createElement('div'); cm.className = 'cq-am'; cm.hidden = true; cm.setAttribute('role', 'menu'); cm.setAttribute('aria-label', 'Artifact options');
+  var sm = document.createElement('div'); sm.className = 'cq-am cq-am--sub'; sm.hidden = true; sm.setAttribute('role', 'menu'); sm.setAttribute('aria-label', 'Share');
+  sm.innerHTML = '<button type="button" role="menuitem" data-amto="marketplace">' + ic('ds-t-building-store', 24) + 'Share to marketplace</button>' +
+    '<button type="button" role="menuitem" data-amto="workspace">' + ic('ds-users') + 'Share to workspace</button>';
+  function mount() { if (!cm.isConnected) document.body.appendChild(cm); if (!sm.isConnected) document.body.appendChild(sm); }
+  var trig = null, name = '', smT = 0, bypass = false;
+
+  function shown(el) { if (!el.isConnected || el === cm || el === sm || cm.contains(el) || sm.contains(el)) return false; var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.hidden; }
+  function openMenus() { return [].filter.call(document.querySelectorAll(MENUS), shown); }
+  /* open the page's own menu for this trigger without showing it; returns its items and a closer */
+  function original(t) {
+    var before = openMenus(); bypass = true; try { t.click(); } finally { bypass = false; }
+    var ms = openMenus().filter(function (m) { return before.indexOf(m) < 0 && m.querySelector('button'); });
+    var btns = []; ms.forEach(function (m) { btns = btns.concat([].slice.call(m.querySelectorAll('button'))); });
+    var act = function (b) { return b.dataset.apm || b.dataset.mx || b.dataset.act || b.dataset.lpact || b.dataset.agact || b.dataset.asact || ''; };
+    var first = function (f) { return btns.filter(f)[0] || null; };
+    return {
+      find: function (kind) {
+        if (kind === 'dup') return first(function (b) { return /^Duplicate\b/i.test(label(b)) || /^(dup|duplicate)$/.test(act(b)); });
+        return first(function (b) { return /^(Edit\b.*\bas new version|Open draft|Continue draft.*|Edit)$/i.test(label(b)) || /^(edit|version)$/.test(act(b)); }) ||
+          /* no versioned edit on this item: its builder is the way to change it */
+          first(function (b) { return /^Open (in )?builder$/i.test(label(b)) || /^(open|builder)$/.test(act(b)); });
+      },
+      close: function () { ms.forEach(function (m) { if (!m.isConnected) return; var c = OPENCLS.filter(function (k) { return m.classList.contains(k); }); if (c.length) c.forEach(function (k) { m.classList.remove(k); }); else m.hidden = true; }); t.setAttribute('aria-expanded', 'false'); }
+    };
+  }
+  function label(b) { var l = b.querySelector('.cq-option__label'); return (l || b).textContent.replace(/\s+/g, ' ').trim(); }
+  function nameOf(t) {
+    var a = t.getAttribute('aria-label') || '', m = /^More (?:actions|options) for (.+)$/.exec(a);
+    if (m && m[1] !== 'this item') return m[1];
+    var host = t.closest('.ap-panel, [data-i], [data-index], .card, .agl-card, [data-lpkey], [data-agkey], .lp-row, tr, #auPanel, .panel');
+    var sels = ['.ap-title', '.card-title', '.agl-name', '.lp-name', '[class*="__name"]', '[class*="__title"]', '[class*="title"]', '[class*="name"]', 'b', 'strong'];
+    for (var i = 0; host && i < sels.length; i++) { var n = host.querySelector(sels[i]); if (n && n.textContent.trim()) return n.textContent.replace(/\s+/g, ' ').trim(); }
+    return 'this item';
+  }
+  var tEl = null, tT = 0;
+  function toast(msg) {
+    if (window.LX && typeof LX.toast === 'function') return LX.toast(msg);
+    if (!tEl) { tEl = document.createElement('div'); tEl.className = 'cq-am-toast'; tEl.setAttribute('role', 'status'); document.body.appendChild(tEl); }
+    tEl.textContent = msg; tEl.classList.add('is-on'); clearTimeout(tT); tT = setTimeout(function () { tEl.classList.remove('is-on'); }, 2800);
+  }
+
+  function place(el, r, side) {
+    var w = el.offsetWidth, h = el.offsetHeight, x, y;
+    if (side === 'right') { x = r.right + 4 + w > innerWidth - 8 ? r.left - w - 4 : r.right + 4; y = Math.min(r.top - 7, innerHeight - h - 8); }
+    else { x = Math.min(r.right - w, innerWidth - w - 8); y = r.bottom + 4 + h > innerHeight - 8 ? r.top - h - 4 : r.bottom + 4; }
+    el.style.left = Math.max(8, x) + 'px'; el.style.top = Math.max(8, y) + 'px';
+  }
+  function smClose() { clearTimeout(smT); sm.hidden = true; var b = cm.querySelector('[data-am="share"]'); if (b) b.setAttribute('aria-expanded', 'false'); }
+  function smOpen(focus) {
+    clearTimeout(smT); var b = cm.querySelector('[data-am="share"]'); if (!b) return;
+    b.setAttribute('aria-expanded', 'true'); if (sm.hidden) { sm.hidden = false; place(sm, b.getBoundingClientRect(), 'right'); }
+    if (focus) sm.querySelector('button').focus({ preventScroll: true });
+  }
+  function close(refocus) {
+    if (cm.hidden) return; smClose(); cm.hidden = true;
+    var t = trig; trig = null; if (t) { t.setAttribute('aria-expanded', 'false'); if (refocus && t.isConnected) t.focus({ preventScroll: true }); }
+  }
+  function open(t) {
+    mount();
+    if (trig === t && !cm.hidden) return close();
+    close();
+    /* the page's own label: drafts read "Open draft" */
+    var o = original(t), ed = o.find('edit'), edit = ed ? label(ed) : 'Edit as new version'; o.close();
+    if (/^Edit$/i.test(edit)) edit = 'Edit as new version';
+    trig = t; name = nameOf(t);
+    cm.innerHTML = '<button type="button" role="menuitem" data-am="edit">' + ic('ds-edit') + edit.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</button>' +
+      '<button type="button" role="menuitem" data-am="dup">' + ic('ds-copy') + 'Duplicate</button><hr>' +
+      '<button type="button" role="menuitem" data-am="share" aria-haspopup="menu" aria-expanded="false">' + ic('ds-share') + '<span>Share</span>' + CHEV + '</button>';
+    cm.hidden = false; t.setAttribute('aria-expanded', 'true');
+    place(cm, t.getBoundingClientRect());
+    cm.querySelector('button').focus({ preventScroll: true });
+  }
+  function act(kind) {
+    var t = trig, n = name; close();
+    if (!t || !t.isConnected) return;
+    var o = original(t), b = o.find(kind);
+    if (b) { b.click(); return; }
+    o.close();
+    if (kind === 'edit') {
+      var p = t.closest('.ap-panel, .ap-actions, .panel, #auPanel'), pb = p && p.querySelector('.ap-btn--primary, [data-apact="edit"], [data-apact="builder"]');
+      if (pb) return pb.click();
+      var row = t.closest('[data-lpkey], [data-agkey], .card, tr'); var ob = row && row.querySelector('[data-lpedit], [data-lpopen], [data-agopen]');
+      if (ob) return ob.click();
+      return toast('Editing ' + n + ' as a new version.');
+    }
+    toast('Duplicated ' + n + '.');
+  }
+
+  window.addEventListener('click', function (e) {
+    if (bypass) return;
+    var t = e.target.closest && e.target.closest(TRIG);
+    if (t && !cm.contains(t) && !sm.contains(t) && !t.closest('.cq-am')) { e.preventDefault(); e.stopImmediatePropagation(); open(t); return; }
+    var to = e.target.closest && e.target.closest('[data-amto]');
+    if (to && sm.contains(to)) {
+      e.preventDefault(); e.stopImmediatePropagation(); var n = name; close();
+      toast(to.dataset.amto === 'marketplace' ? 'Submitted ' + n + ' to the marketplace for review. It’s listed once it’s approved.' : 'Shared ' + n + ' with the workspace. Everyone in it can find and use it.');
+      return;
+    }
+    var a = e.target.closest && e.target.closest('[data-am]');
+    if (a && cm.contains(a)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (a.dataset.am === 'share') return sm.hidden ? smOpen(e.detail === 0) : smClose();
+      return act(a.dataset.am);
+    }
+    if (!cm.hidden && !cm.contains(e.target) && !sm.contains(e.target)) close();
+  }, true);
+  /* Share opens its submenu on hover, as in the marketplace */
+  document.addEventListener('mouseover', function (e) {
+    if (cm.hidden) return;
+    var s = e.target.closest && e.target.closest('[data-am="share"]');
+    if (s && cm.contains(s)) return smOpen();
+    if (sm.contains(e.target)) return clearTimeout(smT);
+    if (!sm.hidden) { clearTimeout(smT); smT = setTimeout(smClose, cm.contains(e.target) ? 60 : 220); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (cm.hidden) return;
+    var inSub = sm.contains(document.activeElement), box = inSub ? sm : cm;
+    var items = [].slice.call(box.querySelectorAll('button')), i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (inSub) { smClose(); cm.querySelector('[data-am="share"]').focus(); } else close(true); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var d = e.key === 'ArrowDown' ? 1 : -1; items[(i + d + items.length) % items.length].focus(); }
+    else if (e.key === 'ArrowRight' && document.activeElement && document.activeElement.dataset.am === 'share') { e.preventDefault(); smOpen(true); }
+    else if (e.key === 'ArrowLeft' && inSub) { e.preventDefault(); smClose(); cm.querySelector('[data-am="share"]').focus(); }
+    else if (e.key === 'Tab') close();
+  }, true);
+  window.addEventListener('scroll', function (e) { if (!cm.hidden && !cm.contains(e.target) && !sm.contains(e.target)) close(); }, true);
+  window.addEventListener('resize', function () { close(); });
+  window.CQCardMenu = { open: open, close: close };
+})();
+</script>
