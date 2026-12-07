@@ -104,6 +104,7 @@
     '.rq-stat span{color:var(--text-teritiary);font:400 12px/16px var(--font-geist)}',
     '.rq-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}',
     '.rq-sp{flex:1 1 auto}',
+    '.rq-filters{display:inline-flex;align-items:center;gap:8px}',
     '.rq-tile{flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff}',
     '.rq-tile svg{color:#fff}',
     '.rq-tile--blue{background-image:linear-gradient(225.24deg,#007be5 8.84%,#0d99ff 54.42%,#bde3ff 100%)}',
@@ -164,12 +165,13 @@
   ].join('\n');
   document.head.appendChild(css);
 
-  var V = { view: 'open', kind: 'all', flow: 'all', sel: null, dd: false };
+  var DF = CR.dateFilter;
+  var V = { view: 'open', kind: 'all', flow: 'all', sel: null, dd: false, date: DF.state() };
   var HUE = ['#5860ed', '#0d99ff', '#14ae5c', '#dd7c0e', '#9747ff', '#e91e63', '#00a2c2'];
   var hue = function (n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return HUE[h % HUE.length]; };
 
   function paint() {
-    var list = all();
+    var list = all().filter(function (w) { return DF.test(V.date, w.requestedAt); });
     var open = list.filter(function (w) { return stateOf(w)[0] === 'open'; });
     var hist = list.filter(function (w) { return stateOf(w)[0] === 'history'; });
     var ready = open.filter(function (w) { return stateOf(w)[1] === 'Ready'; }).length;
@@ -199,12 +201,12 @@
           var n = byKind.filter(function (w) { return f[0] === 'all' || flowOf(w) === f[0]; }).length;
           return '<button type="button" role="tab" data-rq-flow="' + f[0] + '" aria-selected="' + (V.flow === f[0]) + '">' + f[1] + ' <span class="n">' + n + '</span></button>';
         }).join('') + '</div>' +
-        '<span class="rq-sp"></span>' +
+        '<span class="rq-sp"></span><span class="rq-filters">' + DF.html(V.date) +
         '<div class="rq-dd"><button type="button" class="rq-dd__btn" data-rq-dd aria-haspopup="menu" aria-expanded="' + !!V.dd + '"><span class="l">Type</span>' + typeName +
           '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
           '<div class="rq-dd__menu" role="menu"' + (V.dd ? '' : ' hidden') + '>' + TYPES.map(function (t) {
             var n = base.filter(function (w) { return (t[0] === 'all' || kindOf(w) === t[0]) && (V.flow === 'all' || flowOf(w) === V.flow); }).length;
-            return '<button type="button" role="menuitemradio" aria-checked="' + (V.kind === t[0]) + '" data-rq-kind="' + t[0] + '"><span>' + t[1] + '</span><span class="n">' + n + '</span></button>'; }).join('') + '</div></div>' +
+            return '<button type="button" role="menuitemradio" aria-checked="' + (V.kind === t[0]) + '" data-rq-kind="' + t[0] + '"><span>' + t[1] + '</span><span class="n">' + n + '</span></button>'; }).join('') + '</div></div></span>' +
       '</div>' +
       (rows.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th>' + (wsCol ? '<th>Shared to</th>' : '') + '<th>Requested by</th><th>Requested</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
         rows.map(function (w) {
@@ -276,10 +278,11 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target, x;
+    if (t.closest('.cqd') || V.date.open) { if (V.dd) V.dd = false; if (DF.click(V.date, t, function () { paint(); })) return; }
     if ((x = t.closest('[data-rq-view]'))) { V.view = x.getAttribute('data-rq-view'); V.kind = 'all'; V.flow = 'all'; return paint(); }
     if ((x = t.closest('[data-rq-kind]'))) { V.kind = x.getAttribute('data-rq-kind'); V.dd = false; return paint(); }
     if ((x = t.closest('[data-rq-flow]'))) { V.flow = x.getAttribute('data-rq-flow'); return paint(); }
-    if (t.closest('[data-rq-dd]')) { V.dd = !V.dd; return paint(); }
+    if (t.closest('[data-rq-dd]')) { V.dd = !V.dd; V.date.open = false; return paint(); }
     if (V.dd && !t.closest('.rq-dd')) { V.dd = false; paint(); }
     if ((x = t.closest('[data-rq-add]'))) { e.stopPropagation(); return add(x.getAttribute('data-rq-add')); }
     if ((x = t.closest('[data-rq-withdraw]'))) { var r = x.getAttribute('data-rq-withdraw'); post({ cqWsRemove: r }); V.sel = null; say('The request was withdrawn.'); return setTimeout(paint, 150); }
@@ -287,7 +290,11 @@
     if (t.closest('[data-rq-close]')) { V.sel = null; return paint(); }
     if ((x = t.closest('[data-rq-open]'))) { V.sel = x.getAttribute('data-rq-open'); return paint(); }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && V.sel) { V.sel = null; paint(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && (V.date.open || V.dd)) { V.dd = false; if (V.date.open) DF.click(V.date, document.body, function () {}); V.date.open = false; return paint(); }
+    if (e.key === 'Escape' && V.sel) { V.sel = null; paint(); }
+  });
+  rootEl.addEventListener('mouseover', function (e) { if (V.date.open) DF.hover(V.date, rootEl, e.target); });
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'rqQ') { V.q = e.target.value; paint(); } });
   /* Open straight onto a request when another page sends you here. */
   window.addEventListener('message', function (e) {

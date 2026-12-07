@@ -315,6 +315,43 @@
     '.cqr-switch button[aria-selected="true"]{background:var(--backgrounds-card-bg-2);color:var(--text-primary);box-shadow:0 1px 2px rgba(18,18,18,.25)}',
     '.cqr-switch .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--backgrounds-card-bg-4);color:var(--text-secondary);font:500 11px/1 var(--font-geist)}',
     '.cqr-switch button[aria-selected="true"] .n{background:var(--backgrounds-badge-blue);color:var(--text-coloured-blue)}',
+    '.cqd{position:relative}',
+    '.cqd-btn{height:32px;display:inline-flex;align-items:center;gap:4px;padding:0 8px 0 12px;border-radius:var(--radius-md,8px);background:var(--backgrounds-card-bg-5,var(--backgrounds-card-bg-2));border:1px solid var(--strokes-line-3,var(--strokes-card-default));color:var(--text-secondary);cursor:pointer;white-space:nowrap;font:400 13px/18px var(--font-geist);letter-spacing:-.4px}',
+    '.cqd-btn span{padding:0 4px}',
+    '.cqd-btn svg{color:var(--text-teritiary);flex:none}',
+    '.cqd-btn:hover,.cqd-btn[aria-expanded="true"]{border-color:var(--strokes-card-selected)}',
+    '.cqd-btn.is-set{color:var(--text-primary)}',
+    '.cqd-pop{position:absolute;top:40px;right:0;z-index:60;display:flex;width:158px;padding:0;background:var(--backgrounds-card-bg-3);border:1px solid var(--strokes-card-default);border-radius:var(--radius-lg,12px);box-shadow:var(--shadow-pop,0 4px 8px rgba(0,0,0,.12),0 2px 16px rgba(33,33,33,.16));transition:width .18s cubic-bezier(.4,0,.2,1)}',
+    '.cqd-pop.is-wide{width:462px}',
+    '@media (prefers-reduced-motion:reduce){.cqd-pop{transition:none}}',
+    '.cqd-rail{width:156px;flex:none;display:flex;flex-direction:column;padding:8px 6px}',
+    '.cqd-pop.is-wide .cqd-rail{border-right:1px solid var(--strokes-line-3,var(--strokes-card-default))}',
+    '.cqd-preset{height:36px;padding:0 12px;border-radius:var(--radius-md,8px);display:flex;align-items:center;gap:8px;background:none;border:0;cursor:pointer;text-align:left;color:var(--text-primary);font:500 13px/18px var(--font-geist);letter-spacing:-.4px;transition:background .12s ease}',
+    '.cqd-preset:hover{background:var(--backgrounds-seg-control-tabs-1,var(--backgrounds-card-bg-4))}',
+    '.cqd-preset.is-picked,.cqd-preset--custom{color:var(--text-coloured-blue)}',
+    '.cqd-rule{height:1px;margin:8px 12px;background:var(--strokes-line-3,var(--strokes-card-default))}',
+    '.cqd-panel{flex:1 1 auto;min-width:0;padding:12px}',
+    '.cqd-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
+    '.cqd-lbl{display:block;margin-bottom:4px;color:var(--text-teritiary);font:400 12px/16px var(--font-geist)}',
+    '.cqd-field{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:var(--radius-md,8px);background:var(--backgrounds-type-default-bg-1,var(--backgrounds-card-bg-2));border:1px solid var(--strokes-line-3,var(--strokes-card-default));color:var(--text-primary);font:400 12px/1 var(--font-geist-mono,ui-monospace,monospace)}',
+    '.cqd-field svg{color:var(--text-teritiary);flex:none}',
+    '.cqd-field.is-active{border-color:var(--strokes-card-selected,#0d99ff)}',
+    '.cqd-field.is-empty{color:var(--text-teritiary)}',
+    '.cqd-cal{margin-top:14px}',
+    '.cqd-cal__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}',
+    '.cqd-cal__head b{color:var(--text-primary);font:500 13px/20px var(--font-geist)}',
+    '.cqd-nav{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:6px;color:var(--text-secondary);cursor:pointer}',
+    '.cqd-nav:hover{background:var(--backgrounds-card-bg-4);color:var(--text-primary)}',
+    '.cqd-dow,.cqd-grid{display:grid;grid-template-columns:repeat(7,1fr)}',
+    '.cqd-dow span{text-align:center;color:var(--text-teritiary);font:400 11px/14px var(--font-geist);padding-bottom:6px}',
+    '.cqd-cell{height:32px;border:0;background:none;cursor:pointer;color:var(--text-primary);font:400 12px/1 var(--font-geist);font-variant-numeric:tabular-nums}',
+    '.cqd-cell.is-out{color:var(--text-teritiary);opacity:.55}',
+    '.cqd-cell:hover:not(.is-in-range):not(.is-edge){background:var(--backgrounds-table-select);color:var(--text-coloured-blue);border-radius:var(--radius-md,8px)}',
+    '.cqd-cell.is-in-range{background:var(--backgrounds-table-select)}',
+    '.cqd-cell.is-edge{background:var(--backgrounds-button-primary);color:var(--text-button-white,#fff);border-radius:var(--radius-md,8px)}',
+    '.cqd-cell.is-edge.is-start:not(.is-end){border-radius:var(--radius-md,8px) 0 0 var(--radius-md,8px)}',
+    '.cqd-cell.is-edge.is-end:not(.is-start){border-radius:0 var(--radius-md,8px) var(--radius-md,8px) 0}',
+    '.cqr-filters{display:inline-flex;align-items:center;gap:8px}',
     '.cqr-dd{position:relative}',
     '.cqr-dd__btn{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-radius:8px;border:1px solid var(--strokes-card-default);background:var(--backgrounds-card-bg-2);color:var(--text-primary);cursor:pointer;font:500 13px/18px var(--font-geist)}',
     '.cqr-dd__btn:hover,.cqr-dd__btn[aria-expanded="true"]{border-color:var(--strokes-card-selected)}',
@@ -589,8 +626,111 @@
       ? '<circle cx="3.5" cy="8" r="1.6" stroke="currentColor" stroke-width="1.2"/><circle cx="12.5" cy="3.5" r="1.6" stroke="currentColor" stroke-width="1.2"/><circle cx="12.5" cy="8" r="1.6" stroke="currentColor" stroke-width="1.2"/><circle cx="12.5" cy="12.5" r="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M5.1 8h5.8M8 3.5h2.9M8 12.5h2.9M8 3.5v9" stroke="currentColor" stroke-width="1.2"/>'
       : '<rect x="3" y="5" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M8 5V2.8M6 9v.5M10 9v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>') + '</svg>';
   }
+  /* ── Date filter ───────────────────────────────────────────────
+     The design system's date range, as Monitoring has it: a preset rail,
+     and Custom range opening a month grid beside it. Pick a start, then
+     an end; the band between them follows the cursor until the second
+     click. Shared by the approvals queue and Marketplace requests. */
+  var DPRE = [['all', 'All time'], ['today', 'Today'], ['1w', 'Last 1 week'], ['1m', 'Last 1 month'], ['3m', 'Last 3 months'], ['6m', 'Last 6 months'], ['1y', 'Last 1 year']];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DIC = {
+    cal: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+    down: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    left: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 4 6 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    right: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  function dateState() { var v = new Date(); v.setDate(1); v.setHours(0, 0, 0, 0); return { p: 'all', open: false, custom: false, start: null, end: null, hover: null, view: v }; }
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var day = function (s) { return new Date(s + 'T00:00:00'); };
+  var dmy = function (d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
+  var short = function (d) { return d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); };
+  function dateLabel(D) {
+    if (D.p === 'custom' && D.start && D.end) return short(D.start) + ' – ' + short(D.end);
+    return (DPRE.filter(function (x) { return x[0] === D.p; })[0] || DPRE[0])[1];
+  }
+  /* Whether a time falls inside the chosen span. */
+  function dateIn(D, t) {
+    if (D.p === 'all' || (D.p === 'custom' && !(D.start && D.end))) return true;
+    t = t || Date.now();
+    if (D.p === 'custom') return t >= D.start.getTime() && t < D.end.getTime() + 864e5;
+    var from = new Date(); from.setHours(0, 0, 0, 0);
+    var back = { today: [0, 0], '1w': [0, 7], '1m': [1, 0], '3m': [3, 0], '6m': [6, 0], '1y': [12, 0] }[D.p];
+    from.setMonth(from.getMonth() - back[0]); from.setDate(from.getDate() - back[1]);
+    return t >= from.getTime();
+  }
+  function span(D) {
+    var other = D.end || (D.start ? D.hover : null);
+    if (!D.start) return [null, null];
+    if (!other) return [D.start, null];
+    return D.start <= other ? [D.start, other] : [other, D.start];
+  }
+  function calCells(D) {
+    var v = D.view, lead = new Date(v.getFullYear(), v.getMonth(), 1).getDay(), out = [], sp = span(D);
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(v.getFullYear(), v.getMonth(), 1 - lead + i);
+      if (i >= 35 && d.getMonth() !== v.getMonth()) break;
+      out.push('<button type="button" class="cqd-cell' + (d.getMonth() !== v.getMonth() ? ' is-out' : '') + bandCls(d, sp) + '" data-cqd-day="' + iso(d) + '">' + d.getDate() + '</button>');
+    }
+    return out.join('');
+  }
+  function bandCls(d, sp) {
+    var lo = sp[0], hi = sp[1], s = function (a, b) { return a && b && iso(a) === iso(b); }, c = '';
+    if (lo && hi && d > lo && d < hi) c += ' is-in-range';
+    if (s(d, lo) || s(d, hi)) c += ' is-edge';
+    if (s(d, lo)) c += ' is-start';
+    if (s(d, hi) || (s(d, lo) && !hi)) c += ' is-end';
+    return c;
+  }
+  function dateHTML(D) {
+    var sp = span(D);
+    return '<div class="cqd">' +
+      '<button type="button" class="cqd-btn' + (D.p !== 'all' ? ' is-set' : '') + '" data-cqd-toggle aria-haspopup="dialog" aria-expanded="' + D.open + '">' + DIC.cal + '<span>' + E(dateLabel(D)) + '</span>' + DIC.down + '</button>' +
+      (D.open ? '<div class="cqd-pop' + (D.custom ? ' is-wide' : '') + '" role="dialog" aria-label="Date range">' +
+        '<div class="cqd-rail">' + DPRE.map(function (x) { return '<button type="button" class="cqd-preset' + (D.p === x[0] ? ' is-picked' : '') + '" data-cqd-preset="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+          '<div class="cqd-rule"></div><button type="button" class="cqd-preset cqd-preset--custom' + (D.p === 'custom' ? ' is-picked' : '') + '" data-cqd-custom>' + DIC.cal + 'Custom range</button></div>' +
+        (D.custom ? '<div class="cqd-panel"><div class="cqd-inputs">' +
+            '<div><span class="cqd-lbl">Start date</span><div class="cqd-field' + (!sp[0] ? ' is-empty' : '') + (!D.start || D.end ? ' is-active' : '') + '">' + DIC.cal + '<span>' + (sp[0] ? dmy(sp[0]) : 'DD/MM/YYYY') + '</span></div></div>' +
+            '<div><span class="cqd-lbl">End date</span><div class="cqd-field' + (!D.end ? ' is-empty' : '') + (D.start && !D.end ? ' is-active' : '') + '">' + DIC.cal + '<span>' + (D.end ? dmy(sp[1]) : 'DD/MM/YYYY') + '</span></div></div></div>' +
+          '<div class="cqd-cal"><div class="cqd-cal__head"><button type="button" class="cqd-nav" data-cqd-month="-1" aria-label="Previous month">' + DIC.left + '</button><b>' + MONTHS[D.view.getMonth()] + ' ' + D.view.getFullYear() + '</b>' +
+            '<button type="button" class="cqd-nav" data-cqd-month="1" aria-label="Next month">' + DIC.right + '</button></div>' +
+            '<div class="cqd-dow">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' +
+            '<div class="cqd-grid" data-cqd-grid>' + calCells(D) + '</div></div></div>' : '') +
+      '</div>' : '') + '</div>';
+  }
+  /* Handles a click for the filter; returns true when it was one, and
+     calls repaint when the view changed. */
+  function dateClick(D, t, repaint) {
+    var x;
+    if (t.closest('[data-cqd-toggle]')) { D.open = !D.open; if (!D.open) dropHalf(D); repaint(); return true; }
+    if (!D.open) return false;
+    if ((x = t.closest('[data-cqd-preset]'))) { D.p = x.getAttribute('data-cqd-preset'); D.start = D.end = D.hover = null; D.custom = false; D.open = false; repaint(true); return true; }
+    if (t.closest('[data-cqd-custom]')) { D.custom = true; repaint(); return true; }
+    if ((x = t.closest('[data-cqd-month]'))) { D.view.setMonth(D.view.getMonth() + (+x.getAttribute('data-cqd-month'))); repaint(); return true; }
+    if ((x = t.closest('[data-cqd-day]'))) {
+      var d = day(x.getAttribute('data-cqd-day'));
+      if (!D.start || D.end) { D.start = d; D.end = null; D.hover = d; repaint(); }
+      else { var lo = D.start <= d ? D.start : d, hi = D.start <= d ? d : D.start; D.start = lo; D.end = hi; D.hover = null; D.p = 'custom'; repaint(true); }
+      return true;
+    }
+    if (t.closest('.cqd-pop')) return true;
+    D.open = false; dropHalf(D); repaint(); return false;
+  }
+  function dropHalf(D) { if (D.start && !D.end) { D.start = D.hover = null; } D.custom = D.p === 'custom'; }
+  /* Between the two clicks the band follows the cursor, repainting the
+     cells in place so the grid is never rebuilt under the pointer. */
+  function dateHover(D, root, t) {
+    var cell = t.closest && t.closest('[data-cqd-day]');
+    if (!cell || !D.start || D.end) return;
+    D.hover = day(cell.getAttribute('data-cqd-day'));
+    var sp = span(D);
+    root.querySelectorAll('[data-cqd-day]').forEach(function (c) {
+      var cls = bandCls(day(c.getAttribute('data-cqd-day')), sp);
+      ['is-in-range', 'is-edge', 'is-start', 'is-end'].forEach(function (k) { c.classList.toggle(k, cls.indexOf(' ' + k) >= 0); });
+    });
+    var f = root.querySelectorAll('.cqd-field span'); if (f[0]) f[0].textContent = dmy(sp[0]);
+  }
   function mountQueue(host, role) {
-    var Q = { role: role, view: 'waiting', flow: 'all', sel: null };
+    var Q = { role: role, view: 'waiting', flow: 'all', sel: null, date: dateState() };
     var drawer = document.createElement('aside');
     drawer.className = 'cqr-drawer'; drawer.setAttribute('aria-label', 'Request');
     document.body.appendChild(drawer);
@@ -610,12 +750,13 @@
     function rows() {
       return requests().filter(mine).filter(function (w) {
         if (Q.flow !== 'all' && flowKey(w) !== Q.flow) return false;
+        if (!dateIn(Q.date, w.requestedAt)) return false;
         return viewOf(w) === Q.view;
       }).sort(function (a, b) { return (b.requestedAt || 0) - (a.requestedAt || 0); });
     }
     /* Request type, as a dropdown: All by default. */
     function flowDD() {
-      var inView = requests().filter(mine).filter(function (w) { return viewOf(w) === Q.view; });
+      var inView = requests().filter(mine).filter(function (w) { return viewOf(w) === Q.view && dateIn(Q.date, w.requestedAt); });
       var cur = FLOWS.filter(function (f) { return f[0] === Q.flow; })[0];
       return '<div class="cqr-dd"><button type="button" class="cqr-dd__btn" data-cqr-dd aria-haspopup="menu" aria-expanded="' + !!Q.dd + '"><span class="l">Request</span>' + cur[1] +
         '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
@@ -626,7 +767,7 @@
     }
     function paint() {
       var n = { waiting: 0, progress: 0, history: 0 };
-      requests().filter(mine).forEach(function (w) { n[viewOf(w)]++; });
+      requests().filter(mine).filter(function (w) { return dateIn(Q.date, w.requestedAt); }).forEach(function (w) { n[viewOf(w)]++; });
       var list = rows();
       var chip = function (attr, v, label, n, on) { return '<button type="button" class="cqr-chip" data-cqr-' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + (n != null ? ' <span class="n">' + n + '</span>' : '') + '</button>'; };
       host.innerHTML = '<div class="cqr-q">' +
@@ -634,7 +775,7 @@
           [['waiting', 'Waiting on you'], ['progress', 'In progress'], ['history', 'History']].map(function (v) {
             return '<button type="button" role="tab" data-cqr-view="' + v[0] + '" aria-selected="' + (Q.view === v[0]) + '">' + v[1] + ' <span class="n">' + n[v[0]] + '</span></button>';
           }).join('') + '</div>' +
-          '<span class="cqr-sp"></span>' + flowDD() + '</div>' +
+          '<span class="cqr-sp"></span><span class="cqr-filters">' + dateHTML(Q.date) + flowDD() + '</span></div>' +
         (list.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th>' + (role === 'platform' ? '<th>Workspace</th>' : '') + '<th>Requested by</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
           list.map(function (w) {
             var s = stageOf(w), mineNow = s.state === 'waiting' && s.stages[s.i].role === role;
@@ -675,15 +816,17 @@
     }
     function onClick(e) {
       var t = e.target, x;
+      if (t.closest('.cqd') || Q.date.open) { if (Q.dd) Q.dd = false; if (dateClick(Q.date, t, function () { paint(); })) return; }
       if (Q.dd && !t.closest('.cqr-dd')) { Q.dd = false; if (!t.closest('[data-cqr-view], [data-cqr-row]')) return paint(); }
       if ((x = t.closest('[data-cqr-view]'))) { Q.view = x.getAttribute('data-cqr-view'); return paint(); }
       if ((x = t.closest('[data-cqr-flow]'))) { Q.flow = x.getAttribute('data-cqr-flow'); Q.dd = false; return paint(); }
-      if (t.closest('[data-cqr-dd]')) { Q.dd = !Q.dd; return paint(); }
+      if (t.closest('[data-cqr-dd]')) { Q.dd = !Q.dd; Q.date.open = false; return paint(); }
       if ((x = t.closest('[data-cqr-row]'))) { Q.sel = x.getAttribute('data-cqr-row'); return paint(); }
     }
     host.addEventListener('click', onClick);
-    document.addEventListener('click', function (e) { if (Q.dd && e.target.isConnected && !host.contains(e.target)) { Q.dd = false; paint(); } });
-    document.addEventListener('keydown', function (e) { if (Q.dd && e.key === 'Escape') { Q.dd = false; paint(); } });
+    document.addEventListener('click', function (e) { if ((Q.dd || Q.date.open) && e.target.isConnected && !host.contains(e.target)) { Q.dd = false; if (Q.date.open) { Q.date.open = false; dropHalf(Q.date); } paint(); } });
+    document.addEventListener('keydown', function (e) { if ((Q.dd || Q.date.open) && e.key === 'Escape') { Q.dd = false; if (Q.date.open) { Q.date.open = false; dropHalf(Q.date); } paint(); } });
+    host.addEventListener('mouseover', function (e) { if (Q.date.open) dateHover(Q.date, host, e.target); });
     drawer.addEventListener('click', function (e) {
       var t = e.target, x;
       if (t.closest('[data-cqr-close]')) { Q.sel = null; return paint(); }
@@ -727,7 +870,7 @@
     stagesOf: stagesOf, stageOf: stageOf, stateLabel: stateLabel, pill: pill, bars: bars, stepText: stepText, typeTag: typeTag, statusCell: statusCell,
     trackerHTML: trackerHTML, isPub: isPub, isWsShare: isWsShare, isOut: isOut, wsColor: wsColor, isDone: function (w) { return stageOf(w).state === 'done'; },
     isRejected: function (w) { return stageOf(w).state === 'rejected'; },
-    pendingFor: pendingFor, requests: requests, find: find, decide: decide, mountQueue: mountQueue,
+    dateFilter: { state: dateState, html: dateHTML, click: dateClick, hover: dateHover, test: dateIn }, pendingFor: pendingFor, requests: requests, find: find, decide: decide, mountQueue: mountQueue,
     addSamples: function (list) { SAMPLES = SAMPLES.concat(list.map(function (w) { w.sample = true; return w; })); emit(); },
     onChange: function (f) { subs.push(f); }, items: function () { return ITEMS; }, HOME: HOME
   };
