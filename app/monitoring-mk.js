@@ -30,13 +30,15 @@
   var pane = document.createElement('div');
   pane.className = 'mon-mk'; pane.id = 'monMk'; pane.hidden = true;
   pane.innerHTML = '<div class="mon-mk__intro"><h2>Marketplace approvals</h2>' +
-    '<p>As a workspace admin you approve stage 2 when this workspace shares to the Marketplace, and stage 5 when it adds something from it. ' +
+    '<p>As a workspace admin you approve stage 2 when this workspace shares to the Marketplace or to another workspace, and stage 5 when it adds something from the Marketplace. ' +
     'Policy checks and travel run on their own; the platform admin approves the other side in the Admin panel.</p></div><div id="monMkQ"></div>';
   act.parentNode.insertBefore(pane, act);
   var queue = CR.mountQueue($('monMkQ'), 'ws');
 
   var now = Date.now(), H = 3600000;
   CR.addSamples([
+    { ref: 'smp:shws', kind: 'agent', flow: 'share-ws', target: 'Marketing', name: 'Vendor Onboarding Checklist', desc: 'Walks a new vendor through tax forms, bank details and contract sign-off.',
+      requester: 'Priya Nair', workspace: 'Finance', requestedAt: now - 50 * 60000, model: 'GPT-4.1' },
     { ref: 'smp:expense', kind: 'agent', flow: 'add', name: 'Expense Policy Checker', desc: 'Checks expense claims against policy and explains anything it holds back.',
       publisher: 'Sofia Patel', requester: 'Nina Foster', workspace: 'Finance', requestedAt: now - 2 * H, model: 'GPT-4.1', shared: ['SharePoint'],
       approvals: { xadm: { by: 'Hitesh Vijay', at: now - 1.5 * H } } },

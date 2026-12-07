@@ -315,6 +315,17 @@
     '.cqr-switch button[aria-selected="true"]{background:var(--backgrounds-card-bg-2);color:var(--text-primary);box-shadow:0 1px 2px rgba(18,18,18,.25)}',
     '.cqr-switch .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--backgrounds-card-bg-4);color:var(--text-secondary);font:500 11px/1 var(--font-geist)}',
     '.cqr-switch button[aria-selected="true"] .n{background:var(--backgrounds-badge-blue);color:var(--text-coloured-blue)}',
+    '.cqr-dd{position:relative}',
+    '.cqr-dd__btn{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-radius:8px;border:1px solid var(--strokes-card-default);background:var(--backgrounds-card-bg-2);color:var(--text-primary);cursor:pointer;font:500 13px/18px var(--font-geist)}',
+    '.cqr-dd__btn:hover,.cqr-dd__btn[aria-expanded="true"]{border-color:var(--strokes-card-selected)}',
+    '.cqr-dd__btn .l{color:var(--text-teritiary);font-weight:400}',
+    '.cqr-dd__menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;padding:4px;border-radius:10px;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);box-shadow:0 8px 24px rgba(0,0,0,.3)}',
+    '.cqr-dd__menu[hidden]{display:none}',
+    '.cqr-dd__menu button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:left;color:var(--text-primary);font:400 13px/18px var(--font-geist);transition:background .12s ease}',
+    '.cqr-dd__menu button:hover{background:var(--backgrounds-seg-control-tabs-1)}',
+    '.cqr-dd__menu button .n{color:var(--text-teritiary)}',
+    '.cqr-dd__menu button[aria-checked="true"]{background:var(--backgrounds-button-tonal-1);color:var(--text-coloured-blue)}',
+    '.cqr-dd__menu button[aria-checked="true"] .n{color:inherit}',
     '.cqr-chip{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;cursor:pointer;background:none;border:1px solid var(--strokes-card-default);',
     '  color:var(--text-secondary);font:500 13px/18px var(--font-geist)}',
     '.cqr-chip .n{color:var(--text-teritiary);font-weight:400}',
@@ -594,11 +605,24 @@
       if (s.state === 'done' || s.state === 'rejected') return 'history';
       return s.state === 'waiting' && s.stages[s.i].role === role ? 'waiting' : 'progress';
     }
+    function flowKey(w) { return isWsShare(w) ? 'share-ws' : isPub(w) ? 'publish' : 'add'; }
+    var FLOWS = [['all', 'All'], ['publish', 'Share to marketplace'], ['share-ws', 'Share to workspace'], ['add', 'Add to workspace']];
     function rows() {
       return requests().filter(mine).filter(function (w) {
-        if (Q.flow !== 'all' && (isOut(w) ? 'publish' : 'add') !== Q.flow) return false;
+        if (Q.flow !== 'all' && flowKey(w) !== Q.flow) return false;
         return viewOf(w) === Q.view;
       }).sort(function (a, b) { return (b.requestedAt || 0) - (a.requestedAt || 0); });
+    }
+    /* Request type, as a dropdown: All by default. */
+    function flowDD() {
+      var inView = requests().filter(mine).filter(function (w) { return viewOf(w) === Q.view; });
+      var cur = FLOWS.filter(function (f) { return f[0] === Q.flow; })[0];
+      return '<div class="cqr-dd"><button type="button" class="cqr-dd__btn" data-cqr-dd aria-haspopup="menu" aria-expanded="' + !!Q.dd + '"><span class="l">Request</span>' + cur[1] +
+        '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+        '<div class="cqr-dd__menu" role="menu"' + (Q.dd ? '' : ' hidden') + '>' + FLOWS.map(function (f) {
+          var c = inView.filter(function (w) { return f[0] === 'all' || flowKey(w) === f[0]; }).length;
+          return '<button type="button" role="menuitemradio" aria-checked="' + (Q.flow === f[0]) + '" data-cqr-flow="' + f[0] + '"><span>' + f[1] + '</span><span class="n">' + c + '</span></button>';
+        }).join('') + '</div></div>';
     }
     function paint() {
       var n = { waiting: 0, progress: 0, history: 0 };
@@ -610,7 +634,7 @@
           [['waiting', 'Waiting on you'], ['progress', 'In progress'], ['history', 'History']].map(function (v) {
             return '<button type="button" role="tab" data-cqr-view="' + v[0] + '" aria-selected="' + (Q.view === v[0]) + '">' + v[1] + ' <span class="n">' + n[v[0]] + '</span></button>';
           }).join('') + '</div>' +
-          '<span class="cqr-sp"></span>' + chip('flow', 'all', 'All', null, Q.flow === 'all') + chip('flow', 'publish', 'Sharing to Marketplace', null, Q.flow === 'publish') + chip('flow', 'add', 'Adding to workspaces', null, Q.flow === 'add') + '</div>' +
+          '<span class="cqr-sp"></span>' + flowDD() + '</div>' +
         (list.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th>' + (role === 'platform' ? '<th>Workspace</th>' : '') + '<th>Requested by</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
           list.map(function (w) {
             var s = stageOf(w), mineNow = s.state === 'waiting' && s.stages[s.i].role === role;
@@ -651,11 +675,15 @@
     }
     function onClick(e) {
       var t = e.target, x;
+      if (Q.dd && !t.closest('.cqr-dd')) { Q.dd = false; if (!t.closest('[data-cqr-view], [data-cqr-row]')) return paint(); }
       if ((x = t.closest('[data-cqr-view]'))) { Q.view = x.getAttribute('data-cqr-view'); return paint(); }
-      if ((x = t.closest('[data-cqr-flow]'))) { Q.flow = x.getAttribute('data-cqr-flow'); return paint(); }
+      if ((x = t.closest('[data-cqr-flow]'))) { Q.flow = x.getAttribute('data-cqr-flow'); Q.dd = false; return paint(); }
+      if (t.closest('[data-cqr-dd]')) { Q.dd = !Q.dd; return paint(); }
       if ((x = t.closest('[data-cqr-row]'))) { Q.sel = x.getAttribute('data-cqr-row'); return paint(); }
     }
     host.addEventListener('click', onClick);
+    document.addEventListener('click', function (e) { if (Q.dd && e.target.isConnected && !host.contains(e.target)) { Q.dd = false; paint(); } });
+    document.addEventListener('keydown', function (e) { if (Q.dd && e.key === 'Escape') { Q.dd = false; paint(); } });
     drawer.addEventListener('click', function (e) {
       var t = e.target, x;
       if (t.closest('[data-cqr-close]')) { Q.sel = null; return paint(); }
