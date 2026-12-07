@@ -224,7 +224,10 @@
     '.cqs-menu[hidden]{display:none}',
     '.cqs-menu button{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer;font:400 14px/20px var(--font-geist);color:var(--text-primary)}',
     '.cqs-menu button svg{flex:none;color:var(--text-teritiary)}',
-    '.cqs-menu button:hover,.cqs-menu button:focus-visible{background:var(--backgrounds-card-bg-4);outline:0}',
+    '.cqs-menu button{transition:background .12s ease,color .12s ease}',
+    '.cqs-menu button:hover,.cqs-menu button:focus-visible{background:var(--backgrounds-seg-control-tabs-1);color:var(--text-primary);outline:0}',
+    '.cqs-menu button:hover svg,.cqs-menu button:focus-visible svg{color:var(--text-secondary)}',
+    '.cqs-menu button:active{background:var(--strokes-card-default)}',
     '@media (max-width:560px){.cqp-row{flex-direction:column}.cqp-grid{grid-template-columns:1fr}.cqp-res__p{padding-left:12px}}'
   ].join('\n');
   document.head.appendChild(css);
