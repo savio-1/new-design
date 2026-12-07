@@ -38,12 +38,37 @@
   }
   var PROVIDER = function (m) { m = String(m || '').toLowerCase(); return /gpt|openai|o1|o3/.test(m) ? 'OpenAI' : /claude|haiku|sonnet|opus/.test(m) ? 'Anthropic' : /gemini/.test(m) ? 'Google' : /mistral/.test(m) ? 'Mistral AI' : /llama/.test(m) ? 'Meta' : 'Model provider'; };
 
+  /* The integration (connection) an agent's tool runs on. Custom code tools have none. */
+  var TOOL_INT = [
+    [/form recognizer|ocr/i, 'Azure AI Document Intelligence', 'API integration'],
+    [/salesforce|account lookup|crm/i, 'Salesforce', 'CRM integration'],
+    [/inventory|purchase order|supplier|vendor|ledger|price list/i, 'SAP S/4HANA', 'ERP integration'],
+    [/ticket/i, 'ServiceNow', 'API integration'],
+    [/inbox|mail/i, 'Outlook mailbox', 'Messaging integration'],
+    [/log search|trace/i, 'Datadog', 'Observability integration'],
+    [/knowledge base/i, 'Confluence', 'Data integration'],
+    [/document|file|clause|redline|dataset/i, 'SharePoint', 'Data integration'],
+    [/http|json|schema|api/i, 'REST API connection', 'API integration']
+  ];
+  function toolIntegration(t) {
+    if (/forecast|custom/i.test(t)) return null;
+    for (var i = 0; i < TOOL_INT.length; i++) if (TOOL_INT[i][0].test(t)) return TOOL_INT[i].slice(1);
+    return [t + ' connection', 'API integration'];
+  }
+
   /* What goes up with each artifact, read off the artifact itself. */
   function resourcesOf(a) {
     var out = [];
     if (PAGE === 'agent') {
       out.push(res('agents', 'self', a.name, 'Standalone agent', 'agent'));
-      (a.tools || []).forEach(function (t, i) { out.push(res('tools', 't' + i, t, /forecast|custom/i.test(t) ? 'Custom tool' : 'API tool', /forecast|custom/i.test(t) ? 'customTool' : 'apiTool')); });
+      var ints = {};
+      (a.tools || []).forEach(function (t, i) {
+        var ig = toolIntegration(t);
+        out.push(res('tools', 't' + i, t, ig ? 'API tool' : 'Custom tool', ig ? 'apiTool' : 'customTool', ig ? { on: ig[0] } : null));
+        if (!ig) return;
+        if (ints[ig[0]]) { ints[ig[0]].used += ', ' + t; return; }
+        out.push(ints[ig[0]] = res('integrations', 'i' + i, ig[0], ig[1], 'apiInt', { used: t }));
+      });
       (a.skills || []).forEach(function (t, i) { out.push(res('skills', 's' + i, t, 'Skill', 'skill')); });
       (a.guards || []).forEach(function (t, i) { out.push(res('guardrails', 'g' + i, t, 'Guardrail', 'guardrail')); });
       if (a.model && a.model !== '—') out.push(res('models', 'm1', a.model, 'Model integration · ' + PROVIDER(a.model), 'modelInt'));
@@ -69,6 +94,7 @@
   var FUNCTIONS = ['Marketing', 'Sales', 'Finance', 'Human Resources', 'Operations', 'Customer Service', 'IT'];
   var TABS = [['agents', 'Agents'], ['tools', 'Tools'], ['integrations', 'Integrations'], ['models', 'Models'], ['skills', 'Skills'], ['guardrails', 'Guardrails']];
   var IC = {
+    search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7.25" cy="7.25" r="4.75" stroke="currentColor" stroke-width="1.5"/><path d="m10.75 10.75 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     close: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
     back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12 4.5 6.5 10l5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     down: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -166,9 +192,16 @@
     '.cqp-dd{display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer}',
     '.cqp-dd span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-teritiary)}',
     '.cqp-dd.has-value span{color:var(--text-primary)}',
-    '.cqp-menu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:5;max-height:220px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}',
+    '.cqp-menu{position:absolute;left:0;right:0;bottom:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;gap:4px;margin:0;padding:4px;list-style:none;background:var(--backgrounds-page-bg-2);border:1px solid var(--strokes-card-default);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}',
+    '.cqp-menu__q{position:relative;display:flex;align-items:center;flex:none}',
+    '.cqp-menu__q svg{position:absolute;left:10px;color:var(--text-teritiary);pointer-events:none}',
+    '.cqp-menu__q input{width:100%;box-sizing:border-box;padding:8px 12px 8px 32px;border-radius:6px;background:var(--backgrounds-type-default-bg-1,var(--backgrounds-card-bg-2));border:1px solid var(--strokes-type-focus,var(--strokes-card-selected,#0d99ff));color:var(--text-primary);font:400 14px/20px var(--font-geist);letter-spacing:-.56px;outline:none}',
+    '.cqp-menu__q input::placeholder{color:var(--text-teritiary)}',
+    '.cqp-menu__l{margin:0;padding:0;list-style:none;max-height:184px;overflow-y:auto}',
+    '.cqp-menu__empty{padding:8px;color:var(--text-teritiary);font:400 14px/20px var(--font-geist)}',
+    '.cqp-menu li.is-kb{background:var(--backgrounds-seg-control-tabs-1)}',
     '.cqp-menu li{padding:8px;border-radius:6px;cursor:pointer;font:400 14px/20px var(--font-geist)}',
-    '.cqp-menu li:hover{background:var(--backgrounds-card-bg-4)}',
+    '.cqp-menu li:hover{background:var(--backgrounds-seg-control-tabs-1);color:var(--text-primary)}',
     '.cqp-menu li.is-on{background:var(--backgrounds-button-tonal-1);color:var(--text-coloured-blue)}',
     '.cqp-cta{display:flex;align-items:center;gap:12px;width:100%;padding:12px;text-align:left;cursor:pointer;color:inherit;background:none;border:1px solid var(--strokes-card-default);border-radius:8px}',
     '.cqp-cta:hover{border-color:#5a5a5a;background:rgba(255,255,255,.03)}',
@@ -419,6 +452,14 @@
   }
   function close() { root.hidden = true; P = null; var ex = document.getElementById('cqpEx'); if (ex) ex.remove(); }
 
+  function ddOpts(key, all, val) {
+    var q = (P.q || '').trim().toLowerCase();
+    var hit = all.filter(function (v) { return !q || v.toLowerCase().indexOf(q) >= 0; });
+    if (!hit.length) return '<li class="cqp-menu__empty" role="presentation">Nothing matches “' + E(P.q) + '”</li>';
+    return hit.map(function (v, i) { return '<li role="option" class="' + (v === val ? 'is-on' : '') + (q && i === 0 ? ' is-kb' : '') + '" data-cqp-opt="' + key + '" data-v="' + E(v) + '">' + E(v) + '</li>'; }).join('');
+  }
+  var DD_ALL = { ws: function () { return WORKSPACES; }, industry: function () { return INDUSTRIES; }, func: function () { return FUNCTIONS; } };
+
   function paint() {
     if (!P) return;
     if (P.share) return paintShare();
@@ -427,7 +468,9 @@
     var dd = function (key, lbl, all, val) {
       return '<div class="cqp-f' + (P.err[key] ? ' has-error' : '') + '"><span class="cqp-f__l"><span>' + lbl + ' <span class="req">*</span></span></span>' +
         '<button type="button" class="cqp-in cqp-dd' + (val ? ' has-value' : '') + '" data-cqp-dd="' + key + '"><span>' + E(val || 'Select ' + lbl.toLowerCase()) + '</span>' + IC.down + '</button>' +
-        (P.dd === key ? '<ul class="cqp-menu' + (key === 'ws' ? ' cqp-menu--down' : '') + '" role="listbox">' + all.map(function (v) { return '<li role="option" class="' + (v === val ? 'is-on' : '') + '" data-cqp-opt="' + key + '" data-v="' + E(v) + '">' + E(v) + '</li>'; }).join('') + '</ul>' : '') +
+        (P.dd === key ? '<div class="cqp-menu' + (key === 'ws' ? ' cqp-menu--down' : '') + '">' +
+          '<label class="cqp-menu__q">' + IC.search + '<input type="text" data-cqp-q="' + key + '" placeholder="Search ' + lbl.toLowerCase() + '" value="' + E(P.q || '') + '" autocomplete="off" aria-label="Search ' + lbl.toLowerCase() + '" /></label>' +
+          '<ul class="cqp-menu__l" role="listbox" data-cqp-list="' + key + '">' + ddOpts(key, all, val) + '</ul></div>' : '') +
         '</div>';
     };
     $('cqpDlg').innerHTML =
@@ -450,7 +493,7 @@
           '<span class="txt"><span class="t">Customize what\'s shared ' + (P.dest === 'workspace' ? 'with ' + E(P.ws || 'the workspace') : 'to Marketplace') + '</span><span class="s">' + sum.html + '</span></span>' +
           '<span class="go">Customize ' + IC.right + '</span></button></div>' +
       '</div>' +
-      '<div class="cqp-ftr"><p class="cqp-hint">' + (P.dest === 'workspace' ? 'The workspace admin there approves it before people can run it.' : 'Goes to your workspace admin, then the platform admin, before it is listed.') + '</p><div class="cqp-acts">' +
+      '<div class="cqp-ftr"><p class="cqp-hint">' + (P.dest === 'workspace' ? 'Goes for admin approval before people can use it.' : 'Goes for admin approval before it\'s listed.') + '</p><div class="cqp-acts">' +
         '<button type="button" class="cqp-btn cqp-btn--tonal" data-cqpa="close">Cancel</button>' +
         '<button type="button" class="cqp-btn cqp-btn--primary" data-cqpa="publish">' + (P.dest === 'workspace' ? 'Share to workspace' : 'Share to marketplace') + '</button></div></div>';
     placeExample();
@@ -580,9 +623,9 @@
     if (!P) return;
     var t = e.target, b = t.closest('[data-cqpa]'), x;
     if (P.dd && !t.closest('[data-cqp-dd], .cqp-menu')) { P.dd = null; paint(); if (!b) return; }
-    if ((x = t.closest('[data-cqp-opt]'))) { P[x.dataset.cqpOpt] = x.dataset.v; P.err[x.dataset.cqpOpt] = false; P.dd = null; return paint(); }
+    if ((x = t.closest('[data-cqp-opt]'))) { P.q = ''; P[x.dataset.cqpOpt] = x.dataset.v; P.err[x.dataset.cqpOpt] = false; P.dd = null; return paint(); }
     if ((x = t.closest('[data-cqp-dest]'))) { P.dest = x.dataset.cqpDest; P.err = {}; P.dd = null; return paint(); }
-    if ((x = t.closest('[data-cqp-dd]'))) { P.dd = P.dd === x.dataset.cqpDd ? null : x.dataset.cqpDd; return paint(); }
+    if ((x = t.closest('[data-cqp-dd]'))) { P.dd = P.dd === x.dataset.cqpDd ? null : x.dataset.cqpDd; P.q = ''; paint(); var qi = root.querySelector('[data-cqp-q]'); if (qi) qi.focus({ preventScroll: true }); return; }
     if ((x = t.closest('[data-cqp-tab]'))) { P.tab = x.dataset.cqpTab; P.open = null; return paintShare(); }
     if ((x = t.closest('[data-cqp-res]'))) { P.open = P.open === x.dataset.cqpRes ? null : x.dataset.cqpRes; return paintShare(); }
     if (t === root) return close();
@@ -604,16 +647,31 @@
     if (t.dataset.cqpF) { var p = t.dataset.cqpF.split('|'); if (t.checked) P.on[p[0]].add(p[1]); else P.on[p[0]].delete(p[1]); return paintShare(); }
   });
   root.addEventListener('input', function (e) {
+    if (P && e.target.dataset.cqpQ) {
+      var k = e.target.dataset.cqpQ, ul = root.querySelector('[data-cqp-list="' + k + '"]');
+      P.q = e.target.value; if (ul) { ul.innerHTML = ddOpts(k, DD_ALL[k](), P[k]); ul.scrollTop = 0; }
+      return;
+    }
     if (!P || !e.target.dataset.cqpIn) return;
     P.about = e.target.value;
     if (P.err.about && P.about.trim()) { P.err.about = false; e.target.closest('.cqp-f').classList.remove('has-error'); }
+  });
+  root.addEventListener('keydown', function (e) {
+    if (!P || !e.target.dataset || !e.target.dataset.cqpQ) return;
+    var ul = root.querySelector('[data-cqp-list="' + e.target.dataset.cqpQ + '"]'); if (!ul) return;
+    var items = [].slice.call(ul.querySelectorAll('[data-cqp-opt]')), cur = ul.querySelector('.is-kb'), i = items.indexOf(cur);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!items.length) return;
+      i = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1);
+      if (cur) cur.classList.remove('is-kb'); items[i].classList.add('is-kb'); items[i].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { e.preventDefault(); if (cur || items.length === 1) (cur || items[0]).click(); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!cm.hidden) { e.stopPropagation(); return closeMenu(); }
     if (!P) return;
     e.stopPropagation();
-    if (P.dd) { P.dd = null; return paint(); }
+    if (P.dd) { P.dd = null; P.q = ''; return paint(); }
     if (P.share) { P.share = false; return paint(); }
     close();
   }, true);

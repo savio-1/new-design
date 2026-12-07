@@ -66,7 +66,6 @@
   var now = Date.now(), H = 3600000;
   var TEAM = [
     { ref: 'team:salesforce', kind: 'tool', flow: 'add', name: 'Salesforce account lookup', desc: 'Looks up an account, its owner and open opportunities in Salesforce.', publisher: 'Daniel Okafor', requester: 'Nina Foster', workspace: 'Finance', requestedAt: now - 5 * H, approvals: { xadm: { by: 'Hitesh Vijay', at: now - 4 * H } } },
-    { ref: 'team:sfconn', kind: 'integration', flow: 'add', name: 'Salesforce connection', desc: 'The signed-in connection the Salesforce tools use to read accounts, owners and opportunities.', publisher: 'Cogentiq', requester: 'Nina Foster', workspace: 'Finance', requestedAt: now - 5 * H + 6e4, usedBy: ['Salesforce account lookup'] },
     { ref: 'team:faq', kind: 'assistant', flow: 'add', name: 'Finance FAQ assistant', desc: 'Answers policy questions for the finance team from the handbook.', publisher: 'Cogentiq', requester: 'Priya Nair', workspace: 'Finance', requestedAt: now - 40 * 60000 },
     { ref: 'team:vendor', kind: 'agent', flow: 'publish', name: 'Vendor risk screener', desc: 'Screens new vendors against sanctions lists and payment history.', requester: 'Sofia Patel', workspace: 'Finance', requestedAt: now - 3 * H, industry: 'Banking & Financial Services', func: 'Finance', sharedSummary: '19 of 24 details shared', approvals: { xadm: { by: 'Priya Nair', at: now - 2.5 * H } } },
     { ref: 'team:splitter', kind: 'skill', flow: 'publish', name: 'Invoice line splitter', desc: 'Splits a combined invoice line into its cost centres.', requester: 'Marcus Diaz', workspace: 'Finance', requestedAt: now - 30 * H, industry: 'Cross-industry', func: 'Finance', approvals: { xadm: { by: 'Priya Nair', at: now - 29 * H }, iadm: { by: 'Hitesh Vijay', at: now - 26 * H } } },
@@ -177,7 +176,7 @@
       if (typeof cqSegSync === 'function') requestAnimationFrame(function () { cqSegSync(seg); });
     }
     /* Every type has its tab, whether or not anything is in it yet. */
-    var kinds = ['agent', 'automation', 'assistant', 'tool', 'integration', 'skill', 'guardrail'];
+    var kinds = ['agent', 'automation', 'assistant', 'tool', 'skill', 'guardrail'];
     var FLOWS = [['all', 'All requests'], ['add', 'Adding to workspace'], ['publish', 'Sharing to Marketplace']];
     var flowName = FLOWS.filter(function (f) { return f[0] === V.flow; })[0][1];
     var chip = function (attr, v, label, n, on) { return '<button type="button" class="cqr-chip" data-rq-' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + (n != null ? ' <span class="n">' + n + '</span>' : '') + '</button>'; };

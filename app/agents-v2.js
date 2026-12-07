@@ -399,6 +399,24 @@ select.agp__in { appearance: none; -webkit-appearance: none; cursor: pointer; }
 .agp__selwrap::after { content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -5px; border-right: 1.5px solid var(--text-teritiary); border-bottom: 1.5px solid var(--text-teritiary); transform: rotate(45deg); pointer-events: none; }
 .agp__in:focus { border-color: var(--strokes-type-focus); }
 .agp__in.is-bad { border-color: #f24822; }
+.agp__dd { position: relative; }
+.agp__ddbtn { display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; color: var(--text-teritiary); }
+.agp__ddbtn.is-set { color: var(--text-primary); }
+.agp__ddbtn > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agp__ddbtn > svg { flex: none; color: var(--text-secondary); }
+.agp__ddbtn.is-open { border-color: var(--strokes-type-focus); }
+.agp__dd .agb-dd { gap: 4px; overflow: visible; max-height: none; }
+.agp__dd--up .agb-dd { top: auto; bottom: calc(100% + 4px); }
+.agp__dd .agb-dd__search { position: relative; margin: 0; }
+.agp__dd .agb-dd__search svg { position: absolute; left: 10px; color: var(--text-teritiary); pointer-events: none; }
+.agp__dd .agb-dd__search input { width: 100%; padding: 7px 10px 7px 32px; border-radius: 6px; outline: 0; background: var(--backgrounds-type-default-bg-1);
+  border: 1px solid var(--strokes-type-focus); color: var(--text-primary); font: 400 13px/18px var(--font-geist); }
+.agp__dd .agb-dd__search input::placeholder { color: var(--text-teritiary); }
+.agp__ddl { max-height: 176px; overflow-y: auto; display: flex; flex-direction: column; }
+.agp__ddl .agb-dd__opt { font-size: 13px; line-height: 18px; transition: background .12s ease; }
+.agp__ddl .agb-dd__opt:hover, .agp__ddl .agb-dd__opt.is-kb { background: var(--backgrounds-seg-control-tabs-1); }
+.agp__ddl .agb-dd__opt .sub { flex: none; color: var(--text-teritiary); font-size: 12px; }
+.agp__ddl .agb-dd__empty { padding: 6px 8px; color: var(--text-teritiary); font: 400 13px/18px var(--font-geist); }
 .agp__err { color: #ff8a73; font: 400 12px/16px var(--font-geist); }
 :root[data-mode="light"] .agp__err { color: #dc3412; }
 .agp__chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1218,6 +1236,29 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
     document.body.appendChild(el);
     paintPublish();
   }
+  /* Dropdown with a search field (design-system select). opts: [[value, note]] */
+  var AGP_SEARCH = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7.25" cy="7.25" r="4.75" stroke="currentColor" stroke-width="1.5"/><path d="m10.75 10.75 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  var AGP_DOWN = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function agpOptsFor(key) { return key === 'ws' ? PUB_WS : CATS.map(function (c) { return [c, '']; }); }
+  function agpDDOpts(key) {
+    var q = (P.q || '').trim().toLowerCase(), val = P[key];
+    var hit = agpOptsFor(key).filter(function (o) { return !q || o[0].toLowerCase().indexOf(q) >= 0; });
+    if (!hit.length) return '<div class="agb-dd__empty">Nothing matches “' + E(P.q) + '”</div>';
+    return hit.map(function (o, i) {
+      return '<button type="button" role="option" aria-selected="' + (o[0] === val) + '" class="agb-dd__opt' + (o[0] === val ? ' is-on' : '') + (q && i === 0 ? ' is-kb' : '') + '" data-agp-opt="' + key + '" data-v="' + E(o[0]) + '">' +
+        '<span class="nm">' + E(o[0]) + '</span>' + (o[1] ? '<span class="sub">' + E(o[1]) + '</span>' : '') + (o[0] === val ? '<span class="ck">' + IC_CHECK + '</span>' : '') + '</button>';
+    }).join('');
+  }
+  function agpDD(key, noun, opts, val, bad) {
+    var open = P.dd === key, cur = opts.filter(function (o) { return o[0] === val; })[0];
+    return '<div class="agp__dd' + (key === 'cat' ? ' agp__dd--up' : '') + '">' +
+      '<button type="button" class="agp__in agp__ddbtn' + (val ? ' is-set' : '') + (open ? ' is-open' : '') + (bad ? ' is-bad' : '') + '" data-agp-dd="' + key + '" aria-haspopup="listbox" aria-expanded="' + open + '">' +
+        '<span>' + (val ? E(val) + (cur && cur[1] ? ' · ' + E(cur[1]) : '') : 'Select a ' + noun) + '</span>' + AGP_DOWN + '</button>' +
+      (open ? '<div class="agb-dd"><label class="agb-dd__search">' + AGP_SEARCH + '<input type="text" data-agp-q="' + key + '" placeholder="Search ' + noun + '" value="' + E(P.q || '') + '" autocomplete="off" aria-label="Search ' + noun + '" /></label>' +
+        '<div class="agp__ddl" role="listbox" data-agp-list="' + key + '">' + agpDDOpts(key) + '</div></div>' : '') +
+      '</div>';
+  }
+
   function paintPublish() {
     var el = byId('agp'); if (!el) return;
     var a = B.a;
@@ -1236,8 +1277,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
           ['Model · ' + (hasModel() ? a.model : 'none'), a.tools.length + ' tools', a.guards.length + ' guardrails', a.context.length + ' context sources']
             .map(function (t) { return '<span class="agp__chip">' + E(t) + '</span>'; }).join('') + '</div></div>' +
         '<div class="agp__f"><span class="agp__l"><span>Category <span class="req">*</span></span></span>' +
-          '<select class="agp__in' + (bad.cat ? ' is-bad' : '') + '" id="agpCat"><option value="">Select a category</option>' +
-          CATS.map(function (c) { return '<option' + (P.cat === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+          agpDD('cat', 'category', CATS.map(function (c) { return [c, '']; }), P.cat, bad.cat) +
           (bad.cat ? '<span class="agp__err">Choose a category</span>' : '') + '</div>' +
         '<div class="agp__f"><span class="agp__l"><span>Domains</span></span><div class="agp__chips">' +
           DOMS.map(function (d) { return '<button class="agp__chip' + (P.doms.indexOf(d) >= 0 ? ' is-on' : '') + '" data-dom="' + E(d) + '">' + E(d) + '</button>'; }).join('') + '</div></div>';
@@ -1246,9 +1286,7 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
       main =
         (P.where === 'workspace'
           ? '<div class="agp__f"><span class="agp__l"><span>Workspace <i style="color:#f24822;font-style:normal">*</i></span></span>' +
-              '<div class="agp__selwrap"><select class="agp__in" id="agpWs">' + PUB_WS.map(function (w) {
-                return '<option value="' + E(w[0]) + '"' + (P.ws === w[0] ? ' selected' : '') + '>' + E(w[0]) + (w[1] ? ' · ' + w[1] : '') + '</option>';
-              }).join('') + '</select></div>' +
+              agpDD('ws', 'workspace', PUB_WS, P.ws, false) +
               '<span style="color:var(--text-teritiary);font:400 12px/16px var(--font-geist)">Only workspaces you can share to are listed.</span></div>' : '') +
         (P.where === 'marketplace'
           ? '<div class="agp__f"><span class="agp__l"><span>Share with people who add it</span></span>' +
@@ -1400,13 +1438,31 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
     if (!P) return;
     if (e.target.id === 'agpName') { P.name = e.target.value; var c = byId('agp').querySelector('.agp__l small'); if (c) c.textContent = P.name.length + '/100'; byId('agp').querySelector('.agp__card b').textContent = P.name || 'Untitled agent'; }
     if (e.target.id === 'agpDesc') P.desc = e.target.value;
+    if (e.target.dataset && e.target.dataset.agpQ) { P.q = e.target.value; var l = byId('agp').querySelector('[data-agp-list]'); if (l) { l.innerHTML = agpDDOpts(e.target.dataset.agpQ); l.scrollTop = 0; } }
   });
+  document.addEventListener('keydown', function (e) {
+    if (!P || !P.dd || !byId('agp')) return;
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); P.dd = null; P.q = ''; paintPublish(); return; }
+    if (!e.target.dataset || !e.target.dataset.agpQ) return;
+    var l = byId('agp').querySelector('[data-agp-list]'); if (!l) return;
+    var items = [].slice.call(l.querySelectorAll('[data-agp-opt]')), cur = l.querySelector('.is-kb'), i = items.indexOf(cur);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!items.length) return;
+      i = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1);
+      if (cur) cur.classList.remove('is-kb'); items[i].classList.add('is-kb'); items[i].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { e.preventDefault(); if (cur || items.length === 1) (cur || items[0]).click(); }
+  }, true);
   document.addEventListener('change', function (e) { if (P && e.target.id === 'agpCat') P.cat = e.target.value; if (P && e.target.id === 'agpWs') P.ws = e.target.value; });
   /* Workspaces you can publish to, the one you are in first. */
   var PUB_WS = [['Finance', 'current'], ['Marketing', ''], ['Design systems', ''], ['Customer success', ''], ['Data platform', '']];
   window.addEventListener('resize', function () { if (root) wires(); });
 
   function onPublishClick(e) {
+    if (P && P.dd && !e.target.closest('.agp__dd')) { P.dd = null; P.q = ''; paintPublish(); }
+    var dd = e.target.closest('[data-agp-dd]'), op = e.target.closest('[data-agp-opt]');
+    if (dd) { P.dd = P.dd === dd.dataset.agpDd ? null : dd.dataset.agpDd; P.q = ''; paintPublish(); var qi = byId('agp').querySelector('[data-agp-q]'); if (qi) qi.focus({ preventScroll: true }); return; }
+    if (op) { P[op.dataset.agpOpt] = op.dataset.v; P.dd = null; P.q = ''; return paintPublish(); }
+    if (e.target.closest('.agp__dd')) return;
     var t = e.target.closest('[data-agp], [data-agp-step], [data-dom], [data-where], [data-share]');
     if (!t) { if (e.target.id === 'agp') { byId('agp').remove(); P = null; } return; }
     if (t.dataset.agp === 'close') { byId('agp').remove(); P = null; return; }
