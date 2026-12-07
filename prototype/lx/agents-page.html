@@ -176,7 +176,10 @@ const TAG_KW = [[/brand|campaign|content|newsletter|blog|lead|marketing/i, 'Mark
   [/data|sql|warehouse|analy|report|insight/i, 'Analytics'], [/onboard|hr\b|hiring|people|recruit/i, 'HR'], [/vendor|procure|supplier|purchase/i, 'Procurement'],
   [/meeting|summar|schedul|planner|calendar/i, 'Productivity'], [/sales|deal|pipeline|quote/i, 'Sales']];
 const TAG_FILL = ['Operations', 'Automation', 'Research', 'Internal', 'Customer', 'Productivity', 'Analytics'];
+/* Two agents carry no tags at all, as a real workspace would have */
+const untagged = () => new Set(L.all('agent').map(x => x.id).sort((x, y) => hash(x + ':none') - hash(y + ':none')).slice(0, 2));
 function tagsOf(e) {
+  if (untagged().has(e.id)) return [];
   const l = L.latest('agent', e.id), txt = `${l.cfg.name} ${l.cfg.goal || ''} ${l.cfg.desc || ''}`, h = hash(e.id);
   const out = [];
   TAG_KW.forEach(([re, t]) => { if (re.test(txt) && !out.includes(t)) out.push(t); });
@@ -233,7 +236,7 @@ function row(e, i) {
       <div class="agl-row__name"><div class="nm"><span class="agl-name">${esc(l.cfg.name)}</span><span class="agl-ver">${esc(l.tag)}</span>${d ? `<span class="agl-draft">Draft ${esc(d.tag)}</span>` : ''}</div>
       <span class="agl-row__desc">${esc(l.cfg.goal || l.cfg.desc || '')}</span></div></div></div>
     <div class="cq-cell" role="cell"><span class="cq-badge" data-tone="${TYPES[ty].tone}">${TYPES[ty].label}</span></div>
-    <div class="cq-cell agl-tags" role="cell">${(tg => tg.slice(0, 2).map(tagHTML).join('') + (tg.length > 2 ? `<span class="cq-tag cq-more agl-tag-more" tabindex="0" role="button" aria-label="${tg.length - 2} more tag: ${esc(tg.slice(2).join(', '))}" data-more="${esc(JSON.stringify(tg.slice(2)))}">+${tg.length - 2}</span>` : ''))(tagsOf(e))}</div>
+    <div class="cq-cell agl-tags" role="cell">${(tg => !tg.length ? '<span class="agl-cell--muted">—</span>' : tg.slice(0, 2).map(tagHTML).join('') + (tg.length > 2 ? `<span class="cq-tag cq-more agl-tag-more" tabindex="0" role="button" aria-label="${tg.length - 2} more tag: ${esc(tg.slice(2).join(', '))}" data-more="${esc(JSON.stringify(tg.slice(2)))}">+${tg.length - 2}</span>` : ''))(tagsOf(e))}</div>
     <div class="cq-cell agl-cell--model" role="cell">${modelCell(c)}</div>
     <div class="cq-cell agl-cell--by" role="cell"><img class="agl-av" src="${A.avatar}" width="20" height="20" alt=""><span>${esc(l.by)}</span></div>
     <div class="cq-cell agl-cell--end" role="cell"><button class="agl-more" data-agmore="${key}" aria-label="More actions for ${esc(l.cfg.name)}" aria-haspopup="menu"><img src="${A.options}" width="16" height="16" alt=""></button></div>
