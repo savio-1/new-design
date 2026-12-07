@@ -13,6 +13,10 @@
 .ap-desc__more:hover { text-decoration: underline; text-underline-offset: 2px; }
 .ap-desc__more:focus-visible { outline: 2px solid var(--strokes-type-focus); outline-offset: 2px; border-radius: 4px; }
 
+/* the eye that replaces the expand chevron never rotates */
+.ap-clamp__btn[data-apeye] svg { transform: none !important; color: var(--text-teritiary); }
+.ap-clamp__btn[data-apeye]:hover svg { color: var(--text-primary); }
+
 /* Share · Tonal-2 */
 .ap-btn--split[data-apact="share"] { background: var(--backgrounds-button-tonal-2); color: var(--text-button-tonal-2); }
 .ap-btn--split[data-apact="share"]:hover { background: var(--backgrounds-button-hover-tonal-2); color: var(--text-primary); }
@@ -62,8 +66,25 @@
     document.body.appendChild(s); var f = s.querySelector('textarea, [data-dlg-x]'); if (f) f.focus();
     return { el: s, close: close };
   }
+  /* Sample data: about half of the artifacts carry a longer description, so the
+     two-line clamp shows up across the prototype. Chosen by a hash of the
+     artifact's name, so the same artifact is always long or always short. */
+  var MORE = [
+    ' Every change is saved as a new version, so the agents, assistants and automations that use it stay pinned to the version they were tested with until their owners choose to move. The Versions tab shows what changed in each release and who published it.',
+    ' It is shared with the whole workspace and can be attached anywhere a compatible artifact is accepted. Usage, run history and the artifacts that depend on it are listed in this panel, so the impact of a change is clear before a new version is published.',
+    ' Owners review it each quarter against current policies and data sources. Before publishing a new version, test it with real inputs and check the artifacts that use it, since they keep the pinned version until they are updated.'
+  ];
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function lengthen(d) {
+    var panel = d.closest('.ap-panel'), t = panel && panel.querySelector('.ap-title'); if (!t) return;
+    var name = t.textContent.trim(); if (d._apLongFor === name) return; d._apLongFor = name;
+    var h = hash(name); if (h % 2) return;
+    var lh = parseFloat(getComputedStyle(d).lineHeight) || 20; if (d.scrollHeight > lh * 2 + 2) return; /* already long */
+    d.appendChild(document.createTextNode(MORE[(h >> 1) % MORE.length]));
+  }
   /* "…more" on descriptions longer than two lines */
   function clamp(d) {
+    if (d.closest('.ap-panel')) lengthen(d);
     /* the description's own text, without the "…more" button this adds */
     var own = [].filter.call(d.childNodes, function (n) { return n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('ap-desc__more')); }).map(function (n) { return n.textContent; }).join('');
     if (d._apClamp === own) return; d._apClamp = own;
@@ -74,10 +95,29 @@
     d.classList.add('is-clamp'); d.style.setProperty('--ap-desc-bg', bgOf(d.parentElement) || '');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ap-desc__more'; b.textContent = '…more'; b.setAttribute('aria-label', 'Read the full description');
     b.addEventListener('click', function (e) { e.stopPropagation(); var panel = d.closest('.ap-panel'); var t = panel && panel.querySelector('.ap-title');
-      dialog(t ? t.textContent.trim() : 'Description', '<p class="ap-dlg__text">' + esc(full) + '</p>', '<button class="ap-btn ap-btn--primary" data-dlg-close>Close</button>'); });
+      /* read-only: the × (or Esc, or a click outside) closes it, so no footer button */
+      dialog(t ? t.textContent.trim() : 'Description', '<p class="ap-dlg__text">' + esc(full) + '</p>'); });
     d.appendChild(b);
   }
-  function scan() { document.querySelectorAll('.ap-desc').forEach(function (d) { if (d.offsetParent) clamp(d); }); }
+  /* Long text rows (Goal, Backstory, Task instructions…) show an eye at the end
+     instead of the expand chevron; the eye opens the full text in a dialog, so
+     long values never push the panel open. */
+  var EYE = '<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><use href="#ds-show"/></svg>';
+  function eyes() {
+    document.querySelectorAll('.ap-clamp__btn:not([data-apeye])').forEach(function (b) {
+      b.setAttribute('data-apeye', ''); b.innerHTML = EYE;
+      var k = b.closest('.ap-row'); k = k && k.querySelector('.k'); var label = k ? k.textContent.trim() : 'text';
+      b.title = 'View full ' + label.toLowerCase(); b.setAttribute('aria-label', 'View the full ' + label.toLowerCase()); b.removeAttribute('aria-expanded');
+    });
+  }
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-apclamp]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var row = b.closest('.ap-row'), k = row && row.querySelector('.k'), t = row && row.querySelector('.ap-clamp__t');
+    var panel = b.closest('.ap-panel'), name = panel && panel.querySelector('.ap-title');
+    dialog((k ? k.textContent.trim() : 'Details') + (name ? ' · ' + name.textContent.trim() : ''), '<p class="ap-dlg__text">' + esc(t ? t.textContent.trim() : '') + '</p>');
+  }, true);
+  function scan() { document.querySelectorAll('.ap-desc').forEach(function (d) { if (d.offsetParent) clamp(d); }); eyes(); }
   new MutationObserver(function () { requestAnimationFrame(scan); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
   window.addEventListener('resize', function () { document.querySelectorAll('.ap-desc').forEach(function (d) { d._apClamp = null; }); scan(); });
   /* Test (Tonal-1) beside a section heading */
