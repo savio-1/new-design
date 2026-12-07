@@ -39,8 +39,20 @@
 
   /* ── The stages ── */
   function isPub(w) { return w.flow === 'publish'; }
+  /* Shared from your workspace straight to another workspace. */
+  function isWsShare(w) { return w.flow === 'share-ws'; }
+  function isOut(w) { return isPub(w) || isWsShare(w); }
   function stagesOf(w) {
     var ws = w.workspace || HOME;
+    if (isWsShare(w)) return [
+      { k: 'xpol', name: 'Export policy check', who: 'Workspace policy', auto: true,
+        checks: [['Sharing rules', 'Only the details marked shared leave the workspace'], ['Secrets', w.secrets && w.secrets.length ? 'Keys shared for ' + listAnd(w.secrets) + ' are allowed to leave' : 'No keys or sign-ins leave the workspace']] },
+      { k: 'xadm', name: 'Export admin approval', who: 'Workspace admin', role: 'ws', ws: ws },
+      { k: 'travel', name: 'Travel', who: 'Copied into the ' + (w.target || 'other') + ' workspace', auto: true },
+      { k: 'ipol', name: 'Import policy check', who: (w.target || 'Target') + ' workspace policy', auto: true,
+        checks: [['Integrations allowed', 'The integrations it uses are on the ' + (w.target || 'target') + ' allow-list'], ['Model allowed', (w.model || 'Its model') + ' is approved there']] },
+      { k: 'iadm', name: 'Import admin approval', who: (w.target || 'Target') + ' workspace admin', role: 'ws', ws: w.target }
+    ];
     return isPub(w) ? [
       { k: 'xpol', name: 'Export policy check', who: 'Workspace policy', auto: true,
         checks: [['Sharing rules', 'Only the details marked shared leave the workspace'], ['Secrets', w.secrets && w.secrets.length ? 'Keys shared for ' + listAnd(w.secrets) + ' are allowed to leave' : 'No keys or sign-ins leave the workspace'], ['Data classification', 'Nothing classified confidential is attached']] },
@@ -78,7 +90,7 @@
     }
     return { i: S.length, state: 'done', stages: S, times: times, ap: seen };
   }
-  function doneLabel(w) { return isPub(w) ? 'Live on the Marketplace' : 'Ready to add'; }
+  function doneLabel(w) { return isWsShare(w) ? 'Shared to ' + (w.target || 'the workspace') : isPub(w) ? 'Live on the Marketplace' : 'Ready to add'; }
   function stateLabel(w, s) {
     s = s || stageOf(w);
     if (s.state === 'done') return doneLabel(w);
@@ -103,7 +115,7 @@
   };
   /* The tag says only where it stands; the full line is its tooltip. */
   function shortLabel(w, s) {
-    if (s.state === 'done') return isPub(w) ? 'Live' : 'Ready';
+    if (s.state === 'done') return isWsShare(w) ? 'Shared' : isPub(w) ? 'Live' : 'Ready';
     if (s.state === 'rejected') return 'Rejected';
     if (s.state === 'waiting') return 'Waiting';
     return s.stages[s.i].k === 'travel' ? 'In transit' : 'Checking';
@@ -114,7 +126,7 @@
     var open = s.state !== 'done' && s.state !== 'rejected';
     return '<span class="cqr-stage__top">' + pill(w, s) + (open ? '<span class="cqr-stage__s">' + E(s.stages[s.i].name) + '</span>' : '') + '</span>';
   }
-  function typeTag(w) { return isPub(w) ? '<span class="cqr-type is-pub">' + IC.up + 'Share</span>' : '<span class="cqr-type is-add">' + IC.down + 'Add to workspace</span>'; }
+  function typeTag(w) { return isWsShare(w) ? '<span class="cqr-type is-pub">' + IC.up + 'Share to workspace</span>' : isPub(w) ? '<span class="cqr-type is-pub">' + IC.up + 'Share to marketplace</span>' : '<span class="cqr-type is-add">' + IC.down + 'Add to workspace</span>'; }
   function wsColor(n) { var c = { Finance: '#2f7bff', Marketing: '#7c5cff', Sales: '#e8632b', Support: '#159f7a', 'Customer success': '#159f7a', 'Design systems': '#e8632b' }; return c[n] || '#5a5a5a'; }
   function pill(w, s) {
     s = s || stageOf(w);
@@ -145,7 +157,7 @@
       return '<li class="cqr-step ' + c + '"><span class="cqr-sd">' + dot + '</span><span class="cqr-step__b"><span class="cqr-step__t">' + title +
         (time ? '<span class="cqr-time">' + time + '</span>' : '') + '</span>' + (sub ? '<span class="cqr-step__s">' + E(sub) + '</span>' : '') + (extra || '') + '</span></li>';
     };
-    var html = '<ol class="cqr-steps">' + step('is-done', SD.check, isPub(w) ? 'Submitted' : 'Requested', clock(t0), 'by ' + (w.requester || 'you'));
+    var html = '<ol class="cqr-steps">' + step('is-done', SD.check, isOut(w) ? 'Submitted' : 'Requested', clock(t0), 'by ' + (w.requester || 'you'));
     s.stages.forEach(function (st, j) {
       var c = s.state === 'done' || j < s.i ? 'is-done' : j === s.i ? (s.state === 'waiting' ? 'is-wait' : s.state === 'rejected' ? 'is-rej' : 'is-now') : 'is-todo';
       var dot = c === 'is-done' ? SD.check : c === 'is-wait' ? SD.clock : c === 'is-rej' ? SD.x : '';
@@ -177,7 +189,7 @@
 
   /* ── Who has to act ── */
   function all() { return ITEMS.concat(SAMPLES); }
-  function requests() { return all().filter(function (w) { return isPub(w) || w.status === 'requested' || w.approvals; }); }
+  function requests() { return all().filter(function (w) { return isOut(w) || w.status === 'requested' || w.approvals; }); }
   function pendingFor(role) {
     return requests().filter(function (w) { var s = stageOf(w); return s.state === 'waiting' && s.stages[s.i].role === role; });
   }
@@ -377,7 +389,7 @@
         var who = w.requester || 'Savio Govindu';
         return '<button type="button" class="cqr-mi" data-cqr-open="' + (x.role === 'platform' ? 'admin' : 'monitoring') + '|' + E(w.ref) + '">' +
           '<span class="av" style="background:' + hue(who) + '">' + E(who[0]) + '</span>' +
-          '<span class="tx"><span><b>' + E(who) + '</b> ' + (isPub(w) ? 'wants to share ' : 'wants to add ') + '<b>' + E(w.name) + '</b>' + (isPub(w) ? ' to the Marketplace' : ' to ' + (w.workspace || HOME)) + '</span>' +
+          '<span class="tx"><span><b>' + E(who) + '</b> ' + (isOut(w) ? 'wants to share ' : 'wants to add ') + '<b>' + E(w.name) + '</b>' + (isWsShare(w) ? ' to the ' + E(w.target) + ' workspace' : isPub(w) ? ' to the Marketplace' : ' to ' + (w.workspace || HOME)) + '</span>' +
           '<small>' + E(s.stages[s.i].name) + ' · as ' + (x.role === 'platform' ? 'platform admin' : 'workspace admin') + '</small></span></button>';
       }).join('') : '<div class="cqr-empty">Nothing waiting on you</div>');
   }
@@ -408,7 +420,7 @@
   var themePref = null;
   /* What the workspace has open with the Marketplace, for the menu line. */
   function openCount() {
-    return ITEMS.filter(function (w) { var st = stageOf(w); return (isPub(w) && st.state !== 'done' && st.state !== 'rejected') || (!isPub(w) && w.status === 'requested' && st.state !== 'rejected'); }).length;
+    return ITEMS.filter(function (w) { var st = stageOf(w); return (isOut(w) && st.state !== 'done' && st.state !== 'rejected') || (!isOut(w) && w.status === 'requested' && st.state !== 'rejected'); }).length;
   }
   /* A red dot on the avatar while anything is pending. */
   function avatarEl() { return document.querySelector('.cq-pm-trigger') || document.querySelector('.hdr-avatar, .ad-avatar'); }
@@ -584,7 +596,7 @@
     }
     function rows() {
       return requests().filter(mine).filter(function (w) {
-        if (Q.flow !== 'all' && (isPub(w) ? 'publish' : 'add') !== Q.flow) return false;
+        if (Q.flow !== 'all' && (isOut(w) ? 'publish' : 'add') !== Q.flow) return false;
         return viewOf(w) === Q.view;
       }).sort(function (a, b) { return (b.requestedAt || 0) - (a.requestedAt || 0); });
     }
@@ -623,7 +635,7 @@
       drawer.innerHTML = '<div class="cqr-drawer__head">' + pill(w) + '<button type="button" class="cqr-drawer__x" data-cqr-close aria-label="Close">' + IC.x.replace('width="12" height="12"', 'width="18" height="18"') + '</button></div>' +
         '<div class="cqr-drawer__body">' +
           '<div class="cqr-sec"><span class="cqr-art"><span class="ic">' + artIcon(w.kind) + '</span><span class="tx"><b style="font-size:16px;line-height:24px">' + E(w.name) + '</b>' +
-            '<small>' + (w.kind === 'automation' ? 'Automation' : 'Agent') + ' · ' + (isPub(w) ? E(w.workspace || HOME) + ' → Marketplace' : 'Marketplace → ' + E(w.workspace || HOME)) + '</small></span></span>' +
+            '<small>' + (w.kind === 'automation' ? 'Automation' : 'Agent') + ' · ' + (isWsShare(w) ? E(w.workspace || HOME) + ' → ' + E(w.target) : isPub(w) ? E(w.workspace || HOME) + ' → Marketplace' : 'Marketplace → ' + E(w.workspace || HOME)) + '</small></span></span>' +
             '<div>' +
               (isPub(w) ? '<div class="cqr-kv"><span>Industry · Domain</span><b>' + E((w.industry || '—') + ' · ' + (w.func || '—')) + '</b></div>' +
                           '<div class="cqr-kv"><span>Shared</span><b>' + E(String(w.sharedSummary || '—').split(' · ')[0]) + '</b></div>'
@@ -685,7 +697,7 @@
 
   window.cqReview = {
     stagesOf: stagesOf, stageOf: stageOf, stateLabel: stateLabel, pill: pill, bars: bars, stepText: stepText, typeTag: typeTag, statusCell: statusCell,
-    trackerHTML: trackerHTML, isPub: isPub, isDone: function (w) { return stageOf(w).state === 'done'; },
+    trackerHTML: trackerHTML, isPub: isPub, isWsShare: isWsShare, isOut: isOut, wsColor: wsColor, isDone: function (w) { return stageOf(w).state === 'done'; },
     isRejected: function (w) { return stageOf(w).state === 'rejected'; },
     pendingFor: pendingFor, requests: requests, find: find, decide: decide, mountQueue: mountQueue,
     addSamples: function (list) { SAMPLES = SAMPLES.concat(list.map(function (w) { w.sample = true; return w; })); emit(); },

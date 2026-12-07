@@ -594,9 +594,15 @@
     if (P.dest === 'workspace') {
       P.err = { ws: !P.ws };
       if (P.err.ws) return paint();
-      var nm = P.a.name, ws = P.ws, shared = summary().text.split(' · ')[0];
+      var wa = P.a, ws = P.ws, t0 = Date.now();
+      var wsSecrets = P.res.filter(function (r) { return r.fields.some(function (f) { return f.why === 'Secret' && P.on[r.id].has(f.k); }); }).map(function (r) { return r.name; });
+      var wsItem = { ref: 'shws:' + PAGE + ':' + wa.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + ':' + t0, kind: PAGE, flow: 'share-ws', target: ws,
+        name: wa.name, desc: wa.desc, publisher: 'You', requester: 'Savio Govindu', workspace: 'Finance', model: wa.model || undefined,
+        secrets: wsSecrets, sharedSummary: summary().text, requestedAt: t0, added: t0, needs: [], config: { done: {} } };
+      if (inShell) parent.postMessage({ cqWsAdd: wsItem }, '*');
       close();
-      return say(nm + ' was sent to the ' + ws + ' workspace with ' + shared + '. Its workspace admin approves it before people there can run it.');
+      return say(wa.name + ' was sent to the ' + ws + ' workspace. It goes for admin approval before people there can use it.',
+        { label: 'Track', run: function () { if (window.mkwsTrack) window.mkwsTrack(wsItem.ref); } });
     }
     P.err = { about: !P.about.trim(), industry: !P.industry, func: !P.func };
     if (P.err.about || P.err.industry || P.err.func) return paint();

@@ -412,7 +412,7 @@
   }
   function wsByRef(ref) { for (var i = 0; i < WS.length; i++) if (WS[i].ref === ref) return WS[i]; return null; }
   /* In the workspace: added, past review. Requested: still on its way. */
-  function mine() { return WS.filter(function (w) { return w.kind === PAGE && w.flow !== 'publish' && (w.status || 'added') === 'added'; }).sort(function (a, b) { return (b.added || 0) - (a.added || 0); }); }
+  function mine() { return WS.filter(function (w) { return w.kind === PAGE && w.flow !== 'publish' && w.flow !== 'share-ws' && (w.status || 'added') === 'added'; }).sort(function (a, b) { return (b.added || 0) - (a.added || 0); }); }
   /* Requests both ways: taking an artifact from the Marketplace into the
      workspace, and publishing one of the workspace's own to the Marketplace. */
   function isPub(w) { return w.flow === 'publish'; }

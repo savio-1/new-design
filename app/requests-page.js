@@ -69,19 +69,22 @@
     { ref: 'team:faq', kind: 'assistant', flow: 'add', name: 'Finance FAQ assistant', desc: 'Answers policy questions for the finance team from the handbook.', publisher: 'Cogentiq', requester: 'Priya Nair', workspace: 'Finance', requestedAt: now - 40 * 60000 },
     { ref: 'team:vendor', kind: 'agent', flow: 'publish', name: 'Vendor risk screener', desc: 'Screens new vendors against sanctions lists and payment history.', requester: 'Sofia Patel', workspace: 'Finance', requestedAt: now - 3 * H, industry: 'Banking & Financial Services', func: 'Finance', sharedSummary: '19 of 24 details shared', approvals: { xadm: { by: 'Priya Nair', at: now - 2.5 * H } } },
     { ref: 'team:splitter', kind: 'skill', flow: 'publish', name: 'Invoice line splitter', desc: 'Splits a combined invoice line into its cost centres.', requester: 'Marcus Diaz', workspace: 'Finance', requestedAt: now - 30 * H, industry: 'Cross-industry', func: 'Finance', approvals: { xadm: { by: 'Priya Nair', at: now - 29 * H }, iadm: { by: 'Hitesh Vijay', at: now - 26 * H } } },
+    { ref: 'team:expense', kind: 'agent', flow: 'share-ws', target: 'Marketing', name: 'Expense policy checker', desc: 'Checks expense claims against the travel and spend policy before they are approved.', requester: 'Priya Nair', workspace: 'Finance', requestedAt: now - 90 * 60000 },
+    { ref: 'team:digest', kind: 'automation', flow: 'share-ws', target: 'Customer success', name: 'Weekly AR digest', desc: 'Sends a Monday summary of overdue invoices by account owner.', requester: 'Sofia Patel', workspace: 'Finance', requestedAt: now - 46 * H, approvals: { xadm: { by: 'Priya Nair', at: now - 45 * H }, iadm: { by: 'Ana Ruiz', at: now - 40 * H } } },
     { ref: 'team:pii', kind: 'guardrail', flow: 'add', name: 'PII redaction', desc: 'Masks names, emails and account numbers in every result.', publisher: 'Cogentiq', requester: 'Arjun Mehta', workspace: 'Finance', requestedAt: now - 50 * H, approvals: { xadm: { by: 'Hitesh Vijay', at: now - 49 * H, rejected: true, note: 'Use the workspace’s own PII rule instead' } } },
     { ref: 'team:recon', kind: 'automation', flow: 'add', name: 'Bank reconciliation run', desc: 'Matches bank lines to ledger entries every morning and flags the rest.', publisher: 'Lena Brooks', requester: 'Marcus Diaz', workspace: 'Finance', requestedAt: now - 72 * H, status: 'added', approvals: { xadm: { by: 'Hitesh Vijay', at: now - 71 * H }, iadm: { by: 'Priya Nair', at: now - 70 * H } } }
   ];
   TEAM.forEach(function (w) { w.sample = true; w.status = w.status || (w.flow === 'add' ? 'requested' : undefined); w.team = true; });
 
   function all() {
-    var mine = CR.items().filter(function (w) { return w.flow === 'publish' || w.status === 'requested' || (w.status === 'added' && w.requestedAt); });
+    var mine = CR.items().filter(function (w) { return w.flow === 'publish' || w.flow === 'share-ws' || w.status === 'requested' || (w.status === 'added' && w.requestedAt); });
     return mine.concat(TEAM).sort(function (a, b) { return (b.requestedAt || 0) - (a.requestedAt || 0); });
   }
   /* Open, or history: live, added or rejected. */
   function stateOf(w) {
     var s = CR.stageOf(w);
     if (s.state === 'rejected') return ['history', 'Rejected', s];
+    if (w.flow === 'share-ws') return s.state === 'done' ? ['history', 'Shared', s] : ['open', null, s];
     if (w.flow === 'publish') return s.state === 'done' ? ['history', 'Live', s] : ['open', null, s];
     if (w.status === 'added') return ['history', 'Added', s];
     return ['open', s.state === 'done' ? 'Ready' : null, s];
@@ -170,7 +173,8 @@
     var q = (V.q || '').toLowerCase();
     var match = function (w) { return !q || (w.name + ' ' + (w.requester || 'Savio Govindu') + ' ' + (w.publisher || '') + ' ' + KIND[kindOf(w)][0]).toLowerCase().indexOf(q) >= 0; };
     var base = (V.view === 'open' ? open : hist).filter(match);
-    var rows = base.filter(function (w) { return (V.kind === 'all' || kindOf(w) === V.kind) && (V.flow === 'all' || (w.flow === 'publish' ? 'publish' : 'add') === V.flow); });
+    var flowOf = function (w) { return w.flow === 'publish' || w.flow === 'share-ws' ? w.flow : 'add'; };
+    var rows = base.filter(function (w) { return (V.kind === 'all' || kindOf(w) === V.kind) && (V.flow === 'all' || flowOf(w) === V.flow); });
     var seg = $('rqSeg');
     if (seg) {
       $('rqNOpen').textContent = open.length; $('rqNHist').textContent = hist.length;
@@ -179,9 +183,10 @@
     }
     /* Tabs split by what is being asked for; the type sits in a dropdown on the right. */
     var kinds = ['agent', 'automation', 'assistant', 'tool', 'skill', 'guardrail'];
-    var flowOf = function (w) { return w.flow === 'publish' ? 'publish' : 'add'; };
     var byKind = base.filter(function (w) { return V.kind === 'all' || kindOf(w) === V.kind; });
-    var FLOWS = [['all', 'All'], ['publish', 'Share'], ['add', 'Add to workspace']];
+    var FLOWS = [['all', 'All'], ['publish', 'Share to marketplace'], ['share-ws', 'Share to workspace'], ['add', 'Add to workspace']];
+    var wsCol = V.flow === 'share-ws';
+    var wsChip = function (n) { return '<span class="cqr-ws"><span class="av" style="background:' + CR.wsColor(n) + '">' + E(n[0]) + '</span>' + E(n) + '</span>'; };
     var TYPES = [['all', 'All types']].concat(kinds.map(function (k) { return [k, KIND[k][1]]; }));
     var typeName = TYPES.filter(function (t) { return t[0] === V.kind; })[0][1];
     var chip = function (attr, v, label, n, on) { return '<button type="button" class="cqr-chip" data-rq-' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + (n != null ? ' <span class="n">' + n + '</span>' : '') + '</button>'; };
@@ -198,14 +203,15 @@
             var n = base.filter(function (w) { return (t[0] === 'all' || kindOf(w) === t[0]) && (V.flow === 'all' || flowOf(w) === V.flow); }).length;
             return '<button type="button" role="menuitemradio" aria-checked="' + (V.kind === t[0]) + '" data-rq-kind="' + t[0] + '"><span>' + t[1] + '</span><span class="n">' + n + '</span></button>'; }).join('') + '</div></div>' +
       '</div>' +
-      (rows.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th><th>Requested by</th><th>Requested</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
+      (rows.length ? '<table class="cqr-table"><thead><tr><th>Artifact</th>' + (wsCol ? '<th>Shared to</th>' : '') + '<th>Requested by</th><th>Requested</th><th>Status</th><th>Request</th><th></th></tr></thead><tbody>' +
         rows.map(function (w) {
           var st = stateOf(w), s = st[2], who = w.requester || 'Savio Govindu';
-          var status = st[1] === 'Live' || st[1] === 'Added' ? '<span class="rq-end is-ok"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' + st[1] + '</span>' : st[1] === 'Rejected' ? '<span class="rq-end is-rej"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Rejected</span>' : CR.statusCell(w, s);
+          var status = st[1] === 'Live' || st[1] === 'Added' || st[1] === 'Shared' ? '<span class="rq-end is-ok"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' + st[1] + '</span>' : st[1] === 'Rejected' ? '<span class="rq-end is-rej"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Rejected</span>' : CR.statusCell(w, s);
           var act = st[1] === 'Ready' ? '<button type="button" class="cqr-act" data-rq-add="' + E(w.ref) + '">Add</button>'
             : '<button type="button" class="cqr-act cqr-act--ghost" data-rq-open="' + E(w.ref) + '">' + (st[0] === 'open' ? 'Track' : 'View') + '</button>';
           return '<tr data-rq-open="' + E(w.ref) + '"' + (V.sel === w.ref ? ' class="is-sel"' : '') + '>' +
-            '<td><span class="rq-art">' + icon(w) + '<span class="tx"><b>' + E(w.name) + '</b><small>' + KIND[kindOf(w)][0] + (w.flow === 'publish' ? '' : ' · by ' + E(w.publisher || 'the publisher')) + '</small></span></span></td>' +
+            '<td><span class="rq-art">' + icon(w) + '<span class="tx"><b>' + E(w.name) + '</b><small>' + KIND[kindOf(w)][0] + (w.flow === 'share-ws' ? (wsCol ? '' : ' · to ' + E(w.target)) : w.flow === 'publish' ? '' : ' · by ' + E(w.publisher || 'the publisher')) + '</small></span></span></td>' +
+            (wsCol ? '<td>' + wsChip(w.target || '—') + '</td>' : '') +
             '<td><span class="rq-who"><i style="background:' + hue(who) + '">' + E(who[0]) + '</i>' + E(who) + (w.team ? '' : '<span class="rq-you">You</span>') + '</span></td>' +
             '<td>' + when(w.requestedAt) + '</td>' +
             '<td class="cqr-st-td">' + status + '</td>' +
@@ -221,6 +227,7 @@
   drawer.className = 'cqr-drawer'; drawer.setAttribute('aria-label', 'Request');
   document.body.appendChild(drawer);
   function find(ref) { return all().filter(function (w) { return w.ref === ref; })[0]; }
+  function wsChipD(n) { return '<span class="cqr-ws"><span class="av" style="background:' + CR.wsColor(n) + '">' + E(n[0]) + '</span>' + E(n) + '</span>'; }
   function paintDrawer() {
     var w = V.sel && find(V.sel);
     if (!w) { drawer.classList.remove('is-open'); return; }
@@ -232,10 +239,10 @@
     if (st[0] === 'open' && !w.team) acts.push('<button type="button" class="cqr-btn cqr-btn--ghost" data-rq-withdraw="' + E(w.ref) + '">Withdraw</button>');
     drawer.innerHTML = '<div class="cqr-drawer__head">' + CR.pill(w) + '<button type="button" class="cqr-drawer__x" data-rq-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>' +
       '<div class="cqr-drawer__body">' +
-        '<div class="cqr-sec"><span class="rq-art">' + icon(w, 36) + '<span class="tx"><b style="font-size:16px;line-height:22px">' + E(w.name) + '</b><small>' + KIND[kindOf(w)][0] + ' · ' + (w.flow === 'publish' ? E(w.workspace || CR.HOME) + ' → Marketplace' : 'Marketplace → ' + E(w.workspace || CR.HOME)) + '</small></span></span>' +
+        '<div class="cqr-sec"><span class="rq-art">' + icon(w, 36) + '<span class="tx"><b style="font-size:16px;line-height:22px">' + E(w.name) + '</b><small>' + KIND[kindOf(w)][0] + ' · ' + (w.flow === 'share-ws' ? E(w.workspace || CR.HOME) + ' → ' + E(w.target) + ' workspace' : w.flow === 'publish' ? E(w.workspace || CR.HOME) + ' → Marketplace' : 'Marketplace → ' + E(w.workspace || CR.HOME)) + '</small></span></span>' +
           (w.desc ? '<p style="margin:0;color:var(--text-secondary);font:400 13px/18px var(--font-geist)">' + E(w.desc) + '</p>' : '') +
           '<div><div class="cqr-kv"><span>Requested by</span><b>' + E(w.requester || 'Savio Govindu') + '</b></div>' +
-            (w.flow === 'publish' ? (w.industry ? '<div class="cqr-kv"><span>Industry · Domain</span><b>' + E(w.industry + ' · ' + (w.func || '—')) + '</b></div>' : '')
+            (w.flow === 'share-ws' ? '<div class="cqr-kv"><span>Shared to</span><b>' + wsChipD(w.target || '—') + '</b></div>' : w.flow === 'publish' ? (w.industry ? '<div class="cqr-kv"><span>Industry · Domain</span><b>' + E(w.industry + ' · ' + (w.func || '—')) + '</b></div>' : '')
                                   : '<div class="cqr-kv"><span>Publisher</span><b>' + E(w.publisher || '—') + '</b></div>') +
             (w.usedBy && w.usedBy.length ? '<div class="cqr-kv"><span>Used by tools</span><b>' + E(w.usedBy.join(', ')) + '</b></div>' : '') + '</div>' +
           (acts.length ? '<div class="rq-acts">' + acts.join('') + '</div>' : '') + '</div>' +

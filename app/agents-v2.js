@@ -1337,6 +1337,12 @@ textarea.agb-in { resize: vertical; min-height: 72px; display: block; }
     a.status = 'published'; a.state = 'idle'; a.updated = 'just now';
     a.published = { where: P.where, ws: P.ws, shareConn: P.shareConn, shareModel: P.shareModel };
     if (B.isNew) { AGENTS.unshift(a); B.isNew = false; }
+    if (P.where === 'workspace' && window.parent !== window) {
+      var t0 = Date.now();
+      parent.postMessage({ cqWsAdd: { ref: 'shws:agent:' + a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + ':' + t0, kind: 'agent', flow: 'share-ws', target: P.ws,
+        name: a.name, desc: a.desc, publisher: 'You', requester: 'Savio Govindu', workspace: 'Finance', model: a.model || undefined, secrets: [],
+        requestedAt: t0, added: t0, needs: [], config: { done: {} } } }, '*');
+    }
     byId('agp').remove(); P = null;
     B.mode = 'view'; B.tested = false; B.past = []; B.future = []; B.last = snapshot(a);
     render();
