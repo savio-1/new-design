@@ -4,15 +4,32 @@
   const auP = AP.panel('Automation details');
   auP.onClose = () => { if (open.kind === 'auto') { open.kind = null; open.i = -1; } markSelected(); };
   const vN = t => +(String(t).match(/^v(\d+)/) || [0, 0])[1];
+  /* The node types the automation builder's "add node" menu offers, with its icons and colours (End is left out: every flow has one) */
+  const NT = [
+    { k: 'agent', label: 'Agent', c: 'var(--indigo-500)', vb: '0 0 20 20', svg: '<path d="M10 6.66V3.33H6.66M1.66 11.66H3.33M16.66 11.66H18.33M12.5 10.83V12.5M7.5 10.83V12.5M5 6.66H15C15.92 6.66 16.66 7.41 16.66 8.33V15C16.66 15.92 15.92 16.66 15 16.66H5C4.07 16.66 3.33 15.92 3.33 15V8.33C3.33 7.41 4.07 6.66 5 6.66Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { k: 'code', label: 'Code', c: 'var(--green-500)', vb: '0 0 20 20', svg: '<g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.83 6.66L2.5 9.99L5.83 13.33"/><path d="M14.16 6.66L17.5 9.99L14.16 13.33"/><path d="M11.66 3.33L8.33 16.66"/></g>' },
+    { k: 'hitl', label: 'Human check point', c: 'var(--pink-500)', vb: '0 0 20 20', svg: '<path d="M1.66 17.49C1.66 16.42 1.92 15.35 2.42 14.4C2.92 13.44 3.65 12.63 4.54 12.01C5.42 11.4 6.44 11.01 7.51 10.88C8.58 10.75 9.67 10.88 10.68 11.26M17.81 13.85C18.14 13.52 18.33 13.07 18.33 12.6C18.33 12.13 18.14 11.68 17.81 11.35C17.48 11.01 17.03 10.83 16.56 10.83C16.09 10.83 15.64 11.01 15.31 11.35L11.97 14.69C11.77 14.89 11.62 15.13 11.54 15.4L10.85 17.79C10.82 17.87 10.82 17.94 10.84 18.01C10.86 18.09 10.9 18.15 10.95 18.2C11 18.26 11.07 18.3 11.14 18.31C11.21 18.33 11.29 18.33 11.36 18.31L13.75 17.61C14.02 17.53 14.27 17.39 14.47 17.19L17.81 13.85ZM12.5 6.66C12.5 8.96 10.63 10.83 8.33 10.83C6.03 10.83 4.16 8.96 4.16 6.66C4.16 4.36 6.03 2.5 8.33 2.5C10.63 2.5 12.5 4.36 12.5 6.66Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { k: 'decision', label: 'Decision', c: 'var(--orange-800)', vb: '0 0 16 16', svg: '<g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="8" r="1.33"/><circle cx="12" cy="4.67" r="1.33"/><circle cx="12" cy="11.33" r="1.33"/><path d="M10.67 4.67H9.33C8.6 4.67 8 5.27 8 6V10C8 10.73 8.6 11.33 9.33 11.33H10.67M8 8H5.33"/></g>' },
+    { k: 'collator', label: 'Data Collator', c: 'var(--purple-500)', vb: '0 0 16 16', svg: '<g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="1.33"/><circle cx="6.67" cy="3.33" r="1.33"/><circle cx="6.67" cy="12.67" r="1.33"/><circle cx="4" cy="8" r="1.33"/><path d="M10.67 8H5.33M7.67 4.21L11 7.12M7.67 11.79L11 8.88"/></g>' },
+  ];
+  /* An automation's nodes by type. Triggers, schedules and waits start or pace a run; they aren't nodes. */
+  const KMAP = { agent: 'agent', model: 'agent', tool: 'code', data: 'code', sync: 'code', action: 'code', notify: 'code', guard: 'code', doc: 'code', checkpoint: 'hitl', branch: 'decision' };
+  const nodesOf = a => {
+    const out = { agent: [], code: [], hitl: [], decision: [], collator: [] };
+    (a.steps || []).forEach((s, k) => { const t = KMAP[s.k]; if (!t || (s.k === 'doc' && k === 0)) return; if (!out[t].includes(s.l)) out[t].push(s.l); });
+    if (out.decision.length) out.collator.push('Merge branches');
+    return out;
+  };
+  if (!document.getElementById('auNtCss')) document.head.insertAdjacentHTML('beforeend', '<style id="auNtCss">.ap-row .k.au-nt{display:inline-flex;align-items:center;gap:8px}.ap-row .k.au-nt svg{flex:none}</style>');
   openPanel = function (i) {
     const a = AUTOS[i]; if (!a) return;
     const nativeOpen = document.getElementById('auPanel').classList.contains('is-open');
     if (nativeOpen) { document.getElementById('auPanel').classList.remove('is-open'); document.getElementById('auPanel').setAttribute('aria-hidden', 'true'); }
     open.kind = 'auto'; open.i = i; markSelected();
     const n = a.version === 'draft' ? 0 : (vN(a.version) || 1);
-    const rows = [['Type', AP.esc(a.type)], ['Trigger', AP.esc(a.trigger)], ['Schedule', AP.esc(a.schedule)], ['Steps', String(a.steps.length)],
-      ['Human checkpoints', cpCount(a) ? String(cpCount(a)) : 'None'], ['Runs · 7 days', a.runs ? fmt(a.runs) : 'No runs yet'],
-      ['Success rate', a.runs ? a.ok.toFixed(1) + '%' : '—'], ['Avg runtime', AP.esc(a.avg)], ['Avg cost per run', AP.esc(a.cost)]];
+    const nodes = nodesOf(a);
+    const nodeSec = () => `<section class="ap-sec"><p class="ap-sec__h">Automation nodes</p><div class="ap-rows">${NT.filter(t => nodes[t.k].length).map(t =>
+      `<div class="ap-row"><span class="k au-nt"><svg width="16" height="16" viewBox="${t.vb}" fill="none" aria-hidden="true" style="color:${t.c}">${t.svg}</svg>${t.label}</span><span class="v">${nodes[t.k].map(x => `<span class="ap-pill">${AP.esc(x)}</span>`).join('')}</span></div>`).join('') || '<div class="ap-row"><span class="k">Nodes</span><span class="v">None yet</span></div>'}</div></section>`;
     const items = n ? Array.from({ length: Math.min(n, 8) }, (_, k) => {
       const v = n - k;
       return { tag: 'v' + v, live: k === 0, date: k === 0 ? (a.last && a.last !== 'never' ? 'Updated ' + a.last : a.created) : (v === 1 ? a.created : ''), by: a.by,
@@ -20,7 +37,9 @@
     }) : [{ tag: 'Draft', live: true, date: a.created, by: a.by, note: 'Not published yet', users: [] }];
     auP.open({ key: 'auto:' + i, tags: (a.tags || []).map(t => ({ t, tone: 'blue' })), logo: `<span style="color:${a.hue || 'currentColor'};display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 16 16"><use href="#ic-pp_automation"/></svg></span>`,
       title: a.name, ver: n ? a.version : 'Draft', desc: a.desc,
-      tabs: AP.tabs('Automation', rows, { ver: n ? a.version : 'Draft', created: a.by, by: a.by, at: a.last && a.last !== 'never' ? a.last : a.created, status: a.status || 'Active' }, () => AP.versions(AP.lineage(items) + (n > 8 ? `<p class="cq-caption-reg" style="margin:0;color:var(--text-teritiary)">and ${n - 8} earlier versions</p>` : ''))) },
+      tabs: [
+        { label: 'Configuration', html: () => nodeSec() + AP.details({ ver: n ? a.version : 'Draft', created: a.by, by: a.by, at: a.last && a.last !== 'never' ? a.last : a.created, status: a.status || 'Active' }) },
+        { label: 'Versions', html: () => AP.versions(AP.lineage(items) + (n > 8 ? `<p class="cq-caption-reg" style="margin:0;color:var(--text-teritiary)">and ${n - 8} earlier versions</p>` : '')) }] },
       { edit: () => auAct('edit', i), builder: () => { auP.close(); window.auOpenBuilder ? window.auOpenBuilder(i) : auAct('edit', i); }, duplicate: () => auAct('dup', i), delete: () => auAct('del', i) });
   };
   const baseClose = closePanel;
