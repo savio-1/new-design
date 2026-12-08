@@ -205,7 +205,7 @@ function seed() {
     const l = L.latest('assistant', e.id), h = hash(e.id);
     const a = blank(e.id, l.cfg.name, l.cfg.desc || ''); a.isNew = false; a.lx = true; a.by = l.by || 'Savio Govindu'; a.photo = h % 3 === 0;
     a.status = i === 0 ? 'publishing' : i === 6 ? 'offline' : i === 4 ? 'draft' : 'live';
-    if (a.status !== 'draft') { a.model = MODELS[h % 5].id; a.domain = 'Answers questions for the ' + l.cfg.name.replace(/ (Desk|Assistant|Helper|Q&A|Studio)$/, '').toLowerCase() + ' team.'; a.exp = EXP_EX; a.tools = [TOOLS[h % 20].id, TOOLS[(h + 5) % 20].id]; a.skills = [SKILLS[h % 6].id]; a.guards = [GUARDS[5 + h % 9].id]; }
+    if (a.status !== 'draft') { a.model = MODELS[h % 5].id; a.domain = 'Answers questions for the ' + l.cfg.name.replace(/ (Desk|Assistant|Helper|Q&A|Studio)$/, '').toLowerCase() + ' team.'; a.exp = EXP_EX; a.tools = [TOOLS[h % 20].id, TOOLS[(h + 5) % 20].id]; a.skills = [SKILLS[h % 6].id]; a.guards = [GUARDS[5 + h % 9].id]; a.ctx = h % 3 ? [BUNDLES[h % 4].id] : []; }
     AS[e.id] = a;
   });
   const c = blank('AS-CLAIMS', 'Claims Review', 'Reviews insurance claims against the policy and flags what needs a human.');
@@ -339,6 +339,7 @@ function ensureBuilder() {
   return B;
 }
 function openBuilder(id, node) {
+  if (asP && asP.isOpen()) asP.close();
   ensureBuilder(); st.cur = id; st.view = 'builder'; st.mode = 'editor'; st.hist = []; st.fut = []; st.zoom = 1; st.pan = [0, 0]; st.pop = null;
   closeChat(true);
   B.classList.add('is-open');
@@ -750,6 +751,7 @@ function placeChat() { if (!C) return; const r = frameRect(); Object.assign(C.st
 addEventListener('resize', placeChat);
 function openChat(id, from) {
   const a = AS[id]; if (!a) return;
+  if (asP && asP.isOpen()) asP.close();
   if (!C) { C = document.createElement('div'); C.className = 'cq asc'; C.id = 'asChat'; C.setAttribute('role', 'region'); C.setAttribute('aria-label', 'Assistant chat'); document.body.appendChild(C); wireChat(); }
   st.ret = from || 'list'; st.chatId = id; st.cfgOpen = st.cfgOpen ?? false; st.cfgTab = 'tools'; st.histOpen = true; st.msgs = a.chats; st.cmodel = 0; st.mpop = false; st.hsel = -1;
   if (B) B.classList.remove('is-open');
@@ -880,15 +882,49 @@ document.addEventListener('keydown', e => {
   if (menu && menu.classList.contains('is-open')) return closeMenu();
   if (st.pop) { st.pop = null; return renderTb(); }
 });
+/* ══ Side panel · the artifact panel every page shares: Open builder in the header,
+   Configuration lists what the assistant is built from, in the canvas order and colours ══ */
+let asP = null;
+const PROW = { model: [I.brain, 'indigo'], dom: [I.book, 'orange'], exp: [I.book, 'orange'], tools: [I.tool, 'purple'], skills: [I.skill, 'cyan'], guards: [I.shield, 'red'], ctx: [I.bulb, 'light-green'] };
+const PSTAT = { live: 'Active', publishing: 'Deploying', offline: 'Offline', draft: 'Draft' };
+if (!document.getElementById('asPanelCss')) document.head.insertAdjacentHTML('beforeend', '<style id="asPanelCss">.ap-row .k.aspl-k{display:inline-flex;align-items:center;gap:8px}.ap-row .k.aspl-k>span{flex:none;display:grid}.ap-row .aspl-none{color:var(--text-teritiary)}.ap-pill .as-lt,.ap-pill img{flex:none}</style>');
+const markSel = () => root.querySelectorAll('[data-ascard]').forEach(n => n.classList.toggle('is-selected', n.dataset.ascard === st.sel));
+function openPanel(id) {
+  const AP = window.AP, a = AS[id]; if (!a) return;
+  if (!AP) return openBuilder(id);
+  if (!asP) { asP = AP.panel('Assistant details'); asP.onClose = () => { st.sel = null; markSel(); }; }
+  st.sel = id; markSel();
+  const lx = a.lx && L.ent('assistant', id), l = lx && L.latest('assistant', id), m = modelOf(a.model);
+  const ver = a.status === 'draft' ? 'Draft' : l ? l.tag : 'v1';
+  const k = (key, label) => `<span class="k aspl-k"><span style="color:var(--text-coloured-${PROW[key][1]})">${PROW[key][0](16)}</span>${label}</span>`;
+  const none = '<span class="aspl-none">None added</span>';
+  const pill = (x, lead) => `<span class="ap-pill">${lead || ''}${esc(x.name)} <b>${esc(verOf(x.id) || 'Draft')}</b></span>`;
+  const list = (key, label, ids, src, lead) => { const xs = ids.map(i => byId(src, i)).filter(Boolean);
+    return `<div class="ap-row">${k(key, label)}<span class="v">${xs.length ? xs.map(x => pill(x, lead && lead(x))).join('') : none}</span></div>`; };
+  const text = (key, label, v) => { const t = String(v || '').trim();
+    return t ? `<div class="ap-row is-text">${k(key, label)}<div class="ap-clamp"><p class="ap-clamp__t">${esc(t)}</p><button type="button" class="ap-clamp__btn" data-apclamp aria-expanded="false" aria-label="Show the full ${label.toLowerCase()}" title="Show all" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>`
+      : `<div class="ap-row">${k(key, label)}<span class="v">${none}</span></div>`; };
+  const cfg = () => `<section class="ap-sec"><p class="ap-sec__h">Assistant configuration</p><div class="ap-rows">
+    <div class="ap-row">${k('model', 'Model')}<span class="v">${m ? pill(m, prov(m.p, 14)) : '<span class="aspl-none">Not chosen</span>'}</span></div>
+    ${text('dom', 'Domain', a.domain)}${text('exp', 'Experience', a.exp)}
+    ${list('tools', 'Tools', a.tools, TOOLS, t => tmark(t.mk, 14))}${list('skills', 'Skills', a.skills, SKILLS)}${list('guards', 'Guardrails', a.guards, GUARDS)}${list('ctx', 'Context', a.ctx, BUNDLES)}</div></section>`;
+  /* the shared details block says Active; an assistant that isn't live says what it is instead */
+  const status = h => a.status === 'live' ? h : h.replace(/<span class="ap-status">[\s\S]*?<\/span>/, `<span class="ap-pill">${PSTAT[a.status]}</span>`);
+  const det = () => status(lx ? L.apDetails('assistant', id) : AP.details({ ver, created: a.by, by: a.by, at: a.isNew ? 'Just now' : 'Today' }));
+  const verTab = lx ? L.apVersions('assistant', id) : { label: 'Versions', html: () => AP.versions(AP.lineage([{ tag: ver, live: true, date: 'Today', by: a.by, note: ver === 'Draft' ? 'Not published yet' : 'Current version', users: [] }])) };
+  asP.open({ key: 'assistant:' + id, tags: [{ t: 'Assistant' }, ...(lx && lx.draft ? [{ t: `Draft ${lx.draft.tag}`, tone: 'cyan' }] : [])], logo: logo(20, a.status === 'offline' || a.status === 'draft', id),
+    title: a.name, ver, desc: a.desc || '', tabs: [{ label: 'Configuration', html: () => cfg() + det() }, verTab] },
+    { edit: () => lx ? L.openDraft('assistant:' + id) : openBuilder(id), builder: () => { asP.close(); openBuilder(id); }, duplicate: () => menuAct('dup', 'card:' + id), delete: () => { asP.close(); menuAct('del', 'card:' + id); } });
+}
 root.addEventListener('click', e => {
   const t = e.target.closest('[data-astab]'); if (t) { st.tab = t.dataset.astab; return renderList(); }
   if (e.target.closest('[data-asnew]')) return newModal();
   const m = e.target.closest('[data-asmore]'); if (m) { e.stopPropagation(); return cardMenu(m, m.dataset.asmore); }
   const d = e.target.closest('[data-asdraft]'); if (d) { e.stopPropagation(); return L.openDraft('assistant:' + d.dataset.asdraft); }
   const ch = e.target.closest('[data-aschat]'); if (ch) { e.stopPropagation(); return openChat(ch.dataset.aschat, 'list'); }
-  const c = e.target.closest('[data-ascard]'); if (c && !e.target.closest('button, .as-stat')) return openBuilder(c.dataset.ascard);
+  const c = e.target.closest('[data-ascard]'); if (c && !e.target.closest('button, .as-stat')) return openPanel(c.dataset.ascard);
 });
-root.addEventListener('keydown', e => { const c = e.target.closest('[data-ascard]'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openBuilder(c.dataset.ascard); } });
+root.addEventListener('keydown', e => { const c = e.target.closest('[data-ascard]'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPanel(c.dataset.ascard); } });
 root.addEventListener('input', e => { if (e.target.id === 'asQ') { st.q = e.target.value.trim().toLowerCase(); renderList(); } });
 
 if (L) { L.host.listKind = 'assistant'; L.host.onSync = renderList; }
