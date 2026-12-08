@@ -883,11 +883,10 @@ document.addEventListener('keydown', e => {
   if (st.pop) { st.pop = null; return renderTb(); }
 });
 /* ══ Side panel · the artifact panel every page shares: Open builder in the header,
-   Configuration lists what the assistant is built from, in the canvas order and colours ══ */
+   Configuration lists what the assistant is built from, in the canvas order ══ */
 let asP = null;
-const PROW = { model: [I.brain, 'indigo'], dom: [I.book, 'orange'], exp: [I.book, 'orange'], tools: [I.tool, 'purple'], skills: [I.skill, 'cyan'], guards: [I.shield, 'red'], ctx: [I.bulb, 'light-green'] };
 const PSTAT = { live: 'Active', publishing: 'Deploying', offline: 'Offline', draft: 'Draft' };
-if (!document.getElementById('asPanelCss')) document.head.insertAdjacentHTML('beforeend', '<style id="asPanelCss">.ap-row .k.aspl-k{display:inline-flex;align-items:center;gap:8px}.ap-row .k.aspl-k>span{flex:none;display:grid}.ap-row .aspl-none{color:var(--text-teritiary)}.ap-pill .as-lt,.ap-pill img{flex:none}</style>');
+if (!document.getElementById('asPanelCss')) document.head.insertAdjacentHTML('beforeend', '<style id="asPanelCss">.ap-row .aspl-none{color:var(--text-teritiary)}.ap-pill .as-lt,.ap-pill img{flex:none}</style>');
 const markSel = () => root.querySelectorAll('[data-ascard]').forEach(n => n.classList.toggle('is-selected', n.dataset.ascard === st.sel));
 function openPanel(id) {
   const AP = window.AP, a = AS[id]; if (!a) return;
@@ -896,7 +895,7 @@ function openPanel(id) {
   st.sel = id; markSel();
   const lx = a.lx && L.ent('assistant', id), l = lx && L.latest('assistant', id), m = modelOf(a.model);
   const ver = a.status === 'draft' ? 'Draft' : l ? l.tag : 'v1';
-  const k = (key, label) => `<span class="k aspl-k"><span style="color:var(--text-coloured-${PROW[key][1]})">${PROW[key][0](16)}</span>${label}</span>`;
+  const k = (key, label) => `<span class="k">${label}</span>`;
   const none = '<span class="aspl-none">None added</span>';
   const pill = (x, lead) => `<span class="ap-pill">${lead || ''}${esc(x.name)} <b>${esc(verOf(x.id) || 'Draft')}</b></span>`;
   const list = (key, label, ids, src, lead) => { const xs = ids.map(i => byId(src, i)).filter(Boolean);
