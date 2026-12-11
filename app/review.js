@@ -278,6 +278,7 @@
     '.cqr-mi .ck{flex:none;color:var(--text-coloured-blue);display:inline-flex;margin-top:2px}',
     '.cqr-mi .ic{width:28px;height:28px;flex:none;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--backgrounds-badge-orange);color:var(--text-coloured-orange)}',
     '.cqr-mi--admin{align-items:center}',
+    '.cqr-mi--one{align-items:center}',
     '.cqr-mi--admin .ic{background:var(--backgrounds-badge-blue);color:var(--text-coloured-blue)}',
     '.cqr-menu--pm{width:280px}',
     '.cqr-mi--req{align-items:center}',
@@ -545,14 +546,14 @@
         '<span class="tx"><b>Savio Govindu</b><small>savio.govindu@fractal.ai</small></span></button>' +
       '<button type="button" class="cqr-mi cqr-mi--req" data-cqr-pm="requests"><span class="ic">' + PM_IC.inbox + '</span><span class="tx"><b>Marketplace requests</b></span>' + (openCount() ? '<span class="cqr-mdot" aria-label="Pending requests"></span>' : '') + '</button>' +
       '<div class="cqr-sep"></div><div class="cqr-menu__h"><span>Settings</span></div>' +
-      '<button type="button" class="cqr-mi" data-cqr-pm="wsadmin"><span class="ic">' + PM_IC.gear + '</span><span class="tx"><b>Workspace settings</b></span></button>' +
+      '<button type="button" class="cqr-mi cqr-mi--one" data-cqr-pm="wsadmin"><span class="ic">' + PM_IC.gear + '</span><span class="tx"><b>Workspace settings</b></span></button>' +
       '<button type="button" class="cqr-mi" data-cqr-pm="admin"><span class="ic">' + PM_IC.shield + '</span><span class="tx"><b>Admin panel</b><small>Platform admin · every workspace</small></span></button>' +
       '<div class="cqr-sep"></div><div class="cqr-menu__h"><span>Theme</span></div>' +
       '<div class="cqr-pm-seg" role="group" aria-label="Theme">' + [['light', PM_IC.sun, 'Light'], ['dark', PM_IC.moon, 'Dark'], ['system', PM_IC.sys, 'System']].map(function (o) {
         return '<button type="button" data-cqr-theme="' + o[0] + '" aria-pressed="' + (pref === o[0]) + '">' + o[1] + o[2] + '</button>';
       }).join('') + '</div>' +
       '<div class="cqr-sep"></div>' +
-      '<button type="button" class="cqr-mi cqr-pm-out" data-cqr-pm="signout"><span class="ic">' + PM_IC.out + '</span><span class="tx"><b>Sign out</b></span></button>';
+      '<button type="button" class="cqr-mi cqr-mi--one cqr-pm-out" data-cqr-pm="signout"><span class="ic">' + PM_IC.out + '</span><span class="tx"><b>Sign out</b></span></button>';
     pmMenu.hidden = false;
     placeMenu(pmMenu, btn);
   }
