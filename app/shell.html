@@ -60,6 +60,8 @@
      the app is opened it starts fresh, with everything addable again. */
   var K_WS = 'cq-mk-workspace';
   var workspace = [];
+  /* Each workspace's sharing policy, as set in Sharing settings. */
+  var policy = null;
   var focus = null;
 
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -85,7 +87,7 @@
   function tellState(frame) {
     try {
       frame.contentWindow.postMessage(
-        { cqTheme: theme, cqThemePref: themePref, cqBrand: brand, cqWorkspace: workspace }, '*');
+        { cqTheme: theme, cqThemePref: themePref, cqBrand: brand, cqWorkspace: workspace, cqPolicy: policy }, '*');
     } catch (e) { /* not ready */ }
   }
   function setTheme(mode) {
@@ -161,6 +163,10 @@
       brand = data.cqBrand;
       write('cq-brand', JSON.stringify(brand));
       frames.forEach(tellState);
+    }
+    if (data.cqPolicy && typeof data.cqPolicy === 'object') {
+      policy = data.cqPolicy;
+      frames.forEach(function (f) { if (f.contentWindow !== e.source) try { f.contentWindow.postMessage({ cqPolicy: policy }, '*'); } catch (x) {} });
     }
     if (data.cqWsAdd && data.cqWsAdd.ref) {
       workspace = workspace.filter(function (w) { return w.ref !== data.cqWsAdd.ref; });

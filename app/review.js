@@ -865,6 +865,50 @@
     return { open: function (ref) { var w = ref && find(ref); if (w) { Q.view = viewOf(w); Q.sel = ref; } paint(); }, close: function () { Q.sel = null; paint(); }, paint: paint };
   }
 
+  /* ── Sharing policy ──
+     Each workspace's admin sets it in Sharing settings: whether it may share
+     to the Marketplace or to other workspaces, and add from them; whether
+     an admin approves first; and which details of each kind of resource
+     are shared by default. The share flows read it: details left unticked
+     here start unticked when someone shares, and they can still change them.
+     The shell keeps it, so every page sees the same copy. */
+  var SP_SETS = {
+    agent: 'agent_goal agent_backstory task_description expected_output llm_model tools_list guardrails_list max_iter',
+    apiTool: 'connection_id connection_payload pydantic_output_schema',
+    customTool: 'tool_class_name custom_tool_code requirements_text custom_variables',
+    apiInt: 'endpoint auth_type request_method bearer_token timeout',
+    modelInt: 'model custom_llm_provider api_key base_url api_version',
+    skill: 'skill_name skill_description management_tag adls_directory',
+    guardrail: 'guardrail_name guardrail_type guardrail_desc guardrail_content attached_tool'
+  };
+  for (var spk in SP_SETS) SP_SETS[spk] = SP_SETS[spk].split(' ');
+  var SP_WHY = {};
+  [['Secret', 'api_key bearer_token custom_variables'], ['Link', 'endpoint base_url adls_directory connection_id connection_payload']]
+    .forEach(function (p) { p[1].split(' ').forEach(function (k) { SP_WHY[k] = p[0]; }); });
+  var SP_WORDS = { llm: 'LLM', id: 'ID', url: 'URL', api: 'API', iter: 'iterations', adls: 'ADLS', pydantic: 'Pydantic', desc: 'description' };
+  var SP_LABEL = { adls_directory: 'Skill files', pydantic_output_schema: 'Output schema', custom_llm_provider: 'Provider', connection_id: 'Connection', connection_payload: 'Connection payload', max_iter: 'Max iterations', llm_model: 'LLM model' };
+  function spLabel(k) { if (SP_LABEL[k]) return SP_LABEL[k]; var s = k.split('_').map(function (w) { return SP_WORDS[w] || w; }).join(' '); return s[0].toUpperCase() + s.slice(1); }
+  /* The kinds of resource, grouped as Customize what's shared groups them. */
+  var SP_GROUPS = [
+    ['agents', 'Agents', [['agent', 'Standalone agent', 'What it is told to do and how it runs']]],
+    ['tools', 'Tools', [['apiTool', 'API tool', 'Runs on an integration'], ['customTool', 'Custom tool', 'Runs your own code']]],
+    ['integrations', 'Integrations', [['apiInt', 'Integration', 'API, data, messaging and webhook connections']]],
+    ['models', 'Models', [['modelInt', 'Model integration', 'The model and the account it runs on']]],
+    ['skills', 'Skills', [['skill', 'Skill', 'Instructions and files an agent can use']]],
+    ['guardrails', 'Guardrails', [['guardrail', 'Guardrail', 'Checks on what goes in and comes out']]]
+  ];
+  var SP_ALL_WS = ['Marketing', 'Sales', 'Customer success', 'Data platform', 'Design systems', 'HR', 'IT', 'Product'];
+  var SP_DEF_WS = ['Marketing', 'Sales', 'Customer success', 'Data platform', 'Design systems'];
+  var SP = {};
+  function spDefault() {
+    var share = function () { var o = {}; for (var k in SP_SETS) o[k] = SP_SETS[k].filter(function (f) { return !SP_WHY[f]; }); return o; };
+    return { marketplace: { exp: { allowed: true, approval: true, share: share() }, imp: { allowed: true, approval: true } },
+             workspace: { exp: { allowed: SP_DEF_WS.slice(), approval: true, share: share() }, imp: { allowed: SP_DEF_WS.slice(), approval: true } } };
+  }
+  function spGet(ws) { ws = ws || HOME; return SP[ws] || (SP[ws] = spDefault()); }
+  function spSave() { post({ cqPolicy: SP }); }
+  function spReset(ws) { SP[ws || HOME] = spDefault(); spSave(); return SP[ws || HOME]; }
+
   /* ── State from the shell ── */
   window.addEventListener('message', function (e) {
     var d = e.data || {};
@@ -872,6 +916,7 @@
       ITEMS = JSON.parse(JSON.stringify(d.cqWorkspace));
       emit();
     }
+    if (d.cqPolicy && typeof d.cqPolicy === 'object') SP = JSON.parse(JSON.stringify(d.cqPolicy));
   });
   /* Stages that run on their own move on even when nothing else changes. */
   var lastBell = '';
@@ -887,6 +932,7 @@
     isRejected: function (w) { return stageOf(w).state === 'rejected'; },
     dateFilter: { state: dateState, html: dateHTML, click: dateClick, hover: dateHover, test: dateIn }, pendingFor: pendingFor, requests: requests, find: find, decide: decide, mountQueue: mountQueue,
     addSamples: function (list) { SAMPLES = SAMPLES.concat(list.map(function (w) { w.sample = true; return w; })); emit(); },
-    onChange: function (f) { subs.push(f); }, items: function () { return ITEMS; }, HOME: HOME
+    onChange: function (f) { subs.push(f); }, items: function () { return ITEMS; }, HOME: HOME,
+    sharePolicy: { get: spGet, save: spSave, reset: spReset, sets: SP_SETS, why: SP_WHY, label: spLabel, groups: SP_GROUPS, workspaces: SP_ALL_WS }
   };
 })();

@@ -32,7 +32,7 @@
     connection_id: 'Connection', connection_payload: 'Connection payload', max_iter: 'Max iterations', llm_model: 'LLM model' };
   function label(k) { if (LABEL[k]) return LABEL[k]; var s = k.split('_').map(function (w) { return WORDS[w] || w; }).join(' '); return s[0].toUpperCase() + s.slice(1); }
   function res(rk, id, name, type, set, extra) {
-    var r = { rk: rk, id: id, name: name, type: type, fields: SETS[set].split(' ').map(function (k) { return { k: k, label: label(k), why: WHY[k] || '' }; }) };
+    var r = { rk: rk, id: id, name: name, type: type, set: set, fields: SETS[set].split(' ').map(function (k) { return { k: k, label: label(k), why: WHY[k] || '' }; }) };
     for (var x in (extra || {})) r[x] = extra[x];
     return r;
   }
@@ -427,7 +427,18 @@
   document.body.appendChild(root);
   var $ = function (id) { return document.getElementById(id); };
 
-  function defaults() { var on = {}; P.res.forEach(function (r) { on[r.id] = new Set(r.fields.filter(function (f) { return !f.why; }).map(function (f) { return f.k; })); }); return on; }
+  /* The workspace admin's sharing policy for where this is going (Sharing settings). */
+  function policy(dest) {
+    var sp = window.cqReview && window.cqReview.sharePolicy; if (!sp) return null;
+    var p = sp.get(); return (dest || (P && P.dest)) === 'workspace' ? p.workspace : p.marketplace;
+  }
+  /* What starts ticked: what the policy shares by default; without one, everything but keys, links and data. */
+  function defaults() {
+    var pol = policy(), sh = pol && pol.exp.share, on = {};
+    P.res.forEach(function (r) { on[r.id] = new Set(r.fields.filter(function (f) { return sh && sh[r.set] ? sh[r.set].indexOf(f.k) >= 0 : !f.why; }).map(function (f) { return f.k; })); });
+    return on;
+  }
+  function wsList() { var pol = policy('workspace'); return pol && Array.isArray(pol.exp.allowed) ? pol.exp.allowed : WORKSPACES; }
   function counts() {
     var c = { shared: 0, total: 0, priv: 0 };
     P.res.forEach(function (r) { r.fields.forEach(function (f) { c.total++; if (P.on[r.id].has(f.k)) { c.shared++; if (f.why) c.priv++; } }); });
@@ -446,6 +457,9 @@
   }
 
   function open(a, dest) {
+    var pol = policy(dest === 'workspace' ? 'workspace' : 'marketplace');
+    if (pol && (dest === 'workspace' ? !pol.exp.allowed.length : !pol.exp.allowed))
+      return say(dest === 'workspace' ? 'Your workspace admin has turned off sharing to other workspaces.' : 'Your workspace admin has turned off sharing to the Marketplace.');
     P = { a: a, res: resourcesOf(a), dest: dest === 'workspace' ? 'workspace' : 'marketplace', ws: '', about: '', industry: '', func: '', share: false, tab: 'agents', open: null, dd: null, err: {} };
     P.on = defaults();
     var firstTab = TABS.filter(function (t) { return P.res.some(function (r) { return r.rk === t[0]; }); })[0];
@@ -462,7 +476,7 @@
     if (!hit.length) return '<li class="cqp-menu__empty" role="presentation">Nothing matches “' + E(P.q) + '”</li>';
     return hit.map(function (v, i) { return '<li role="option" class="' + (v === val ? 'is-on' : '') + (q && i === 0 ? ' is-kb' : '') + '" data-cqp-opt="' + key + '" data-v="' + E(v) + '">' + E(v) + '</li>'; }).join('');
   }
-  var DD_ALL = { ws: function () { return WORKSPACES; }, industry: function () { return INDUSTRIES; }, func: function () { return FUNCTIONS; } };
+  var DD_ALL = { ws: function () { return wsList(); }, industry: function () { return INDUSTRIES; }, func: function () { return FUNCTIONS; } };
 
   function paint() {
     if (!P) return;
@@ -481,7 +495,7 @@
       '<div class="cqp-hdr"><h2 id="cqpTitle">' + (P.dest === 'workspace' ? 'Share to workspace' : 'Share to marketplace') + '</h2><button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
       '<div class="cqp-body">' +
         '<div class="cqp-art"><span class="cqp-tile cqp-tile--' + PAGE + '">' + (PAGE === 'agent' ? IC.agent : IC.flow) + '</span><span><span class="t">' + E(a.name) + '</span><span class="s">' + E(meta) + '</span></span></div>' +
-        (P.dest === 'workspace' ? dd('ws', 'Workspace', WORKSPACES, P.ws) : '') +
+        (P.dest === 'workspace' ? dd('ws', 'Workspace', wsList(), P.ws) : '') +
         '<div class="cqp-f"><span class="cqp-f__l">Name</span><span class="cqp-lockwrap"><input class="cqp-in is-locked" value="' + E(a.name) + '" readonly /><span class="cqp-lock">' + IC.lock + '</span></span>' +
           '<p class="cqp-hint">Comes from the ' + PAGE + '. Rename it in the builder to change it here.</p></div>' +
         '<div class="cqp-f"><span class="cqp-f__l">Description</span><span class="cqp-lockwrap"><input class="cqp-in is-locked" value="' + E(a.desc) + '" readonly /><span class="cqp-lock">' + IC.lock + '</span></span>' +
@@ -554,7 +568,7 @@
       '<div class="cqp-hdr"><button type="button" class="cqp-x" data-cqpa="share-back" aria-label="Back to share">' + IC.back + '</button><h2 id="cqpTitle">Customize what\'s shared</h2>' +
         '<button type="button" class="cqp-x" data-cqpa="close" aria-label="Close">' + IC.close + '</button></div>' +
       '<div class="cqp-body">' +
-        '<p class="cqp-hint">Tick the details people get when they add this ' + PAGE + '. Keys, links, account details and your data start unticked and stay private.</p>' +
+        '<p class="cqp-hint">What starts ticked comes from your workspace admin\'s sharing settings. Tick or untick anything for this ' + PAGE + '.</p>' +
         '<div class="cqp-tabs" role="tablist">' + TABS.filter(function (t) { return P.res.some(function (r) { return r.rk === t[0]; }); }).map(function (t) {
           var flag = P.res.some(function (r) { return r.rk === t[0] && r.fields.some(function (f) { return f.why && P.on[r.id].has(f.k); }); });
           return '<button type="button" role="tab" class="cqp-chip' + (flag ? ' flag' : '') + '" data-cqp-tab="' + t[0] + '" aria-selected="' + (P.tab === t[0]) + '">' + t[1] +
