@@ -545,7 +545,7 @@
         '<span class="tx"><b>Savio Govindu</b><small>savio.govindu@fractal.ai</small></span></button>' +
       '<button type="button" class="cqr-mi cqr-mi--req" data-cqr-pm="requests"><span class="ic">' + PM_IC.inbox + '</span><span class="tx"><b>Marketplace requests</b></span>' + (openCount() ? '<span class="cqr-mdot" aria-label="Pending requests"></span>' : '') + '</button>' +
       '<div class="cqr-sep"></div><div class="cqr-menu__h"><span>Settings</span></div>' +
-      '<button type="button" class="cqr-mi" data-cqr-pm="wsadmin"><span class="ic">' + PM_IC.gear + '</span><span class="tx"><b>Workspace settings</b><small>' + HOME + ' · users and Marketplace artifacts</small></span></button>' +
+      '<button type="button" class="cqr-mi" data-cqr-pm="wsadmin"><span class="ic">' + PM_IC.gear + '</span><span class="tx"><b>Workspace settings</b></span></button>' +
       '<button type="button" class="cqr-mi" data-cqr-pm="admin"><span class="ic">' + PM_IC.shield + '</span><span class="tx"><b>Admin panel</b><small>Platform admin · every workspace</small></span></button>' +
       '<div class="cqr-sep"></div><div class="cqr-menu__h"><span>Theme</span></div>' +
       '<div class="cqr-pm-seg" role="group" aria-label="Theme">' + [['light', PM_IC.sun, 'Light'], ['dark', PM_IC.moon, 'Dark'], ['system', PM_IC.sys, 'System']].map(function (o) {
