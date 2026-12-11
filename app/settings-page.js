@@ -39,7 +39,7 @@
     '.st-nav button .lbl { flex: 1 1 auto; min-width: 0; }',
     '.st-nav button .n { flex: none; color: var(--text-teritiary); }',
     '.st-nav button.is-on .n { color: inherit; opacity: .8; }',
-    '.st-pane { display: flex; flex-direction: column; gap: 16px; max-width: 880px; }',
+    '.st-pane { display: flex; flex-direction: column; gap: 16px; }',
     '.st-pane[hidden] { display: none !important; }',
     '.st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 2px; }',
     '.st-head__t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }',
@@ -64,6 +64,22 @@
     '.st-team .cq-icon-btn { opacity: .55; }',
     '.st-team .cq-row:hover .cq-icon-btn { opacity: 1; }',
     '.st-team .cq-icon-btn:hover { color: color-mix(in srgb, var(--red-500, #f44336) 80%, var(--text-primary)); }',
+    '.st-nav button .n.is-alert { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--backgrounds-badge-red, #f44336); color: var(--text-coloured-red, #fff); opacity: 1; }',
+    /* Sharing settings, in a side sheet over the page. */
+    '.ad-set { position: fixed; inset: 0; z-index: 320; pointer-events: none; }',
+    '.ad-set__scrim { position: absolute; inset: 0; background: rgba(18,18,18,.5); opacity: 0; transition: opacity .2s ease; }',
+    '.ad-set__sheet { position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(600px, calc(100vw - 16px)); display: flex; flex-direction: column; border-radius: 12px; background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-card-default); box-shadow: 0 16px 40px rgba(0,0,0,.4); transform: translateX(24px); opacity: 0; transition: transform .22s ease, opacity .2s ease; }',
+    '.ad-set.is-open { pointer-events: auto; }',
+    '.ad-set.is-open .ad-set__scrim { opacity: 1; }',
+    '.ad-set.is-open .ad-set__sheet { transform: none; opacity: 1; }',
+    '.ad-set__h { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--strokes-line-3); }',
+    '.ad-set__h h2 { flex: 1 1 auto; margin: 0; color: var(--text-primary); font: 500 16px/24px var(--font-geist); letter-spacing: -.64px; }',
+    '.ad-set__b { flex: 1 1 auto; overflow-y: auto; padding: 16px; }',
+    '.ad-set__x { width: 28px; height: 28px; border-radius: 6px; border: 0; outline: 0; background: none; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }',
+    '.ad-set__x:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }',
+    '.ad-set__x:focus-visible { outline: 2px solid var(--strokes-card-selected); outline-offset: 1px; }',
+    '.ad-set__f { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--strokes-line-3); }',
+    '.ad-set__f p { margin: 0; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }',
     '.st-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-teritiary); }',
     /* Add member: the design system's Input and Select. */
     '.st-modal { width: 440px; max-width: calc(100vw - 48px); }',
@@ -91,6 +107,7 @@
     plus: '<svg class="cq-ic" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     del: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4c0-.6.4-1 1-1h2c.6 0 1 .4 1 1v1.5M5.2 5.5l.7 10.1c.1.8.7 1.4 1.5 1.4h5.2c.8 0 1.4-.6 1.5-1.4l.7-10.1M8.4 8.8v5M11.6 8.8v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     close: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    gear: '<svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.3" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M12.4 3.6l-1.05 1.05M4.65 11.35 3.6 12.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
     down: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   var CATS = [['users', 'Users'], ['sharing', 'Resource sharing']];
@@ -116,11 +133,9 @@
       '</section>' +
       '<section class="st-pane" id="st-sharing" role="region" aria-label="Resource sharing" hidden>' +
         '<div class="st-head"><div class="st-head__t"><span class="cq-subhead2-med">Resource sharing</span>' +
-          '<span class="cq-body2-reg">What people in ' + WS + ' can share out and bring in, and which details go along by default.</span></div>' +
-          '<button class="cq-btn cq-btn--sm cq-btn--tonal" type="button" data-st-queue>Sharing requests</button></div>' +
-        '<div id="stSharing"></div>' +
-        '<div class="st-foot"><span class="cq-caption-reg">Changes save as you go.</span>' +
-          '<button type="button" class="sps-link" data-st-reset>Reset to defaults</button></div>' +
+          '<span class="cq-body2-reg">Requests to share from ' + WS + ' or add to it that wait on a workspace admin.</span></div>' +
+          '<button class="cq-btn cq-btn--sm cq-btn--tonal" type="button" data-st-settings>' + IC.gear + 'Sharing settings</button></div>' +
+        '<div id="stQueue"></div>' +
       '</section>' +
     '</div>';
   content.appendChild(rootEl);
@@ -148,7 +163,7 @@
   function paintNav() {
     $('stNav').innerHTML = '<span class="st-nav__grp cq-caption-med">Settings</span>' + CATS.map(function (c) {
       return '<button type="button" data-cat="' + c[0] + '" class="cq-body2-reg' + (c[0] === cat ? ' is-on' : '') + '" aria-current="' + (c[0] === cat) + '">' +
-        IC[c[0]] + '<span class="lbl">' + c[1] + '</span>' + (c[0] === 'users' ? '<span class="n cq-caption-reg">' + TEAM.length + '</span>' : '') + '</button>';
+        IC[c[0]] + '<span class="lbl">' + c[1] + '</span>' + (c[0] === 'users' ? '<span class="n cq-caption-reg">' + TEAM.length + '</span>' : pending() ? '<span class="n is-alert cq-caption-med">' + pending() + '</span>' : '') + '</button>';
     }).join('');
   }
   function showCat(id) {
@@ -156,6 +171,7 @@
     CATS.forEach(function (c) { $('st-' + c[0]).hidden = c[0] !== cat; });
     paintNav();
     content.scrollTop = 0;
+    if (cat === 'sharing') queue.paint(); else queue.close();
   }
 
   /* ── Members ── */
@@ -214,8 +230,34 @@
     paintTeam(); closeInvite(); toast('Invitation sent to ' + v);
   }
 
-  /* ── Resource sharing: the same policy panel the admin pages use ── */
-  var panel = CR.sharingPanel($('stSharing'), { ws: WS });
+  /* ── Resource sharing: the workspace admin's request queue, with the
+     sharing policy one click away in a side sheet ── */
+  function pending() { return CR.pendingFor ? CR.pendingFor('ws').length : 0; }
+  var now = Date.now(), H = 3600000;
+  CR.addSamples([
+    { ref: 'smp:expense', kind: 'agent', flow: 'add', name: 'Expense Policy Checker', desc: 'Checks expense claims against policy and explains anything it holds back.',
+      publisher: 'Sofia Patel', requester: 'Nina Foster', workspace: 'Finance', requestedAt: now - 2 * H, model: 'GPT-4.1', shared: ['SharePoint'],
+      approvals: { xadm: { by: 'Hitesh Vijay', at: now - 1.5 * H } } },
+    { ref: 'smp:close', kind: 'automation', flow: 'publish', name: 'Month-end Close Checklist', desc: 'Runs the month-end close checklist and chases owners for anything still open.',
+      requester: 'Marcus Diaz', workspace: 'Finance', requestedAt: now - 30 * 60000, industry: 'Banking & Financial Services', func: 'Finance', sharedSummary: '24 of 30 details shared · keys and links kept private' }
+  ]);
+  var queue = CR.mountQueue($('stQueue'), 'ws');
+  var lastN = -1;
+  function count() { var n = pending(); if (n !== lastN) { lastN = n; paintNav(); } }
+  if (CR.onChange) CR.onChange(function () { count(); if (cat === 'sharing') queue.paint(); });
+
+  var panel = null;
+  function openSettings() {
+    var el = $('stSet');
+    if (!el) { el = document.createElement('div'); el.id = 'stSet'; el.className = 'ad-set'; document.body.appendChild(el); }
+    el.innerHTML = '<div class="ad-set__scrim" data-st-set-close></div><aside class="ad-set__sheet" role="dialog" aria-label="Sharing settings">' +
+      '<div class="ad-set__h"><h2>' + WS + ' sharing settings</h2><button type="button" class="ad-set__x" data-st-set-close aria-label="Close">' + IC.close + '</button></div>' +
+      '<div class="ad-set__b"><div id="stSharing"></div></div>' +
+      '<div class="ad-set__f"><button type="button" class="sps-link" data-st-reset>Reset to defaults</button><p>Changes save as you go.</p></div></aside>';
+    panel = CR.sharingPanel($('stSharing'), { ws: WS });
+    requestAnimationFrame(function () { el.classList.add('is-open'); });
+  }
+  function closeSettings() { var el = $('stSet'); panel = null; if (el) { el.classList.remove('is-open'); setTimeout(function () { if (!panel) el.remove(); }, 200); } }
 
   document.addEventListener('click', function (e) {
     var t = e.target, b;
@@ -227,19 +269,21 @@
     if (t.closest('#stAddMember')) return openInvite();
     if (t.closest('#stInvSend')) return sendInvite();
     if (t.closest('[data-st-close]') || t === scrim) return closeInvite();
-    if (t.closest('[data-st-queue]')) { if (inShell) parent.postMessage({ cqNav: 'wsadmin.html', cqFocus: 'approvals' }, '*'); return; }
-    if (t.closest('[data-st-reset]')) { panel.reset(); return toast('Sharing settings are back to the defaults'); }
+    if (t.closest('[data-st-settings]')) return openSettings();
+    if (t.closest('[data-st-set-close]')) return closeSettings();
+    if (t.closest('[data-st-reset]') && panel) { panel.reset(); return toast('Sharing settings are back to the defaults'); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target && e.target.id === 'stInvEmail') { e.preventDefault(); return sendInvite(); }
     if (e.key !== 'Escape') return;
     if (scrim.classList.contains('is-open')) return closeInvite();
-    panel.escape();
+    if (panel) { if (!panel.escape()) closeSettings(); }
   });
   /* The profile menu can open a given pane. */
   window.addEventListener('message', function (e) {
     var f = e.data && e.data.cqFocus;
     if (typeof f === 'string' && f.indexOf('settings:') === 0) showCat(f.slice(9));
+    if (typeof f === 'string' && f.indexOf('mkapp:') === 0) { showCat('sharing'); var ref = f.slice(6); if (ref) setTimeout(function () { queue.open(ref); }, 50); }
   });
 
   paintTeam();

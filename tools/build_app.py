@@ -84,7 +84,7 @@ def main():
         **{n + '.html': with_bridge(rd('platform/' + n + '.src.html'), review)
            for n in ('index', 'integrations', 'model-hub', 'skills', 'context', 'doc-store')},
         'requests.html': with_bridge(with_bridge(rd('monitoring.src.html'), review), rd('requests-page.js')),
-        'settings.html': with_bridge(with_bridge(rd('monitoring.src.html'), review), rd('settings-page.js')),
+        'settings.html': with_bridge(with_bridge(with_bridge(rd('monitoring.src.html'), review), rd('viewer.js')), rd('settings-page.js')),
         'soon.html': with_bridge(rd('soon.html').replace('/*TOKENS*/', rd('admin-tokens.css')), review),
         'wsadmin.html': with_bridge(with_bridge(admin.replace("/*MODE*/'platform'", "'workspace'"), review), rd('viewer.js')),
         'monitoring.html': with_bridge(with_bridge(with_bridge(rd('monitoring.src.html'), review), rd('viewer.js')), rd('monitoring-mk.js')),
