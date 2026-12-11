@@ -615,7 +615,7 @@
       e.stopPropagation();
       var a = x.getAttribute('data-cqr-pm');
       if (a === 'profile') return go('profile.html');
-      if (a === 'wsadmin') return go('wsadmin.html', 'approvals');
+      if (a === 'wsadmin') return go('settings.html', 'settings:users');
       if (a === 'requests') return go('requests.html');
       if (a === 'admin') return go('admin.html', 'approvals');
       closeMenus(); if (window.mkwsSay) window.mkwsSay('Signing out is not part of this prototype.'); return;
@@ -909,6 +909,132 @@
   function spSave() { post({ cqPolicy: SP }); }
   function spReset(ws) { SP[ws || HOME] = spDefault(); spSave(); return SP[ws || HOME]; }
 
+  /* ── The sharing policy panel ──
+     Shared by the Admin panel's Sharing settings sheet and the Settings page's
+     Resource sharing pane. Two tabs, Marketplace sharing and Workspace sharing,
+     each with an export policy (allowed, admin approval, and which details go
+     along by default, picked the way Customize what's shared picks them) and an
+     import policy (allowed, admin approval). opts.picker adds a workspace picker
+     for the platform admin; otherwise it is opts.ws (the home workspace). */
+  var SPS_CSS = ".sps-ico{width:32px;height:32px;flex:none;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--backgrounds-card-bg-4);color:var(--text-button-tonal-2)}\n.sps-chiprow{display:flex;flex-wrap:wrap;gap:6px}\n.sps-opt { width: 100%; display: flex; align-items: center; min-height: 36px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; cursor: pointer; text-align: left; color: var(--text-primary); font: 500 14px/20px var(--font-geist); }\n.sps-opt:hover { background: var(--backgrounds-card-bg-4); }\n.sps-opt[aria-selected=\"true\"] { color: var(--text-coloured-blue); }\n.sps-chip{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;cursor:pointer;background:none;border:1px solid var(--strokes-card-default);color:var(--text-secondary);font:500 12px/16px var(--font-geist)}\n.sps-chip .n{color:var(--text-teritiary);font-weight:400}\n.sps-chip[aria-selected=\"true\"]{background:var(--backgrounds-button-tonal-1);border-color:var(--strokes-card-selected,#0d99ff);color:var(--text-coloured-blue)}\n.sps-chip.flag::after{content:\"\";position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:var(--sps-warn-fg);box-shadow:0 0 0 2px var(--backgrounds-page-bg-2)}\n.sps-list{border:1px solid var(--strokes-card-default);border-radius:8px}\n.sps-res+.sps-res{border-top:1px solid var(--strokes-card-default)}\n.sps-res__h{width:100%;display:flex;align-items:center;gap:12px;padding:12px;text-align:left;cursor:pointer;background:none;border:0;color:inherit;border-radius:8px}\n.sps-res__h:hover{background:rgba(255,255,255,.03)}\n.sps-res__h .txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}\n.sps-res__h .t{font:400 14px/20px var(--font-geist)}\n.sps-res__h .s{color:var(--text-teritiary);font:400 12px/16px var(--font-geist)}\n.sps-res__n{flex:none;color:var(--text-teritiary);font:400 12px/16px var(--font-geist)}\n.sps-res__n.all{color:var(--text-coloured-blue)}\n.sps-res__h .chev{flex:none;color:var(--text-teritiary);transition:transform .15s;display:inline-flex}\n.sps-res.is-open .chev{transform:rotate(180deg)}\n.sps-res__p{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px 56px}\n.sps-res__p[hidden]{display:none}\n.sps-cb{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 0;cursor:pointer;font:400 12px/16px var(--font-geist)}\n.sps-cb .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.sps-cb input{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin:0;flex:none;border-radius:4px;cursor:pointer;background:var(--backgrounds-checkbox-default,#fff) center/12px 12px no-repeat;box-shadow:inset 0 0 0 1px var(--strokes-checkbox-default,#bdbdbd);transition:background-color .12s ease,box-shadow .12s ease}\n.sps-cb:hover input:not(:checked){box-shadow:inset 0 0 0 1px var(--backgrounds-checkbox-focus,#0d99ff)}\n.sps-cb input:checked{background-color:var(--backgrounds-checkbox-focus,#0d99ff);background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2712%27%20height%3D%2712%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M3.5%208.5l3%203%206-6.5%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E);box-shadow:none}\n.sps-cb input:focus-visible{outline:2px solid var(--backgrounds-checkbox-focus,#0d99ff);outline-offset:2px}\n.sps-all{padding-bottom:6px;border-bottom:1px dashed var(--strokes-line-3,var(--strokes-card-default));font-weight:500}\n.sps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}\n.sps-why{flex:none;padding:0 5px;border-radius:4px;border:1px solid var(--strokes-card-default);color:var(--text-teritiary);font:400 10px/14px var(--font-geist)}\n.sps-why--secret{border-color:var(--sps-warn-edge);color:var(--sps-warn-fg)}\n:root { --sps-warn-bg: #241101; --sps-warn-edge: #502500; --sps-warn-fg: #ffc470; }\n:root[data-mode=\"light\"] { --sps-warn-bg: #fff4e5; --sps-warn-edge: #fcd19c; --sps-warn-fg: #ce7012; }\n/* Sharing settings: tabs for where things go, then export and import policies. */\n.sps-scope { display: flex; align-items: center; gap: 12px; }\n.sps-scope > span { color: var(--text-secondary); font: 400 13px/18px var(--font-geist); }\n.sps-tabs { display: flex; gap: 8px; }\n.sps-tabs button { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border: 0; border-radius: 100px; cursor: pointer; white-space: nowrap; background: var(--backgrounds-seg-control-tabs-1); color: var(--text-secondary); font: 500 14px/20px var(--font-geist); letter-spacing: -.01em; }\n.sps-tabs button:hover { color: var(--text-primary); }\n.sps-tabs button[aria-selected=\"true\"] { background: var(--backgrounds-button-tonal-1); box-shadow: inset 0 0 0 1px var(--strokes-card-selected); color: var(--text-coloured-blue); }\n.sps-tabs button:focus-visible { outline: 2px solid var(--strokes-card-selected); outline-offset: 2px; }\n.sps-sec { border-radius: 12px; border: 1px solid var(--strokes-line-3); background: var(--backgrounds-card-bg-5); }\n.sps-sec__h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--strokes-line-3); }\n.sps-sec__h h3 { margin: 0; color: var(--text-primary); font: 500 16px/24px var(--font-geist); letter-spacing: -.64px; }\n.sps-sec__h p { margin: 0; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); letter-spacing: -.24px; text-align: right; }\n.sps-row { display: flex; align-items: center; gap: 16px; padding: 16px; }\n.sps-row + .sps-row, .sps-row + .sps-attrs, .sps-chips + .sps-row, .sps-chips + .sps-attrs { border-top: 1px solid var(--strokes-line-3); }\n.sps-row .txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.sps-row .txt b { color: var(--text-primary); font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; }\n.sps-row .txt small { color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }\n.sps-row.is-off .txt b, .sps-attrs.is-off { opacity: .5; }\n.sps-attrs { padding: 16px; display: flex; flex-direction: column; gap: 10px; }\n.sps-attrs.is-off { pointer-events: none; }\n.sps-attrs__h b { display: block; font: 500 14px/20px var(--font-geist); }\n.sps-attrs__h small { display: block; margin-top: 2px; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }\n.sps-ms { position: relative; flex: none; }\n.sps-ms__btn { width: 220px; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--backgrounds-type-default-bg-1); box-shadow: inset 0 0 0 1px var(--strokes-type-default); color: var(--text-primary); font: 400 14px/20px var(--font-geist); transition: box-shadow .12s ease; }\n.sps-ms__btn span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }\n.sps-ms__btn span.ph { color: var(--text-teritiary); }\n.sps-ms__btn svg { flex: none; color: var(--strokes-icon-default, #757575); transition: transform .12s ease; }\n.sps-ms__btn:hover { box-shadow: inset 0 0 0 1px #9e9e9e; }\n.sps-ms__btn[aria-expanded=\"true\"] { box-shadow: inset 0 0 0 1px #0d99ff, 0 0 0 2px rgba(13,153,255,.3); }\n.sps-ms__btn[aria-expanded=\"true\"] svg { transform: rotate(180deg); }\n.sps-ms__menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; width: 260px; padding: 4px; background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-card-default); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.12); }\n.sps-ms__q { display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 0 4px; padding: 0 12px; border-radius: 8px; background: var(--backgrounds-type-default-bg-1); box-shadow: inset 0 0 0 1px var(--strokes-type-default); color: var(--strokes-icon-default, #757575); }\n.sps-ms__q input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: none; color: var(--text-primary); font: 400 14px/20px var(--font-geist); }\n.sps-ms__q input:focus, .sps-ms__q input:focus-visible { outline: none; box-shadow: none; }\n.sps-ms__q:focus-within { box-shadow: inset 0 0 0 1px #0d99ff, 0 0 0 2px rgba(13,153,255,.3); }\n.sps-ms__menu .sps-cb { min-height: 36px; padding: 8px 12px; border-radius: 8px; font: 500 14px/20px var(--font-geist); }\n.sps-ms__menu .sps-cb:hover { background: var(--backgrounds-card-bg-4); }\n.sps-ms__menu hr { border: 0; border-top: 1px solid var(--strokes-card-default); margin: 4px 8px; }\n.sps-ms__empty { padding: 8px 12px; color: var(--text-teritiary); font: 400 13px/18px var(--font-geist); }\n.sps-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; margin-top: -4px; }\n.sps-chips span { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--backgrounds-card-bg-4); color: var(--text-secondary); font: 400 12px/16px var(--font-geist); }\n.sps-link { border: 0; background: none; padding: 0; cursor: pointer; color: var(--text-coloured-blue); font: 500 13px/18px var(--font-geist); }\n.sps { display: flex; flex-direction: column; gap: 16px; }\n.sps-sw { width: 32px; height: 18px; flex: none; position: relative; border: 0; padding: 0; border-radius: 9px; cursor: pointer; background: var(--backgrounds-button-primary); transition: background .15s ease; }\n.sps-sw::after { content: \"\"; position: absolute; top: 2px; left: 16px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s ease; }\n.sps-sw.off { background: var(--backgrounds-seg-control-tabs-1); }\n.sps-sw.off::after { left: 2px; }\n.sps-sw:focus-visible { outline: 2px solid var(--strokes-card-selected); outline-offset: 2px; }";
+  var SIC = {
+    down: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    search: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7.25" cy="7.25" r="4.75" stroke="currentColor" stroke-width="1.5"/><path d="m10.75 10.75 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    agents: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="5" width="10" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.5V5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="9" r=".9" fill="currentColor"/><circle cx="10" cy="9" r=".9" fill="currentColor"/></svg>',
+    tools: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.8 2.2a3.3 3.3 0 0 0-3.9 4.4L2.3 10.2a1.3 1.3 0 0 0 1.8 1.8l3.6-3.6a3.3 3.3 0 0 0 4.4-3.9l-2 2-1.6-.5-.5-1.6 2-2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    integrations: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0V5ZM8 11v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    models: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.1" opacity=".6"/></svg>',
+    skills: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m8 2 1.7 3.6 3.8.5-2.8 2.6.7 3.8L8 10.7l-3.4 1.8.7-3.8-2.8-2.6 3.8-.5L8 2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+    guardrails: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.75 13 3.5v4c0 3-2.2 5.4-5 6.75C5.2 12.9 3 10.5 3 7.5v-4L8 1.75Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>'
+  };
+  function sharingPanel(host, opts) {
+    opts = opts || {};
+    if (!document.getElementById('cqSpsCss')) { var st = document.createElement('style'); st.id = 'cqSpsCss'; st.textContent = SPS_CSS; document.head.appendChild(st); }
+    var S = { tab: 'marketplace', ws: opts.ws || HOME, rk: 'agents', open: null, dd: null, q: '' };
+    host.classList.add('sps');
+    function pol() { var p = spGet(S.ws); return S.tab === 'marketplace' ? p.marketplace : p.workspace; }
+    function sw(key, on) { return '<button type="button" class="sps-sw' + (on ? '' : ' off') + '" role="switch" aria-checked="' + on + '" data-sps-sw="' + key + '"></button>'; }
+    function row(title, sub, ctl, off) { return '<div class="sps-row' + (off ? ' is-off' : '') + '"><span class="txt"><b>' + title + '</b><small>' + sub + '</small></span>' + ctl + '</div>'; }
+    function others() { return SP_ALL_WS.filter(function (w) { return w !== S.ws; }); }
+    function wsPicker(key, list) {
+      var open = S.dd === key, all = others();
+      var q = S.q.trim().toLowerCase(), hit = all.filter(function (w) { return !q || w.toLowerCase().indexOf(q) >= 0; });
+      var label = !list.length ? '<span class="ph">No workspaces</span>' : '<span>' + (list.length === all.length ? 'All workspaces' : E(list.slice(0, 2).join(', ')) + (list.length > 2 ? ' +' + (list.length - 2) : '')) + '</span>';
+      return '<div class="sps-ms"><button type="button" class="sps-ms__btn" data-sps-dd="' + key + '" aria-haspopup="listbox" aria-expanded="' + open + '">' + label + SIC.down + '</button>' +
+        (open ? '<div class="sps-ms__menu" role="listbox" aria-multiselectable="true">' +
+          '<label class="sps-ms__q">' + SIC.search + '<input type="text" data-sps-q placeholder="Search workspaces" value="' + E(S.q) + '" autocomplete="off" aria-label="Search workspaces" /></label>' +
+          (q ? '' : '<label class="sps-cb"><input type="checkbox" data-sps-wsall="' + key + '"' + (list.length === all.length ? ' checked' : '') + ' /><span class="l">All workspaces</span></label><hr />') +
+          (hit.length ? hit.map(function (w) { return '<label class="sps-cb"><input type="checkbox" data-sps-ws="' + key + '|' + E(w) + '"' + (list.indexOf(w) >= 0 ? ' checked' : '') + ' /><span class="l">' + E(w) + '</span></label>'; }).join('')
+                      : '<p class="sps-ms__empty">Nothing matches “' + E(S.q) + '”</p>') +
+        '</div>' : '') + '</div>';
+    }
+    function attrsHTML(share, off) {
+      var G = SP_GROUPS.filter(function (g) { return g[0] === S.rk; })[0] || SP_GROUPS[0];
+      var tabs = SP_GROUPS.map(function (g) {
+        return '<button type="button" role="tab" class="sps-chip" data-sps-rk="' + g[0] + '" aria-selected="' + (g[0] === G[0]) + '">' + g[1] + ' <span class="n">' + g[2].length + '</span></button>';
+      }).join('');
+      var rows = G[2].map(function (k) {
+        var set = k[0], keys = SP_SETS[set], on = share[set] || [], n = on.length, t = keys.length, isOpen = S.open === set;
+        return '<div class="sps-res' + (isOpen ? ' is-open' : '') + '">' +
+          '<button type="button" class="sps-res__h" data-sps-res="' + set + '" aria-expanded="' + isOpen + '"><span class="sps-ico">' + SIC[G[0]] + '</span>' +
+            '<span class="txt"><span class="t">' + k[1] + '</span><span class="s">' + k[2] + '</span></span>' +
+            '<span class="sps-res__n' + (n === t ? ' all' : '') + '">' + (n === t ? 'All ' + t : n + ' of ' + t) + ' shared</span><span class="chev">' + SIC.down + '</span></button>' +
+          '<div class="sps-res__p"' + (isOpen ? '' : ' hidden') + '>' +
+            '<label class="sps-cb sps-all"><input type="checkbox" data-sps-all="' + set + '"' + (n === t ? ' checked' : '') + ' /><span class="l">Select all</span></label>' +
+            '<div class="sps-grid">' + keys.map(function (f) {
+              var why = SP_WHY[f];
+              return '<label class="sps-cb" title="' + f + '"><input type="checkbox" data-sps-f="' + set + '|' + f + '"' + (on.indexOf(f) >= 0 ? ' checked' : '') + ' />' +
+                '<span class="l">' + E(spLabel(f)) + '</span>' + (why ? '<span class="sps-why' + (why === 'Secret' ? ' sps-why--secret' : '') + '">' + why + '</span>' : '') + '</label>';
+            }).join('') + '</div></div></div>';
+      }).join('');
+      return '<div class="sps-attrs' + (off ? ' is-off' : '') + '"><div class="sps-attrs__h"><b>Shared by default</b><small>Ticked details go along when someone shares. Unticked ones start unticked, and people can still tick them for an artifact.</small></div>' +
+        '<div class="sps-chiprow" role="tablist" aria-label="Kind of resource">' + tabs + '</div><div class="sps-list">' + rows + '</div></div>';
+    }
+    function body() {
+      var mk = S.tab === 'marketplace', P = pol(), ex = P.exp, im = P.imp, who = E(S.ws);
+      var exOn = mk ? ex.allowed : ex.allowed.length > 0, imOn = mk ? im.allowed : im.allowed.length > 0;
+      var chips = function (list) { return list.length ? '<div class="sps-chips">' + list.map(function (w) { return '<span>' + E(w) + '</span>'; }).join('') + '</div>' : ''; };
+      return (opts.picker ? '<div class="sps-scope"><span>Workspace</span><div class="sps-ms"><button type="button" class="sps-ms__btn" data-sps-dd="scope" aria-haspopup="listbox" aria-expanded="' + (S.dd === 'scope') + '"><span>' + who + '</span>' + SIC.down + '</button>' +
+            (S.dd === 'scope' ? '<div class="sps-ms__menu" role="listbox" style="left:0;right:auto">' + [HOME].concat(SP_ALL_WS).map(function (w) {
+              return '<button type="button" class="sps-opt" data-sps-scope="' + E(w) + '" role="option" aria-selected="' + (w === S.ws) + '">' + E(w) + '</button>'; }).join('') + '</div>' : '') + '</div></div>' : '') +
+        '<div class="sps-tabs" role="tablist" aria-label="Sharing">' + [['marketplace', 'Marketplace sharing'], ['workspace', 'Workspace sharing']].map(function (t) {
+          return '<button type="button" role="tab" data-sps-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<section class="sps-sec"><div class="sps-sec__h"><h3>Export policy</h3><p>When people in ' + who + ' share ' + (mk ? 'to the Marketplace' : 'with other workspaces') + '</p></div>' +
+          (mk ? row('Allowed', 'People in ' + who + ' can share to the Marketplace.', sw('exp.allowed', ex.allowed))
+              : row('Allowed workspaces', 'Who people in ' + who + ' can share with.', wsPicker('exp', ex.allowed)) + chips(ex.allowed)) +
+          row('Admin approval required', 'A workspace admin approves before anything leaves ' + who + '.', sw('exp.approval', ex.approval), !exOn) +
+          attrsHTML(ex.share, !exOn) +
+        '</section>' +
+        '<section class="sps-sec"><div class="sps-sec__h"><h3>Import policy</h3><p>When people in ' + who + ' add ' + (mk ? 'from the Marketplace' : 'from other workspaces') + '</p></div>' +
+          (mk ? row('Allowed', 'People in ' + who + ' can add from the Marketplace.', sw('imp.allowed', im.allowed))
+              : row('Allowed workspaces', 'Who people in ' + who + ' can add from.', wsPicker('imp', im.allowed)) + chips(im.allowed)) +
+          row('Admin approval required', 'A workspace admin approves before it can be used in ' + who + '.', sw('imp.approval', im.approval), !imOn) +
+        '</section>';
+    }
+    function paint() {
+      var q = document.activeElement && host.contains(document.activeElement) && document.activeElement.hasAttribute('data-sps-q');
+      var sc = host.closest('.ad-set__b, .cq-scroll-y'), top = sc ? sc.scrollTop : 0;
+      host.innerHTML = body();
+      if (sc) sc.scrollTop = top;
+      if (q) { var qi = host.querySelector('[data-sps-q]'); if (qi) { qi.focus({ preventScroll: true }); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+    }
+    function save() {
+      var P = pol();
+      /* Keep picked workspaces in the list's own order. */
+      ['exp', 'imp'].forEach(function (d) { if (Array.isArray(P[d].allowed)) P[d].allowed = SP_ALL_WS.filter(function (w) { return P[d].allowed.indexOf(w) >= 0; }); });
+      spSave(); paint();
+    }
+    host.addEventListener('click', function (e) {
+      var t = e.target, P = pol(), x, k;
+      if (S.dd && !t.closest('.sps-ms')) { S.dd = null; S.q = ''; paint(); }
+      if ((x = t.closest('[data-sps-tab]'))) { S.tab = x.getAttribute('data-sps-tab'); S.open = null; return paint(); }
+      if ((x = t.closest('[data-sps-scope]'))) { S.ws = x.getAttribute('data-sps-scope'); S.dd = null; return paint(); }
+      if ((x = t.closest('[data-sps-dd]'))) { k = x.getAttribute('data-sps-dd'); S.dd = S.dd === k ? null : k; S.q = ''; paint(); var qi = host.querySelector('[data-sps-q]'); if (qi) qi.focus({ preventScroll: true }); return; }
+      if ((x = t.closest('[data-sps-sw]'))) { k = x.getAttribute('data-sps-sw').split('.'); P[k[0]][k[1]] = !P[k[0]][k[1]]; return save(); }
+      if ((x = t.closest('[data-sps-rk]'))) { S.rk = x.getAttribute('data-sps-rk'); S.open = null; return paint(); }
+      if ((x = t.closest('[data-sps-res]'))) { k = x.getAttribute('data-sps-res'); S.open = S.open === k ? null : k; return paint(); }
+    });
+    /* A click outside the panel closes an open picker. */
+    document.addEventListener('click', function (e) { if (S.dd && e.target.isConnected && !host.contains(e.target)) { S.dd = null; S.q = ''; paint(); } });
+    host.addEventListener('change', function (e) {
+      var t = e.target, P = pol(), k, sh = P.exp.share;
+      if (t.hasAttribute('data-sps-all')) { k = t.getAttribute('data-sps-all'); sh[k] = t.checked ? SP_SETS[k].slice() : []; }
+      else if (t.hasAttribute('data-sps-f')) { k = t.getAttribute('data-sps-f').split('|'); var on = sh[k[0]] || (sh[k[0]] = []); if (t.checked) { if (on.indexOf(k[1]) < 0) on.push(k[1]); } else sh[k[0]] = on.filter(function (f) { return f !== k[1]; }); }
+      else if (t.hasAttribute('data-sps-wsall')) { k = t.getAttribute('data-sps-wsall'); P[k].allowed = t.checked ? others() : []; }
+      else if (t.hasAttribute('data-sps-ws')) { k = t.getAttribute('data-sps-ws').split('|'); var l = P[k[0]].allowed; P[k[0]].allowed = t.checked ? l.concat(l.indexOf(k[1]) < 0 ? [k[1]] : []) : l.filter(function (w) { return w !== k[1]; }); }
+      else return;
+      save();
+    });
+    host.addEventListener('input', function (e) { if (e.target.hasAttribute('data-sps-q')) { S.q = e.target.value; paint(); } });
+    paint();
+    return {
+      paint: paint,
+      reset: function () { spReset(S.ws); paint(); },
+      /* Esc: closes an open picker first; returns true when it did. */
+      escape: function () { if (!S.dd) return false; S.dd = null; S.q = ''; paint(); return true; }
+    };
+  }
+
   /* ── State from the shell ── */
   window.addEventListener('message', function (e) {
     var d = e.data || {};
@@ -933,6 +1059,7 @@
     dateFilter: { state: dateState, html: dateHTML, click: dateClick, hover: dateHover, test: dateIn }, pendingFor: pendingFor, requests: requests, find: find, decide: decide, mountQueue: mountQueue,
     addSamples: function (list) { SAMPLES = SAMPLES.concat(list.map(function (w) { w.sample = true; return w; })); emit(); },
     onChange: function (f) { subs.push(f); }, items: function () { return ITEMS; }, HOME: HOME,
-    sharePolicy: { get: spGet, save: spSave, reset: spReset, sets: SP_SETS, why: SP_WHY, label: spLabel, groups: SP_GROUPS, workspaces: SP_ALL_WS }
+    sharePolicy: { get: spGet, save: spSave, reset: spReset, sets: SP_SETS, why: SP_WHY, label: spLabel, groups: SP_GROUPS, workspaces: SP_ALL_WS },
+    sharingPanel: sharingPanel
   };
 })();
