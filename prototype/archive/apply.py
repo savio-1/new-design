@@ -84,8 +84,9 @@ def agents(s):
             "function render() {\n  const items = L.all('agent').filter(e => !(window.CQArchive && CQArchive.has('agent', 'agent:' + e.id))).sort(", p)
     s = sub(s, "items.filter(e => (st.type === 'all' || typeOf(e) === st.type) && match(e)) : [];",
             "items.filter(e => (st.type === 'all' || typeOf(e) === st.type) && match(e) && FB.match(fx(e))) : [];\n  live = items;", p)
-    s = sub(s, "<div class=\"agl-tools\"><span class=\"agl-tools__count cq-body2-reg\">",
-            "<div class=\"agl-tools\"><span class=\"cq-fb-slot\"></span><span class=\"agl-tools__count cq-body2-reg\">", p)
+    s = re.sub(r'<div class="agl-tools"><span class="agl-tools__count cq-body2-reg">Showing <b>\$\{list\.length\}</b> .*?</span>\n',
+               '<div class="agl-tools"><span class="cq-fb-slot"></span>\n', s, count=1, flags=re.S)
+    assert '<span class="cq-fb-slot"></span>' in s, p
     s = sub(s, "st.q ? 'Try another search.' : 'Nothing of this type yet.'",
             "st.q || FB.active() ? 'Try another search, or clear a filter.' : 'Nothing of this type yet.'", p)
     s = sub(s, "  const sc2 = root.querySelector('.cq-page__content'); if (sc2) sc2.scrollTop = top;\n  if (q) { const i = document.getElementById('agQ');",
@@ -100,7 +101,7 @@ def agents(s):
             "  info: k => { const l = L.latest('agent', k.slice(6)); return l && { name: l.cfg.name, ver: l.tag, desc: l.cfg.goal || l.cfg.desc || '' }; },\n"
             "  icon: k => { const e = L.ent('agent', k.slice(6)); return e ? tile(e, 32) : ''; },\n"
             "  refresh: render, el: k => root.querySelector(`[data-agkey=\"${k}\"]`),\n"
-            "  search: '#agQ', hint: () => root.querySelector('.agl-grid, .agl-table-wrap, .agl-empty'),\n"
+            "  search: '#agQ', bar: () => ({ el: root.querySelector('.agl-tools'), before: root.querySelector('.agl-tools .lp-views') }), hint: () => root.querySelector('.agl-grid, .agl-table-wrap, .agl-empty'),\n"
             "  close: k => { if (panel && selKey === k) panel.close(); } });\n"
             "L.host.listKind = 'agent';\nL.host.onSync = render;\nrender();", p)
     return s
@@ -151,7 +152,7 @@ def assistants(s):
             "  const shown = st.tab === 'workspace' ? list.filter(a => (!st.q || a.name.toLowerCase().includes(st.q)) && FB.match({ tags: asTags(a), by: a.by, days: asDays(a) })) : list.filter(a => a.market);", p)
     s = sub(s, "    <div class=\"cq-page__content cq-scroll-y\"><div class=\"agl-land as-land\">\n    ${!list.length ? emptyHtml('No Assistants yet', '', true)",
             "    <div class=\"cq-page__content cq-scroll-y\"><div class=\"agl-land as-land\">\n"
-            "    ${st.tab === 'workspace' && list.length ? `<div class=\"agl-tools\"><span class=\"cq-fb-slot\"></span><span class=\"agl-tools__count cq-body2-reg\">Showing <b>${shown.length}</b> ${shown.length === 1 ? 'assistant' : 'assistants'}</span></div>` : ''}\n"
+            "    ${st.tab === 'workspace' && list.length ? `<div class=\"agl-tools\"><span class=\"cq-fb-slot\"></span></div>` : ''}\n"
             "    ${!list.length ? emptyHtml('No Assistants yet', '', true)", p)
     s = sub(s, "      : emptyHtml('No assistants match', 'Try another name.')}",
             "      : emptyHtml('No assistants match', FB.active() ? 'Try another name, or clear a filter.' : 'Try another name.')}", p)
@@ -164,7 +165,7 @@ def assistants(s):
             "  info: id => { const a = AS[id]; if (!a) return null; const lx = a.lx && L.ent('assistant', id); return { name: a.name, ver: a.status === 'draft' ? 'Draft' : lx ? L.latest('assistant', id).tag : 'v1', desc: a.desc }; },\n"
             "  icon: id => logo(32, AS[id] && (AS[id].status === 'offline' || AS[id].status === 'draft'), id),\n"
             "  refresh: () => renderList(), el: id => root.querySelector(`[data-ascard=\"${id}\"]`),\n"
-            "  search: '#asQ', hint: () => root.querySelector('.as-land .agl-grid, .as-land .as-empty'),\n"
+            "  search: '#asQ', bar: () => root.querySelector('.as-land .agl-tools'), hint: () => root.querySelector('.as-land .agl-grid, .as-land .as-empty'),\n"
             "  close: id => { if (asP && st.sel === id) asP.close(); } });\n"
             "seed();\nrenderList();\n/* for tests and demos", p)
     return s
@@ -188,6 +189,7 @@ def automations(s):
             "function auFiltered() {", p)
     s = sub(s, "    ? `Showing <b>${rows.length}</b> of <b>${AUTOS.length}</b> automations",
             "    ? `Showing <b>${rows.length}</b> of <b>${auCounts()}</b> automations", p)
+    s = sub(s, "<p class=\"au-count cq-body2-reg\" id=\"auCount\"></p>", "<p class=\"au-count cq-body2-reg\" id=\"auCount\" hidden></p>", p)
     s = sub(s, "  $('auEmpty').hidden = rows.length > 0;\n", "  $('auEmpty').hidden = rows.length > 0;\n  if (!rows.length) auCounts();\n", p)
     s = before_last(s, '</body>', """<script id="cqArchiveAu">
 if (window.CQArchive) CQArchive.register({ type: 'automation', noun: 'automation', plural: 'automations',
@@ -195,7 +197,7 @@ if (window.CQArchive) CQArchive.register({ type: 'automation', noun: 'automation
   info: n => { const a = AUTOS.find(x => x.name === n); return a && { name: a.name, ver: a.version, desc: a.desc }; },
   refresh: renderAutos,
   el: n => { const i = AUTOS.findIndex(x => x.name === n); return document.querySelector(`#auGrid [data-i="${i}"], #auRows [data-i="${i}"]`); },
-  search: '#auQ', hint: () => ['auGrid', 'auTable', 'auEmpty'].map(id => document.getElementById(id)).find(e => e && !e.hidden),
+  search: '#auQ', bar: () => { const e = document.querySelector('#paneAutomations .au-filters__end'); return e && { el: e, before: e.firstElementChild }; }, hint: () => ['auGrid', 'auTable', 'auEmpty'].map(id => document.getElementById(id)).find(e => e && !e.hidden),
   close: n => { if (open.kind === 'auto' && AUTOS[open.i] && AUTOS[open.i].name === n) closePanel(); } });
 </script>
 """, p)
@@ -216,7 +218,7 @@ def tools(s):
             "    info: k => { const l = LX.latest('tool', k.slice(5)); return l && { name: l.cfg.name, ver: l.tag, desc: l.cfg.desc || '' }; },\n"
             "    refresh: () => { if (LX.host.onSync) LX.host.onSync(); },\n"
             "    el: k => document.querySelector(`#pgRoot [data-lpkey=\"${k}\"]`),\n"
-            "    search: '#lpQ', hint: () => document.querySelector('#pgRoot .lp-table') });\n"
+            "    search: '#lpQ', bar: () => document.querySelector('#pgRoot .lp-toolbar'), hint: () => document.querySelector('#pgRoot .lp-table') });\n"
             "})();", p)
     return s
 
@@ -232,7 +234,7 @@ if (window.CQArchive) CQArchive.register({ type: 'integration', noun: 'integrati
   info: id => { const it = liveById(id); if (!it) return null; let ver = ''; try { ver = latestOf(id).tag; } catch (e) { /* */ } return { name: it.name, ver, desc: it.appLabel + ' · ' + it.desc }; },
   icon: id => { const it = liveById(id); return it ? `<span class="cq-logo-tile cq-logo-tile--sm">${mark(it.lg)}</span>` : ''; },
   refresh: renderTable, el: id => document.querySelector(`#tableWrap [data-id="${id}"]`),
-  search: '#liveQ', hint: () => document.getElementById('tableWrap'),
+  search: '#liveQ', bar: () => document.getElementById('liveToolbar'), hint: () => document.getElementById('tableWrap'),
   close: id => { if (liveState.selected === id) closePanel(); } });
 </script>
 """, p)
@@ -253,7 +255,7 @@ if (window.CQArchive) CQArchive.register({ type: 'model', noun: 'model', plural:
   icon: n => { const m = MODELS.find(x => x.lxId === n); return m ? `<span class="prov" style="width:20px;height:20px">${logoHTML(m.provider, 20)}</span>` : ''; },
   refresh: renderCards,
   el: n => { const i = MODELS.findIndex(x => x.lxId === n); return document.querySelector(state.view === 'grid' ? `#cardArea [data-index="${i}"]` : `#tableBody [data-index="${i}"]`); },
-  search: '#modelSearch', hint: () => document.getElementById(state.view === 'grid' ? 'cardArea' : 'tableArea'),
+  search: '#modelSearch', bar: () => { const r = document.querySelector('.filter-row'); return r && { el: r, before: r.children.length > 1 ? r.lastElementChild : null }; }, hint: () => document.getElementById(state.view === 'grid' ? 'cardArea' : 'tableArea'),
   close: n => { if (state.selected != null && MODELS[state.selected] && MODELS[state.selected].lxId === n) closePanel(); } });
 </script>
 """, p)
@@ -273,7 +275,7 @@ if (window.CQArchive) CQArchive.register({ type: 'skill', noun: 'skill', plural:
   icon: () => '<svg class="cq-skill-ic" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><use href="#ic-skill"/></svg>',
   refresh: render,
   el: n => { const i = SKILLS.findIndex(x => x.name === n); return document.querySelector(state.view === 'grid' ? `#skillsGrid [data-index="${i}"]` : `#tableBody [data-index="${i}"]`); },
-  search: '#skillSearch', hint: () => document.getElementById(state.view === 'grid' ? 'skillsGrid' : 'tableArea'),
+  search: '#skillSearch', bar: () => { const r = document.querySelector('.filter-row'); return r && { el: r, before: r.children.length > 1 ? r.lastElementChild : null }; }, hint: () => document.getElementById(state.view === 'grid' ? 'skillsGrid' : 'tableArea'),
   close: n => { const s = state.selected != null && activeList()[state.selected]; if (s && s.name === n) closePanel(); } });
 </script>
 """, p)
@@ -295,7 +297,7 @@ if (window.CQArchive) CQArchive.register({ type: 'doc', noun: 'doc', plural: 'do
   info: id => { const d = DOCS.find(x => x.id === id); return d && { name: d.name, ver: TYPES[d.type].label, desc: d.desc || d.file }; },
   icon: id => { const d = DOCS.find(x => x.id === id); return d ? tileHTML(d.type, 20) : ''; },
   refresh: render, el: id => document.querySelector(`.doc-card[data-doc="${id}"]`),
-  search: '#docSearch', hint: () => document.getElementById('docsBody'),
+  search: '#docSearch', bar: () => document.getElementById('filterRow'), hint: () => document.getElementById('docsBody'),
   close: id => { if (draft.id === id) closeViewer(); } });
 </script>
 """, p)

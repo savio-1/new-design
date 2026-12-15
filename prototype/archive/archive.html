@@ -12,8 +12,9 @@
          info(key) → { name, ver, desc }
          refresh()                   redraw the page's list
          el(key) → Element           the card or row, to animate
-         search: '#agQ'              the page's search field; the Archived
-                                     button sits beside it
+         search: '#agQ'              the page's search field
+         bar() → Element | { el, before }  the filter row; the Archived
+                                     button sits at its right end
          hint() → Element            the results block; a "matches in
                                      archive" note goes just above it
          close(key)                  optional: close a detail panel
@@ -23,7 +24,7 @@
 <style id="cqArchiveCss">
 .cq-ar-btn, .cq-ar-hint button, .cq-ar-x, .cq-ar-restore, .cq-ar-toast button { border: 0; background: none; margin: 0; -webkit-appearance: none; appearance: none; }
 .cq-ar-hint button:focus-visible, .cq-ar-x:focus-visible, .cq-ar-restore:focus-visible, .cq-ar-toast button:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: 1px; }
-.cq-ar-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 12px; border-radius: var(--radius-md, 8px);
+.cq-ar-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 32px; margin-left: auto; padding: 0 12px; border-radius: var(--radius-md, 8px);
   background: transparent; color: var(--text-secondary); box-shadow: inset 0 0 0 1px var(--strokes-type-default, var(--strokes-line-3));
   font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; white-space: nowrap; cursor: pointer; transition: background .15s ease, color .15s ease; }
 .cq-ar-btn:hover { background: var(--backgrounds-hover); color: var(--text-primary); }
@@ -227,23 +228,25 @@
     if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
   }
 
-  /* ── the Archived button beside each page's search, and the search hint ── */
+  /* ── the Archived button in each page's filter row, and the search hint ── */
   function q(a) { var i = a.search && document.querySelector(a.search); return a.q ? a.q() : i ? i.value : ''; }
   var pend = 0;
   function sync() {
     pend = 0;
     order.forEach(function (t) {
-      var a = AD[t], inp = a.search && document.querySelector(a.search);
-      if (inp && inp.offsetParent) {
-        var wrap = inp.closest('label, .cq-search, .search, .search-box') || inp.parentElement, btn = wrap.nextElementSibling;
-        if (!btn || !btn.classList.contains('cq-ar-btn') || btn.dataset.artype !== t) {
-          [].forEach.call(document.querySelectorAll('.cq-ar-btn[data-artype="' + t + '"]'), function (b) { b.remove(); });
+      /* the button sits at the right end of the page's filter row, before its view switch when it has one */
+      var a = AD[t], spot = a.bar && a.bar(), host = spot && (spot.el || spot), before = spot && spot.before || null;
+      var btn = document.querySelector('.cq-ar-btn[data-artype="' + t + '"]');
+      if (!host || !host.isConnected || !host.offsetParent) { if (btn) btn.remove(); }
+      else {
+        if (!btn) {
           btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cq-ar-btn'; btn.dataset.artype = t;
           btn.innerHTML = IC.archive + '<span>Archived</span><span class="cq-ar-btn__n"></span>';
           btn.addEventListener('click', function (e) { e.stopPropagation(); openDrawer(t, ''); });
-          wrap.insertAdjacentElement('afterend', btn);
         }
-        var h = wrap.offsetHeight; if (h && Math.abs(btn.offsetHeight - h) > 1) btn.style.height = h + 'px';
+        if (btn.parentNode !== host || (before ? btn.nextElementSibling !== before : host.lastElementChild !== btn)) {
+          if (before && before.parentNode === host) host.insertBefore(btn, before); else host.appendChild(btn);
+        }
         var n = list(t).length, nb = btn.querySelector('.cq-ar-btn__n');
         if (nb.textContent !== String(n)) nb.textContent = n; nb.hidden = !n;
         btn.title = n ? n + ' archived ' + (n === 1 ? a.noun : a.plural) : 'No archived ' + a.plural;
