@@ -30,7 +30,7 @@
   var CHEV = '<svg class="cq-am__chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5l5 5-5 5"/></svg>';
   /* every ⋯ trigger on the platform's artifact cards, rows and panels */
   var TRIG = '[data-apact="more"], [data-agmore], [data-lpmore], [data-asmore], [data-asb="more"], button[data-more="1"], [data-vxmenu], [data-mxdots], ' +
-    '#cardArea .card .icon-btn-24, .panel-actions [aria-label="More actions"], #auPanel [aria-label="More actions"]';
+    '#cardArea .card .icon-btn-24, .panel-actions [aria-label="More actions"], #auPanel [aria-label="More actions"], .skill-card [data-menu], .doc-card [data-menu]';
   var MENUS = '[role="menu"], .ap-menu, .agl-menu, .lp-menu, .mx-menu, .ax-menu, .as-menu, [class*="-menu"]';
   var OPENCLS = ['is-open', 'open', 'is-on'];
 
@@ -39,7 +39,7 @@
   sm.innerHTML = '<button type="button" role="menuitem" data-amto="marketplace">' + ic('ds-t-building-store', 24) + 'Share to marketplace</button>' +
     '<button type="button" role="menuitem" data-amto="workspace">' + ic('ds-users') + 'Share to workspace</button>';
   function mount() { if (!cm.isConnected) document.body.appendChild(cm); if (!sm.isConnected) document.body.appendChild(sm); }
-  var trig = null, name = '', smT = 0, bypass = false;
+  var trig = null, name = '', smT = 0, bypass = false, axc = null;
 
   function shown(el) { if (!el.isConnected || el === cm || el === sm || cm.contains(el) || sm.contains(el)) return false; var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.hidden; }
   function openMenus() { return [].filter.call(document.querySelectorAll(MENUS), shown); }
@@ -62,7 +62,7 @@
   }
   function label(b) { var l = b.querySelector('.cq-option__label'); return (l || b).textContent.replace(/\s+/g, ' ').trim(); }
   function nameOf(t) {
-    var a = t.getAttribute('aria-label') || '', m = /^More (?:actions|options) for (.+)$/.exec(a);
+    var a = t.getAttribute('aria-label') || '', m = /^(?:More (?:actions|options)|Options) for (.+)$/.exec(a);
     if (m && m[1] !== 'this item') return m[1];
     var host = t.closest('.ap-panel, [data-i], [data-index], .card, .agl-card, [data-lpkey], [data-agkey], .lp-row, tr, #auPanel, .panel');
     var sels = ['.ap-title', '.card-title', '.agl-name', '.lp-name', '[class*="__name"]', '[class*="__title"]', '[class*="title"]', '[class*="name"]', 'b', 'strong'];
@@ -99,16 +99,18 @@
     /* the page's own label: drafts read "Open draft" */
     var o = original(t), ed = o.find('edit'), edit = ed ? label(ed) : 'Edit as new version'; o.close();
     if (/^Edit$/i.test(edit)) edit = 'Edit as new version';
-    trig = t; name = nameOf(t);
+    trig = t; name = nameOf(t); axc = window.CQArchive ? CQArchive.ctx(t) : null;
     cm.innerHTML = '<button type="button" role="menuitem" data-am="edit">' + ic('ds-edit') + edit.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</button>' +
       '<button type="button" role="menuitem" data-am="dup">' + ic('ds-copy') + 'Duplicate</button><hr>' +
-      '<button type="button" role="menuitem" data-am="share" aria-haspopup="menu" aria-expanded="false">' + ic('ds-share') + '<span>Share</span>' + CHEV + '</button>';
+      '<button type="button" role="menuitem" data-am="share" aria-haspopup="menu" aria-expanded="false">' + ic('ds-share') + '<span>Share</span>' + CHEV + '</button>' +
+      (axc ? '<hr><button type="button" role="menuitem" data-am="archive">' + CQArchive.icon + 'Archive</button>' : '');
     cm.hidden = false; t.setAttribute('aria-expanded', 'true');
     place(cm, t.getBoundingClientRect());
     cm.querySelector('button').focus({ preventScroll: true });
   }
   function act(kind) {
-    var t = trig, n = name; close();
+    var t = trig, n = name, ax = axc; close();
+    if (kind === 'archive') { if (ax) CQArchive.archive(ax.type, ax.key, t); return; }
     if (!t || !t.isConnected) return;
     var o = original(t), b = o.find(kind);
     if (b) { b.click(); return; }

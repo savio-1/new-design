@@ -1,0 +1,282 @@
+<!-- ══ Archive ═══════════════════════════════════════════════════════════
+     Any artifact can be archived from its ⋯ menu. An archived artifact
+     leaves its page's list, counts and search, and waits in that page's
+     own Archived drawer (agents with agents, tools with tools) until it is
+     restored exactly as it was. A search that only matches archived items
+     says so, with a way into the drawer.
+
+     Each page registers an adapter:
+       CQArchive.register({
+         type, noun, plural,         'agent', 'agent', 'agents'
+         key(trigger) → key | null   which item a ⋯ trigger belongs to
+         info(key) → { name, ver, desc }
+         refresh()                   redraw the page's list
+         el(key) → Element           the card or row, to animate
+         search: '#agQ'              the page's search field; the Archived
+                                     button sits beside it
+         hint() → Element            the results block; a "matches in
+                                     archive" note goes just above it
+         close(key)                  optional: close a detail panel
+       })
+     The archive spans pages through the shell's shared state, so it is
+     still there after moving from Agents to Tools and back. -->
+<style id="cqArchiveCss">
+.cq-ar-btn, .cq-ar-hint button, .cq-ar-x, .cq-ar-restore, .cq-ar-toast button { border: 0; background: none; margin: 0; -webkit-appearance: none; appearance: none; }
+.cq-ar-hint button:focus-visible, .cq-ar-x:focus-visible, .cq-ar-restore:focus-visible, .cq-ar-toast button:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: 1px; }
+.cq-ar-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 12px; border-radius: var(--radius-md, 8px);
+  background: transparent; color: var(--text-secondary); box-shadow: inset 0 0 0 1px var(--strokes-type-default, var(--strokes-line-3));
+  font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; white-space: nowrap; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.cq-ar-btn:hover { background: var(--backgrounds-hover); color: var(--text-primary); }
+.cq-ar-btn:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: 2px; }
+.cq-ar-btn svg { width: 16px; height: 16px; flex: none; }
+.cq-ar-btn__n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center;
+  background: var(--backgrounds-icon-blue-2); color: var(--text-coloured-blue); font: 500 12px/16px var(--font-geist); letter-spacing: 0; }
+.cq-ar-btn__n[hidden] { display: none; }
+
+.cq-ar-hint { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 8px 8px 12px; border-radius: var(--radius-md, 8px);
+  background: var(--backgrounds-page-bg-2); box-shadow: inset 0 0 0 1px var(--strokes-line-1); color: var(--text-secondary);
+  font: 400 14px/20px var(--font-geist); letter-spacing: -.28px; animation: cqArIn .2s var(--ease-out, ease) both; }
+.cq-ar-hint > svg { width: 16px; height: 16px; flex: none; color: var(--text-teritiary); }
+.cq-ar-hint b { color: var(--text-primary); font-weight: 500; }
+.cq-ar-hint button { margin-left: auto; height: 28px; padding: 0 10px; border-radius: 6px; color: var(--text-coloured-blue); font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; white-space: nowrap; cursor: pointer; }
+.cq-ar-hint button:hover { background: var(--backgrounds-hover); }
+
+.cq-ar-scrim { position: fixed; inset: 0; z-index: 1300; background: rgba(0, 0, 0, .4); opacity: 0; transition: opacity .2s ease; }
+.cq-ar-scrim.is-open { opacity: 1; }
+.cq-ar-drawer { position: fixed; top: 8px; right: 8px; bottom: 8px; z-index: 1301; width: min(460px, calc(100vw - 16px)); display: flex; flex-direction: column;
+  background: var(--backgrounds-page-bg-1); border: 1px solid var(--strokes-line-3); border-radius: 16px; box-shadow: var(--shadow-pop, 0 12px 32px rgba(0,0,0,.35));
+  color: var(--text-primary); font-family: var(--font-geist); transform: translateX(24px); opacity: 0;
+  transition: transform .24s var(--ease-out, ease), opacity .2s ease; }
+.cq-ar-drawer.is-open { transform: none; opacity: 1; }
+.cq-ar-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 0; }
+.cq-ar-head__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cq-ar-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; font: 500 18px/26px var(--font-geist); letter-spacing: -.36px; }
+.cq-ar-head h2 span { height: 20px; padding: 0 7px; border-radius: 10px; display: inline-grid; place-items: center; background: var(--backgrounds-card-bg-4); color: var(--text-secondary); font: 500 12px/16px var(--font-geist); letter-spacing: 0; }
+.cq-ar-head p { margin: 0; color: var(--text-teritiary); font: 400 14px/20px var(--font-geist); letter-spacing: -.28px; }
+.cq-ar-x { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md, 8px); color: var(--text-teritiary); cursor: pointer; }
+.cq-ar-x:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.cq-ar-x svg { width: 20px; height: 20px; }
+.cq-ar-find { margin: 16px 20px 8px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: var(--radius-md, 8px);
+  background: var(--backgrounds-type-search-default, var(--backgrounds-page-bg-2)); border: 1px solid var(--strokes-type-default, var(--strokes-line-3)); color: var(--text-teritiary); }
+.cq-ar-find[hidden] { display: none; }
+.cq-ar-find:focus-within { border-color: var(--text-coloured-blue); }
+.cq-ar-find svg { width: 16px; height: 16px; flex: none; }
+.cq-ar-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: 400 14px/20px var(--font-geist); letter-spacing: -.28px; }
+.cq-ar-find input::placeholder { color: var(--text-teritiary); }
+.cq-ar-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.cq-ar-row { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 10px; transition: background .15s ease; }
+.cq-ar-row:hover { background: var(--backgrounds-hover); }
+.cq-ar-row.is-going { animation: cqArOut .22s var(--ease-out, ease) forwards; }
+.cq-ar-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--backgrounds-card-bg-4); color: var(--text-teritiary); }
+.cq-ar-ic svg { width: 16px; height: 16px; }
+.cq-ar-ic > img, .cq-ar-ic > .agl-ic { width: 32px; height: 32px; border-radius: 8px; }
+.cq-ar-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cq-ar-nm { display: flex; align-items: center; gap: 6px; min-width: 0; font: 500 14px/20px var(--font-geist); letter-spacing: -.28px; }
+.cq-ar-nm b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-ar-nm i { flex: none; height: 18px; padding: 0 6px; border-radius: 6px; display: inline-grid; place-items: center; background: var(--backgrounds-card-bg-4); color: var(--text-secondary); font: 500 12px/16px var(--font-geist); font-style: normal; letter-spacing: 0; }
+.cq-ar-ds { color: var(--text-secondary); font: 400 12px/16px var(--font-geist); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-ar-meta { color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+.cq-ar-restore { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: var(--radius-md, 8px);
+  color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--strokes-type-default, var(--strokes-line-3)); font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; cursor: pointer; }
+.cq-ar-restore:hover { background: var(--backgrounds-hover); }
+.cq-ar-restore svg { width: 16px; height: 16px; }
+.cq-ar-empty { margin: auto; padding: 32px 24px 64px; max-width: 320px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--text-teritiary); font: 400 14px/20px var(--font-geist); }
+.cq-ar-empty b { color: var(--text-primary); font-weight: 500; font-size: 16px; line-height: 24px; }
+.cq-ar-empty .cq-ar-ic { width: 48px; height: 48px; border-radius: 12px; margin-bottom: 4px; }
+.cq-ar-empty .cq-ar-ic svg { width: 24px; height: 24px; }
+
+.cq-ar-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1450; display: flex; align-items: center; gap: 4px; max-width: min(600px, calc(100vw - 32px));
+  padding: 6px 6px 6px 14px; border-radius: 10px; background: var(--backgrounds-card-bg-3); border: 1px solid var(--strokes-card-default);
+  box-shadow: var(--shadow-pop, 0 12px 32px rgba(0,0,0,.35)); color: var(--text-primary); font: 400 14px/20px var(--font-geist);
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s var(--ease-out, ease); }
+.cq-ar-toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.cq-ar-toast span { padding-right: 8px; }
+.cq-ar-toast button { height: 28px; padding: 0 10px; border-radius: 6px; color: var(--text-coloured-blue); font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; white-space: nowrap; cursor: pointer; }
+.cq-ar-toast button:hover { background: var(--backgrounds-hover); }
+
+.cq-ar-leaving { animation: cqArOut .22s var(--ease-out, ease) forwards; pointer-events: none; }
+.cq-ar-flash { animation: cqArFlash 1.6s ease both; }
+@keyframes cqArOut { to { opacity: 0; transform: scale(.97); } }
+@keyframes cqArIn { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes cqArFlash { 0%, 60% { box-shadow: 0 0 0 2px var(--text-coloured-blue); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .cq-ar-drawer, .cq-ar-scrim, .cq-ar-toast { transition: none; }
+  .cq-ar-leaving, .cq-ar-row.is-going, .cq-ar-hint { animation: none; }
+}
+</style>
+<script id="cqArchiveJs">
+(function () {
+  if (window.CQArchive) return;
+  var SV = function (p, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
+  var IC = {
+    archive: SV('<path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
+    restore: SV('<path d="M3.06 13a9 9 0 1 0 .49-4.09"/><path d="M3 4v5h5"/><circle cx="12" cy="12" r="1"/>'),
+    search: SV('<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>'),
+    x: SV('<path d="M18 6L6 18M6 6l12 12"/>')
+  };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var STORE = {}, AD = {}, order = [];
+
+  /* the archive spans pages through the shell; a page opened on its own keeps it in memory */
+  function share() { try { if (window.parent && window.parent !== window) window.parent.postMessage({ cqShare: { cqArchive: STORE } }, '*'); } catch (e) { /* */ } }
+  window.addEventListener('message', function (e) {
+    var s = e.data && e.data.cqShared && e.data.cqShared.cqArchive; if (!s || typeof s !== 'object') return;
+    if (JSON.stringify(s) === JSON.stringify(STORE)) return;
+    STORE = JSON.parse(JSON.stringify(s)); order.forEach(function (t) { AD[t].refresh(); }); sync();
+  });
+  var box = function (t) { return STORE[t] || (STORE[t] = {}); };
+  var list = function (t) { var b = STORE[t] || {}; return Object.keys(b).map(function (k) { return b[k]; }).sort(function (a, z) { return z.at - a.at; }); };
+  function ago(t) {
+    var s = (Date.now() - t) / 1000;
+    if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  var hits = function (t, q) { q = (q || '').trim().toLowerCase(); return q ? list(t).filter(function (r) { return (r.name + ' ' + (r.desc || '')).toLowerCase().indexOf(q) >= 0; }) : []; };
+
+  /* ── toast with Undo ── */
+  var tEl = null, tT = 0;
+  function toast(msg, acts) {
+    if (!tEl) { tEl = document.createElement('div'); tEl.className = 'cq-ar-toast'; tEl.setAttribute('role', 'status'); document.body.appendChild(tEl); }
+    tEl.innerHTML = '<span>' + esc(msg) + '</span>' + (acts || []).map(function (a, i) { return '<button type="button" data-ari="' + i + '">' + esc(a[0]) + '</button>'; }).join('');
+    tEl.onclick = function (e) { var b = e.target.closest('[data-ari]'); if (!b) return; hide(); acts[+b.dataset.ari][1](); };
+    var hide = function () { tEl.classList.remove('is-on'); };
+    requestAnimationFrame(function () { tEl.classList.add('is-on'); }); clearTimeout(tT); tT = setTimeout(hide, acts && acts.length ? 6000 : 3000);
+  }
+  function flash(a, key) {
+    var el = a.el(key); if (!el) return;
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    el.classList.remove('cq-ar-flash'); void el.offsetWidth; el.classList.add('cq-ar-flash');
+    setTimeout(function () { el.classList.remove('cq-ar-flash'); }, 1700);
+  }
+
+  /* ── archive / restore ── */
+  function archive(type, key, from) {
+    var a = AD[type]; if (!a || box(type)[key]) return;
+    var info = a.info(key) || {}, name = info.name || 'this item';
+    box(type)[key] = { key: key, name: name, ver: info.ver || '', desc: info.desc || '', at: Date.now(), by: 'You' };
+    share();
+    if (a.close) a.close(key, from);
+    var el = a.el(key), done = function () { a.refresh(); sync(); };
+    if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('cq-ar-leaving'); setTimeout(done, 220); } else done();
+    toast('Archived ' + name + '.', [['Undo', function () { restore(type, key, true); }], ['View archived', function () { openDrawer(type); }]]);
+  }
+  function restore(type, key, undo) {
+    var a = AD[type], r = box(type)[key]; if (!a || !r) return;
+    delete box(type)[key]; share(); a.refresh(); sync(); renderDrawer();
+    if (!undo) toast('Restored ' + r.name + '. It’s back in ' + a.plural + '.');
+    requestAnimationFrame(function () { flash(a, key); });
+  }
+
+  /* ── the Archived drawer, one per page and type ── */
+  var dr = null, scrim = null, drType = null, lastFocus = null;
+  function openDrawer(type, q) {
+    var a = AD[type]; if (!a) return;
+    if (!dr) {
+      scrim = document.createElement('div'); scrim.className = 'cq-ar-scrim';
+      dr = document.createElement('aside'); dr.className = 'cq-ar-drawer'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-modal', 'true');
+      scrim.addEventListener('click', closeDrawer);
+      dr.addEventListener('click', function (e) {
+        if (e.target.closest('.cq-ar-x')) return closeDrawer();
+        var b = e.target.closest('[data-arrestore]'); if (!b) return;
+        var row = b.closest('.cq-ar-row'), k = b.dataset.arrestore, t = drType;
+        if (row && !matchMedia('(prefers-reduced-motion: reduce)').matches) { row.classList.add('is-going'); setTimeout(function () { restore(t, k); }, 200); } else restore(t, k);
+      });
+      dr.addEventListener('input', function (e) { if (e.target.matches('.cq-ar-find input')) renderDrawer(true); });
+      document.addEventListener('keydown', function (e) {
+        if (!dr.classList.contains('is-open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeDrawer(); }
+        if (e.key === 'Tab') { var f = [].slice.call(dr.querySelectorAll('button, input')), i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+      }, true);
+    }
+    drType = type; lastFocus = document.activeElement;
+    var cap = a.plural.charAt(0).toUpperCase() + a.plural.slice(1);
+    dr.setAttribute('aria-label', 'Archived ' + a.plural);
+    dr.innerHTML = '<div class="cq-ar-head"><div class="cq-ar-head__t"><h2>Archived ' + esc(a.plural) + ' <span></span></h2>' +
+      '<p>' + esc(cap) + ' you archive are hidden from this page and its search. Restore one to bring it back as it was.</p></div>' +
+      '<button type="button" class="cq-ar-x" aria-label="Close">' + IC.x + '</button></div>' +
+      '<label class="cq-ar-find">' + IC.search + '<input type="search" placeholder="Search archived ' + esc(a.plural) + '" aria-label="Search archived ' + esc(a.plural) + '"></label>' +
+      '<div class="cq-ar-list" role="list"></div>';
+    dr.querySelector('.cq-ar-find input').value = q || '';
+    document.body.appendChild(scrim); document.body.appendChild(dr);
+    renderDrawer();
+    requestAnimationFrame(function () { scrim.classList.add('is-open'); dr.classList.add('is-open'); (dr.querySelector('.cq-ar-find input')).focus({ preventScroll: true }); });
+  }
+  function renderDrawer(typing) {
+    if (!dr || !drType || !dr.isConnected) return;
+    var a = AD[drType], all = list(drType), inp = dr.querySelector('.cq-ar-find input'), q = (inp.value || '').trim().toLowerCase();
+    var rows = q ? all.filter(function (r) { return (r.name + ' ' + (r.desc || '')).toLowerCase().indexOf(q) >= 0; }) : all;
+    dr.querySelector('h2 span').textContent = all.length;
+    dr.querySelector('.cq-ar-find').hidden = !all.length;
+    var L = dr.querySelector('.cq-ar-list');
+    L.innerHTML = rows.length ? rows.map(function (r) {
+      return '<div class="cq-ar-row" role="listitem"><span class="cq-ar-ic">' + (a.icon ? a.icon(r.key) || IC.archive : IC.archive) + '</span>' +
+        '<span class="cq-ar-txt"><span class="cq-ar-nm"><b>' + esc(r.name) + '</b>' + (r.ver ? '<i>' + esc(r.ver) + '</i>' : '') + '</span>' +
+        (r.desc ? '<span class="cq-ar-ds">' + esc(r.desc) + '</span>' : '') +
+        '<span class="cq-ar-meta">Archived ' + ago(r.at) + ' by ' + esc(r.by) + '</span></span>' +
+        '<button type="button" class="cq-ar-restore" data-arrestore="' + esc(r.key) + '" aria-label="Restore ' + esc(r.name) + '">' + IC.restore + 'Restore</button></div>';
+    }).join('') : all.length
+      ? '<div class="cq-ar-empty"><b>No archived ' + esc(a.plural) + ' match</b>Try another name.</div>'
+      : '<div class="cq-ar-empty"><span class="cq-ar-ic">' + IC.archive + '</span><b>No archived ' + esc(a.plural) + '</b>Choose Archive from a ' + esc(a.noun) + '’s ⋯ menu to move it here. You can restore it any time.</div>';
+    if (!typing && !all.length) dr.querySelector('.cq-ar-x').focus({ preventScroll: true });
+  }
+  function closeDrawer() {
+    if (!dr || !dr.classList.contains('is-open')) return;
+    dr.classList.remove('is-open'); scrim.classList.remove('is-open');
+    setTimeout(function () { if (!dr.classList.contains('is-open')) { dr.remove(); scrim.remove(); } }, 240);
+    if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+  }
+
+  /* ── the Archived button beside each page's search, and the search hint ── */
+  function q(a) { var i = a.search && document.querySelector(a.search); return a.q ? a.q() : i ? i.value : ''; }
+  var pend = 0;
+  function sync() {
+    pend = 0;
+    order.forEach(function (t) {
+      var a = AD[t], inp = a.search && document.querySelector(a.search);
+      if (inp && inp.offsetParent) {
+        var wrap = inp.closest('label, .cq-search, .search, .search-box') || inp.parentElement, btn = wrap.nextElementSibling;
+        if (!btn || !btn.classList.contains('cq-ar-btn') || btn.dataset.artype !== t) {
+          [].forEach.call(document.querySelectorAll('.cq-ar-btn[data-artype="' + t + '"]'), function (b) { b.remove(); });
+          btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cq-ar-btn'; btn.dataset.artype = t;
+          btn.innerHTML = IC.archive + '<span>Archived</span><span class="cq-ar-btn__n"></span>';
+          btn.addEventListener('click', function (e) { e.stopPropagation(); openDrawer(t, ''); });
+          wrap.insertAdjacentElement('afterend', btn);
+        }
+        var h = wrap.offsetHeight; if (h && Math.abs(btn.offsetHeight - h) > 1) btn.style.height = h + 'px';
+        var n = list(t).length, nb = btn.querySelector('.cq-ar-btn__n');
+        if (nb.textContent !== String(n)) nb.textContent = n; nb.hidden = !n;
+        btn.title = n ? n + ' archived ' + (n === 1 ? a.noun : a.plural) : 'No archived ' + a.plural;
+        btn.setAttribute('aria-label', 'Archived ' + a.plural + (n ? ', ' + n : ''));
+      }
+      var hostEl = a.hint && a.hint(), cur = document.querySelector('.cq-ar-hint[data-artype="' + t + '"]'), text = q(a), m = hits(t, text);
+      if (!hostEl || !m.length) { if (cur) cur.remove(); return; }
+      var html = IC.archive + '<span><b>' + m.length + ' archived ' + esc(m.length === 1 ? a.noun : a.plural) + '</b> also match' + (m.length === 1 ? 'es' : '') + ' “' + esc(text.trim()) + '”.</span><button type="button">View in archive</button>';
+      if (!cur || cur.nextElementSibling !== hostEl) {
+        if (cur) cur.remove();
+        cur = document.createElement('div'); cur.className = 'cq-ar-hint'; cur.dataset.artype = t; cur.setAttribute('role', 'status');
+        cur.addEventListener('click', function (e) { if (e.target.closest('button')) openDrawer(t, q(a).trim()); });
+        hostEl.insertAdjacentElement('beforebegin', cur);
+      }
+      if (cur.dataset.h !== html) { cur.innerHTML = html; cur.dataset.h = html; }
+    });
+  }
+  var later = function () { if (!pend) pend = requestAnimationFrame(sync); };
+  function boot() {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t.nodeType === 1 && (t.closest('.cq-ar-btn, .cq-ar-hint, .cq-ar-drawer, .cq-ar-toast'))) continue; return later(); }
+    }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('input', later, true);
+    later();
+  }
+  if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+
+  window.CQArchive = {
+    register: function (a) { if (!AD[a.type]) order.push(a.type); AD[a.type] = a; later(); },
+    has: function (t, k) { return !!(STORE[t] && STORE[t][k]); },
+    list: list, archive: archive, restore: restore, open: openDrawer, icon: IC.archive,
+    /* which registered page item a ⋯ trigger belongs to */
+    ctx: function (trig) { for (var i = 0; i < order.length; i++) { var a = AD[order[i]], k = a.key(trig); if (k != null && k !== '') return { type: a.type, key: String(k), noun: a.noun }; } return null; }
+  };
+})();
+</script>
