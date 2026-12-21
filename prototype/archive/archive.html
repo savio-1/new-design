@@ -95,6 +95,45 @@
 .cq-ar-toast button { height: 28px; padding: 0 10px; border-radius: 6px; color: var(--text-coloured-blue); font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; white-space: nowrap; cursor: pointer; }
 .cq-ar-toast button:hover { background: var(--backgrounds-hover); }
 
+/* ── Archived items inside a builder picker (guardrails, tools, skills, context, model) ──
+   Archived means hidden: a picker's options and its search never include them. The only
+   way in is the "Show archived" switch at the foot of the dropdown. Off by default and no
+   counts; on, it lists the archived items that match the search, muted, each with Restore. */
+.cq-pa { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--strokes-line-1); font-family: var(--font-geist); }
+.cq-pa[hidden] { display: none; }
+.cq-pa__head, .cq-pa__restore { border: 0; background: none; margin: 0; -webkit-appearance: none; appearance: none; font-family: var(--font-geist); }
+.cq-pa__head { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border-radius: 8px; color: var(--text-teritiary); text-align: left; cursor: pointer; font: 400 12px/16px var(--font-geist); letter-spacing: -.24px; }
+.cq-pa__head:hover { background: var(--backgrounds-hover); color: var(--text-secondary); }
+.cq-pa__head:focus-visible, .cq-pa__restore:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: -2px; }
+.cq-pa__head > svg { width: 14px; height: 14px; flex: none; }
+.cq-pa__lbl { flex: 1; min-width: 0; }
+.cq-pa__sw { flex: none; position: relative; width: 24px; height: 14px; border-radius: 7px; background: var(--strokes-checkbox-default, var(--strokes-line-1)); transition: background .15s ease; }
+.cq-pa__sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s var(--ease-out, ease); }
+.cq-pa__head[aria-checked="true"] { color: var(--text-secondary); }
+.cq-pa__head[aria-checked="true"] .cq-pa__sw { background: var(--backgrounds-button-primary, #0d99ff); }
+.cq-pa__head[aria-checked="true"] .cq-pa__sw::after { transform: translateX(10px); }
+.cq-pa__list { display: flex; flex-direction: column; gap: 2px; padding-bottom: 2px; }
+.cq-pa__list[hidden] { display: none; }
+.cq-pa__note, .cq-pa__none { margin: 0; padding: 2px 8px 6px; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); letter-spacing: -.24px; }
+.cq-pa__none { padding: 6px 8px 8px; font-size: 14px; line-height: 20px; letter-spacing: -.56px; }
+.cq-pa__none[hidden] { display: none; }
+.cq-pa__row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.cq-pa__row[hidden] { display: none; }
+.cq-pa__row:hover { background: var(--backgrounds-hover); }
+.cq-pa__ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--backgrounds-card-bg-4); color: var(--text-teritiary); opacity: .7; filter: grayscale(1); overflow: hidden; }
+.cq-pa__ic > * { max-width: 16px; max-height: 16px; }
+.cq-pa__ic svg, .cq-pa__ic img { width: 16px !important; height: 16px !important; }
+.cq-pa__ic .lx-kic, .cq-pa__ic .lx-tile { background: none !important; border: 0 !important; width: 16px !important; height: 16px !important; }
+.cq-pa__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cq-pa__nm { display: flex; align-items: flex-start; gap: 6px; min-width: 0; color: var(--text-secondary); font: 500 14px/20px var(--font-geist); letter-spacing: -.56px; }
+.cq-pa__nm b { font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.cq-pa__nm .cq-vtag { flex: none; margin-top: 1px; opacity: .8; }
+.cq-pa__meta { color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); letter-spacing: -.24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-pa__restore { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--strokes-type-default, var(--strokes-line-3)); font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; white-space: nowrap; cursor: pointer; }
+.cq-pa__restore:hover { background: var(--backgrounds-card-bg-4); }
+.cq-pa__restore svg { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { .cq-pa__sw, .cq-pa__sw::after { transition: none; } }
+
 .cq-ar-leaving { animation: cqArOut .22s var(--ease-out, ease) forwards; pointer-events: none; }
 .cq-ar-flash { animation: cqArFlash 1.6s ease both; }
 @keyframes cqArOut { to { opacity: 0; transform: scale(.97); } }
@@ -123,8 +162,9 @@
   window.addEventListener('message', function (e) {
     var s = e.data && e.data.cqShared && e.data.cqShared.cqArchive; if (!s || typeof s !== 'object') return;
     if (JSON.stringify(s) === JSON.stringify(STORE)) return;
-    STORE = JSON.parse(JSON.stringify(s)); order.forEach(function (t) { AD[t].refresh(); }); sync();
+    STORE = JSON.parse(JSON.stringify(s)); order.forEach(function (t) { AD[t].refresh(); }); sync(); fire();
   });
+  var subs = [], fire = function () { subs.forEach(function (f) { try { f(); } catch (e) { /* */ } }); };
   var box = function (t) { return STORE[t] || (STORE[t] = {}); };
   var list = function (t) { var b = STORE[t] || {}; return Object.keys(b).map(function (k) { return b[k]; }).sort(function (a, z) { return z.at - a.at; }); };
   function ago(t) {
@@ -155,17 +195,50 @@
     var a = AD[type]; if (!a || box(type)[key]) return;
     var info = a.info(key) || {}, name = info.name || 'this item';
     box(type)[key] = { key: key, name: name, ver: info.ver || '', desc: info.desc || '', at: Date.now(), by: 'You' };
-    share();
+    share(); fire();
     if (a.close) a.close(key, from);
     var el = a.el(key), done = function () { a.refresh(); sync(); };
     if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('cq-ar-leaving'); setTimeout(done, 220); } else done();
     toast('Archived ' + name + '.', [['Undo', function () { restore(type, key, true); }], ['View archived', function () { openDrawer(type); }]]);
   }
   function restore(type, key, undo) {
-    var a = AD[type], r = box(type)[key]; if (!a || !r) return;
-    delete box(type)[key]; share(); a.refresh(); sync(); renderDrawer();
+    var a = AD[type], r = box(type)[key]; if (!r) return;
+    delete box(type)[key]; share(); fire();
+    if (!a) return r;  /* a type this page only reads, e.g. tools inside the agent builder */
+    a.refresh(); sync(); renderDrawer();
     if (!undo) toast('Restored ' + r.name + '. It’s back in ' + a.plural + '.');
     requestAnimationFrame(function () { flash(a, key); });
+    return r;
+  }
+
+
+  /* ── "Show archived" inside a builder picker ──
+     pick({ id, noun, plural, q, on, items: [{ v, name, ver, icon, at, by }] }) → html.
+     Off (the default) it is just the switch: no rows, no counts. On, it lists the archived
+     items matching q; pickFilter() re-matches them in place while typing. */
+  var RESTORE = SV('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>');
+  function paNone(q, plural) { return q ? 'No archived ' + plural + ' match “' + q + '”.' : ''; }
+  function pick(o) {
+    var q = (o.q || '').trim().toLowerCase(), all = o.items || [], on = !!o.on;
+    if (!all.length) return '';
+    var n = 0, rows = on ? all.map(function (x) {
+      var hit = !q || x.name.toLowerCase().indexOf(q) >= 0; n += hit;
+      return '<div class="cq-pa__row" data-pa-row data-name="' + esc(x.name.toLowerCase()) + '"' + (hit ? '' : ' hidden') + '><span class="cq-pa__ic">' + (x.icon || IC.archive) + '</span>'
+        + '<span class="cq-pa__txt"><span class="cq-pa__nm"><b>' + esc(x.name) + '</b>' + (x.ver ? '<span class="cq-vtag">' + esc(x.ver) + '</span>' : '') + '</span>'
+        + '<span class="cq-pa__meta"' + (x.by ? ' title="Archived by ' + esc(x.by) + '"' : '') + '>Archived ' + esc(ago(x.at)) + '</span></span>'
+        + '<button type="button" class="cq-pa__restore" data-pa-restore="' + esc(x.v) + '" aria-label="Restore ' + esc(x.name) + ' and add it">' + RESTORE + 'Restore</button></div>';
+    }).join('') : '';
+    return '<div class="cq-pa" data-pa="' + esc(o.id) + '" data-plural="' + esc(o.plural) + '">'
+      + '<button type="button" class="cq-pa__head" data-pa-tog role="switch" aria-checked="' + on + '">' + IC.archive + '<span class="cq-pa__lbl">Show archived ' + esc(o.plural) + '</span><span class="cq-pa__sw" aria-hidden="true"></span></button>'
+      + (on ? '<div class="cq-pa__list"><p class="cq-pa__note">Hidden everywhere else. Restore one to add it here; it also goes back to your ' + esc(o.plural) + '.</p>'
+        + rows + '<p class="cq-pa__none"' + (n ? ' hidden' : '') + '>' + esc(paNone(q, o.plural)) + '</p></div>' : '')
+      + '</div>';
+  }
+  function pickFilter(root, q) {
+    q = (q || '').trim().toLowerCase(); var n = 0;
+    root.querySelectorAll('[data-pa-row]').forEach(function (r) { var hit = !q || r.dataset.name.indexOf(q) >= 0; r.hidden = !hit; n += hit; });
+    var none = root.querySelector('.cq-pa__none'); if (none) { none.hidden = !!n; none.textContent = paNone(q, root.dataset.plural); }
+    return n;
   }
 
   /* ── the Archived drawer, one per page and type ── */
@@ -277,7 +350,9 @@
   window.CQArchive = {
     register: function (a) { if (!AD[a.type]) order.push(a.type); AD[a.type] = a; later(); },
     has: function (t, k) { return !!(STORE[t] && STORE[t][k]); },
-    list: list, archive: archive, restore: restore, open: openDrawer, icon: IC.archive,
+    list: list, archive: archive, restore: restore, open: openDrawer, icon: IC.archive, ago: ago,
+    pick: pick, pickFilter: pickFilter,
+    onChange: function (f) { subs.push(f); },
     /* which registered page item a ⋯ trigger belongs to */
     ctx: function (trig) { for (var i = 0; i < order.length; i++) { var a = AD[order[i]], k = a.key(trig); if (k != null && k !== '') return { type: a.type, key: String(k), noun: a.noun }; } return null; }
   };

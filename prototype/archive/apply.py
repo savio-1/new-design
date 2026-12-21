@@ -12,6 +12,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import picker  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = sys.argv[1]
 FBAR = open(os.path.join(HERE, 'fbar.html')).read()
@@ -318,5 +321,9 @@ for f in sorted(os.listdir(D)):
         head = ARCH + (FBAR + (AS_CSS if p == 'assistants' else '') if p in ('agents', 'assistants') else '')
         s = head + s  # the pages are fragments that open on their token styles
         s = PAGE_FN[p](s)
+    if p in picker.AG_PAGES:
+        s = picker.agents_builder(s, sub, p)
+    if p == 'assistants':
+        s = picker.assistants(s, sub)
     wr(p, s)
     print('patched', p)
