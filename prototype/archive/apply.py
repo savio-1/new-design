@@ -14,6 +14,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import picker  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skill-files'))
+import skillfiles  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = sys.argv[1]
@@ -325,5 +327,7 @@ for f in sorted(os.listdir(D)):
         s = picker.agents_builder(s, sub, p)
     if p == 'assistants':
         s = picker.assistants(s, sub)
+    if p == 'skills':
+        s = skillfiles.skills(s, sub)
     wr(p, s)
     print('patched', p)

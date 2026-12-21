@@ -1,0 +1,143 @@
+<!-- ══ Skill files ═══════════════════════════════════════════════════════
+     A skill is a folder, and some carry 30 files or more. The details
+     panel's Files row shows the first two as pills and a "+N files"
+     button; any of them opens the Files modal: every file, grouped by
+     folder and searchable, with a preview of the one you pick.
+
+       CQSkillFiles.cell(skill) → html for the Files row
+       CQSkillFiles.open(skill, path?)  the modal, on that file
+     Needs filesFor(skill) and mdToHTML(md) from the skills page. -->
+<style id="cqSkillFilesCss">
+.skf-cell { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.skf-pill, .skf-more { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 12px; margin: 0;
+  font: 400 12px/16px var(--font-geist); letter-spacing: -.24px; white-space: nowrap; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.skf-pill { background: var(--backgrounds-card-bg-4); border: 1px solid var(--strokes-line-3); color: var(--text-secondary); max-width: 140px; }
+.skf-pill span { overflow: hidden; text-overflow: ellipsis; }
+.skf-pill:hover { color: var(--text-primary); border-color: var(--strokes-line-1); }
+.skf-more { border: 1px solid transparent; background: var(--backgrounds-button-tonal-1); color: var(--text-button-tonal-1); font-weight: 500; }
+.skf-more:hover { background: var(--backgrounds-button-hover-tonal-1); }
+.skf-pill:focus-visible, .skf-more:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: 1px; }
+
+.skf-scrim { position: fixed; inset: 0; z-index: 1400; display: grid; place-items: center; padding: 24px; background: var(--scrim, rgba(18,18,18,.6)); opacity: 0; transition: opacity .18s ease; }
+.skf-scrim.is-open { opacity: 1; }
+.skf { width: min(1000px, 100%); height: min(680px, calc(100vh - 48px)); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px;
+  background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-line-3); box-shadow: var(--shadow-modal, 0 12px 32px rgba(0,0,0,.35));
+  color: var(--text-primary); font-family: var(--font-geist); transform: translateY(8px) scale(.99); transition: transform .2s var(--ease-out, ease); }
+.skf-scrim.is-open .skf { transform: none; }
+.skf button { font-family: var(--font-geist); -webkit-appearance: none; appearance: none; margin: 0; }
+.skf-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 16px 20px; border-bottom: 1px solid var(--strokes-line-3); }
+.skf-head__t { flex: 1; min-width: 0; }
+.skf-head h2 { margin: 0; font: 500 18px/24px var(--font-geist); letter-spacing: -.72px; }
+.skf-head p { margin: 2px 0 0; color: var(--text-teritiary); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
+.skf-head p b { font-family: var(--font-geist-mono); font-weight: 400; font-size: 13px; color: var(--text-secondary); }
+.skf-x { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-teritiary); cursor: pointer; }
+.skf-x:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.skf-x svg { width: 20px; height: 20px; }
+.skf-main { flex: 1; min-height: 0; display: flex; }
+.skf-side { flex: none; width: 340px; display: flex; flex-direction: column; border-right: 1px solid var(--strokes-line-3); background: var(--backgrounds-page-bg-1); }
+.skf-find { margin: 12px; flex: none; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px;
+  background: var(--backgrounds-type-search-default, var(--backgrounds-page-bg-2)); border: 1px solid var(--strokes-type-default, var(--strokes-line-3)); color: var(--text-teritiary); }
+.skf-find:focus-within { border-color: var(--text-coloured-blue); }
+.skf-find svg { width: 16px; height: 16px; flex: none; }
+.skf-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
+.skf-find input::placeholder { color: var(--text-teritiary); }
+.skf-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px; }
+.skf-grp { display: flex; align-items: center; gap: 6px; padding: 12px 8px 4px; color: var(--text-teritiary); font: 500 12px/16px var(--font-geist-mono); }
+.skf-grp svg { width: 14px; height: 14px; flex: none; }
+.skf-grp i { margin-left: auto; font: 400 12px/16px var(--font-geist); font-style: normal; }
+.skf-row { width: 100%; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; text-align: left; color: var(--text-secondary); cursor: pointer; }
+.skf-row:hover { background: var(--backgrounds-hover, var(--backgrounds-card-bg-4)); color: var(--text-primary); }
+.skf-row.is-on { background: var(--backgrounds-table-select); color: var(--text-primary); }
+.skf-row:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: -2px; }
+.skf-row svg { width: 16px; height: 16px; flex: none; color: var(--text-teritiary); }
+.skf-row.is-on svg { color: var(--text-coloured-blue); }
+.skf-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
+.skf-row small { flex: none; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+.skf-empty { padding: 24px 12px; color: var(--text-teritiary); font: 400 14px/20px var(--font-geist); text-align: center; }
+.skf-view { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.skf-view__h { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--strokes-line-3); }
+.skf-view__h b { font: 400 13px/20px var(--font-geist-mono); color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skf-view__h span { margin-left: auto; flex: none; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+.skf-view__b { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 24px; }
+.skf-view__b.md-preview { max-height: none; border: 0; border-radius: 0; background: none; margin: 0; }
+.skf-code { margin: 0; font: 400 13px/20px var(--font-geist-mono); color: var(--text-secondary); white-space: pre; tab-size: 4; }
+.skf-bin { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-teritiary); font: 400 14px/20px var(--font-geist); text-align: center; }
+.skf-bin span { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: var(--backgrounds-card-bg-4); }
+.skf-bin svg { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) { .skf-scrim, .skf { transition: none; } }
+</style>
+<script id="cqSkillFilesJs">
+(function () {
+  if (window.CQSkillFiles) return;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var ic = function (id) { return '<svg viewBox="0 0 20 20" aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+  var kb = function (f) { return parseFloat(f.size) * (/MB/.test(f.size) ? 1024 : 1); };
+  var total = function (fs) { var k = fs.reduce(function (a, f) { return a + kb(f); }, 0); return k >= 1024 ? (k / 1024).toFixed(1) + ' MB' : Math.round(k) + ' KB'; };
+  var all = function (s) { return typeof filesFor === 'function' ? filesFor(s) : []; };
+
+  function cell(s) {
+    var fs = all(s), show = fs.length > 3 ? fs.slice(0, 2) : fs, more = fs.length - show.length;
+    return '<span class="skf-cell" data-skf="' + esc(s.name) + '">' + show.map(function (f) {
+      return '<button type="button" class="skf-pill" data-skf-open="' + esc(f.path) + '" title="' + esc(f.path) + '"><span>' + esc(f.path) + '</span></button>';
+    }).join('') + (more ? '<button type="button" class="skf-more" data-skf-open="" aria-label="View all ' + fs.length + ' files">+' + more + ' files</button>' : '') + '</span>';
+  }
+
+  var M = null, S = null, cur = '', q = '', last = null;
+  function open(s, path) {
+    var fs = all(s); if (!fs.length) return;
+    S = { s: s, fs: fs }; q = ''; cur = path && fs.some(function (f) { return f.path === path; }) ? path : fs[0].path;
+    last = document.activeElement;
+    M = document.createElement('div'); M.className = 'skf-scrim';
+    M.innerHTML = '<div class="skf" role="dialog" aria-modal="true" aria-labelledby="skfT">'
+      + '<div class="skf-head"><div class="skf-head__t"><h2 id="skfT">Files</h2><p><b>' + esc(s.name) + '</b> · ' + fs.length + ' files · ' + total(fs) + '</p></div>'
+      + '<button type="button" class="skf-x" aria-label="Close">' + ic('ds-close') + '</button></div>'
+      + '<div class="skf-main"><div class="skf-side"><label class="skf-find">' + ic('ds-search') + '<input placeholder="Search files" aria-label="Search files" autocomplete="off"></label>'
+      + '<div class="skf-list" role="listbox" aria-label="Files"></div></div><div class="skf-view"><div class="skf-view__h"></div><div class="skf-view__b"></div></div></div></div>';
+    document.body.appendChild(M);
+    ['click', 'mousedown', 'pointerdown'].forEach(function (t) { M.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    M.addEventListener('click', function (e) {
+      if (e.target === M || e.target.closest('.skf-x')) return close();
+      var r = e.target.closest('[data-skf-path]'); if (r) { cur = r.dataset.skfPath; draw(); }
+    });
+    M.querySelector('.skf-find input').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); draw(true); });
+    M.querySelector('.skf-list').addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault();
+      var rows = Array.prototype.slice.call(M.querySelectorAll('[data-skf-path]')), i = rows.findIndex(function (r) { return r.dataset.skfPath === cur; });
+      var n = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) { cur = n.dataset.skfPath; draw(); M.querySelector('.skf-row.is-on').focus(); }
+    });
+    draw();
+    requestAnimationFrame(function () { M.classList.add('is-open'); var on = M.querySelector('.skf-row.is-on'); if (on) on.scrollIntoView({ block: 'nearest' }); M.querySelector('.skf-find input').focus({ preventScroll: true }); });
+  }
+  function draw(typing) {
+    var fs = S.fs.filter(function (f) { return !q || f.path.toLowerCase().indexOf(q) >= 0; }), groups = {}, order = [];
+    fs.forEach(function (f) { var d = f.path.indexOf('/') > 0 ? f.path.slice(0, f.path.lastIndexOf('/') + 1) : ''; if (!groups[d]) { groups[d] = []; order.push(d); } groups[d].push(f); });
+    M.querySelector('.skf-list').innerHTML = fs.length ? order.map(function (d) {
+      return (d ? '<div class="skf-grp">' + ic('ds-folder') + esc(d) + '<i>' + groups[d].length + '</i></div>' : '<div class="skf-grp">' + ic('ds-folder') + 'Root<i>' + groups[d].length + '</i></div>')
+        + groups[d].map(function (f) {
+          var on = f.path === cur;
+          return '<button type="button" class="skf-row' + (on ? ' is-on' : '') + '" role="option" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-skf-path="' + esc(f.path) + '">' + ic('ds-file') + '<span title="' + esc(f.path) + '">' + esc(f.path.slice(d.length)) + '</span><small>' + esc(f.size) + '</small></button>';
+        }).join('');
+    }).join('') : '<div class="skf-empty">No files match “' + esc(q) + '”.</div>';
+    if (!M.querySelector('.skf-row.is-on') && M.querySelector('.skf-row')) M.querySelector('.skf-row').tabIndex = 0;
+    var f = S.fs.find(function (x) { return x.path === cur; }), v = M.querySelector('.skf-view__b');
+    M.querySelector('.skf-view__h').innerHTML = '<b>' + esc(f.path) + '</b><span>' + esc(f.kind) + ' · ' + esc(f.size) + '</span>';
+    v.className = 'skf-view__b' + (f.md != null ? ' md-preview' : '');
+    v.innerHTML = f.md != null ? mdToHTML(f.md) : f.code != null ? '<pre class="skf-code">' + esc(f.code) + '</pre>'
+      : '<div class="skf-bin"><span>' + ic('ds-file') + '</span>No preview for ' + esc(f.kind.toLowerCase()) + ' files.<br>' + esc(f.size) + '</div>';
+    if (!typing) v.scrollTop = 0;
+  }
+  function close() {
+    if (!M) return; var m = M; M = null; m.classList.remove('is-open');
+    setTimeout(function () { m.remove(); }, 180);
+    if (last && last.isConnected) last.focus({ preventScroll: true });
+  }
+  /* Escape closes the modal only, not the details panel under it */
+  window.addEventListener('keydown', function (e) { if (M && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-skf-open]'); if (!b) return;
+    var box = b.closest('[data-skf]'), s = typeof COLLECTIONS !== 'undefined' && [].concat(COLLECTIONS.workspace || [], COLLECTIONS.marketplace || []).find(function (x) { return x.name === box.dataset.skf; });
+    if (s) { e.stopPropagation(); open(s, b.dataset.skfOpen); }
+  }, true);  /* capture: the details panel stops clicks from bubbling */
+  window.CQSkillFiles = { cell: cell, open: open, close: close };
+})();
+</script>
