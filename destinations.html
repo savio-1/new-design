@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cogentiq Admin · Destinations</title>
+<script>
+/* Follow the viewer's theme: an explicit data-theme wins, else the OS setting. */
+(function () {
+  var r = document.documentElement;
+  function apply() { var t = r.getAttribute('data-theme'); r.dataset.mode = t === 'light' || t === 'dark' ? t : (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
+  apply();
+  try { new MutationObserver(apply).observe(r, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: light)').addEventListener('change', apply); } catch (e) {}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+<style>
+/* ── Tokens · dark (Cogentiq design system, Figma · Admin) ── */
+:root {
+  color-scheme: dark;
+  --backgrounds-page-bg-1: #121212;
+  --backgrounds-page-bg-2: #212121;
+  --backgrounds-page-bg-3: #1b1b1b;
+  --backgrounds-card-bg-4: #323232;
+  --backgrounds-button-primary: #0d99ff;
+  --backgrounds-button-tonal-1: #093077;
+  --backgrounds-seg-control-tabs-1: #424242;
+  --backgrounds-type-default-bg-1: #323232;
+  --backgrounds-type-search-default: #121212;
+  --backgrounds-table-default: #121212;
+  --backgrounds-badge-green: #031d11;
+  --strokes-card-default: #424242;
+  --strokes-card-selected: #0d99ff;
+  --strokes-line-1: #424242;
+  --strokes-line-3: #323232;
+  --strokes-type-default: #424242;
+  --strokes-type-focus: #007be5;
+  --text-primary: #ffffff;
+  --text-secondary: #bdbdbd;
+  --text-teritiary: #8c8c8c;
+  --text-button-white: #ffffff;
+  --text-button-tonal-1: #80caff;
+  --text-coloured-blue: #44aaf3;
+  --text-coloured-red: #ffafa3;
+  --red-500: #f24822;
+  --red-600: #dc3412;
+  --green-500: #14ae5c;
+  --indigo-500: #5860ed;
+  --scrim: rgba(18, 18, 18, .6);
+  --font-geist: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* ── Tokens · light ── */
+:root[data-mode="light"] {
+  color-scheme: light;
+  --backgrounds-page-bg-1: #fafafa;
+  --backgrounds-page-bg-2: #ffffff;
+  --backgrounds-page-bg-3: #f5f5f5;
+  --backgrounds-card-bg-4: #f5f5f5;
+  --backgrounds-button-tonal-1: #e5f4ff;
+  --backgrounds-seg-control-tabs-1: #eeeeee;
+  --backgrounds-type-default-bg-1: #f5f5f5;
+  --backgrounds-type-search-default: #f5f5f5;
+  --backgrounds-table-default: #ffffff;
+  --backgrounds-badge-green: #ebffee;
+  --strokes-card-default: #eeeeee;
+  --strokes-line-1: #eeeeee;
+  --strokes-line-3: #f5f5f5;
+  --strokes-type-default: #e0e0e0;
+  --strokes-type-focus: #0d99ff;
+  --text-primary: #121212;
+  --text-secondary: #616161;
+  --text-button-tonal-1: #007be5;
+  --text-coloured-blue: #0d99ff;
+  --text-coloured-red: #dc3412;
+  --scrim: rgba(18, 18, 18, .45);
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--backgrounds-page-bg-1); color: var(--text-primary); font-family: var(--font-geist); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--strokes-card-selected); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Shell ── */
+.ad { display: flex; height: 100vh; }
+.ad-side { width: 240px; flex: none; display: flex; flex-direction: column; gap: 20px; padding: 16px 16px 8px; }
+.ad-brand { display: flex; align-items: center; gap: 8px; }
+.ad-logo { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--backgrounds-page-bg-2); }
+.ad-brand__t { flex: 1 1 auto; display: flex; flex-direction: column; }
+.ad-brand__t b { font: 500 18px/22px var(--font-geist); letter-spacing: -0.7px; }
+.ad-brand__t small { font: 500 12px/14px var(--font-geist); color: var(--text-secondary); }
+.ad-nav { display: flex; flex-direction: column; gap: 8px; }
+.ad-top { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 0; font: 500 14px/20px var(--font-geist); letter-spacing: -0.56px; text-align: left; }
+.ad-top .tile { width: 24px; height: 24px; flex: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.ad-top .tile.orange { background: linear-gradient(225deg, #dd7c0e, #fc9e24 55%, #fcd19c); }
+.ad-top .tile.purple { background: linear-gradient(225deg, #8638e5, #9747ff 55%, #e4ccff); }
+.ad-top .lbl { flex: 1 1 auto; }
+.ad-top .chev { color: var(--text-teritiary); }
+.ad-sub { display: flex; flex-direction: column; gap: 2px; padding-left: 4px; }
+.ad-item { width: 100%; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent;
+  color: var(--text-secondary); font: 400 14px/20px var(--font-geist); letter-spacing: -0.56px; text-align: left; }
+.ad-item:hover { background: var(--backgrounds-card-bg-4); }
+.ad-item.is-on { background: var(--backgrounds-button-tonal-1); border-color: var(--strokes-card-selected); color: var(--text-coloured-blue); }
+.ad-sp { flex: 1 1 auto; }
+.ad-portal { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px; background: #212121; color: #fff; font: 500 14px/20px var(--font-geist); }
+.ad-portal .ext { margin-left: auto; opacity: .8; }
+.ad-main { flex: 1 1 auto; display: flex; flex-direction: column; margin: 8px 8px 8px 0; border-radius: 12px; overflow: hidden;
+  background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-line-1); }
+.ad-head { flex: none; height: 48px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--strokes-line-1); background: var(--backgrounds-page-bg-2); }
+.ad-head h1 { margin: 0; font: 500 18px/24px var(--font-geist); letter-spacing: -0.72px; }
+.ad-head .ad-sp { flex: 1 1 auto; }
+.ad-icon { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.ad-icon:hover { background: var(--backgrounds-card-bg-4); }
+.ad-avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--indigo-500); color: #fff; font: 500 13px/1 var(--font-geist); }
+.ad-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; background: var(--backgrounds-page-bg-1); }
+
+/* ── Toolbar ── */
+.um-top { position: sticky; top: 0; z-index: 3; flex: none; padding: 8px 24px; background: var(--backgrounds-page-bg-2); border-bottom: 1px solid var(--strokes-line-1); }
+.um-bar { display: flex; align-items: center; gap: 8px; }
+.um-count { flex: none; color: var(--text-secondary); font: 400 14px/20px var(--font-geist); letter-spacing: -0.4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.um-count b { color: var(--text-primary); font: 500 15px/20px var(--font-geist); letter-spacing: -0.5px; margin-right: 2px; }
+.um-sp { flex: 1 1 auto; }
+.ad-search { width: 300px; max-width: 100%; height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px;
+  background: var(--backgrounds-type-search-default); border: 1px solid var(--strokes-type-default); color: var(--text-teritiary); }
+.ad-search:focus-within { border-color: var(--strokes-type-focus); }
+.ad-search input { flex: 1 1 auto; height: 100%; border: 0; outline: 0; background: none; color: var(--text-primary); font: 400 14px/20px var(--font-geist); letter-spacing: -0.4px; }
+.ad-search input::placeholder { color: var(--text-teritiary); }
+.ad-btn { height: 32px; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; background: var(--backgrounds-button-primary); color: #fff; font: 500 13px/20px var(--font-geist); }
+.ad-btn:hover { filter: brightness(1.08); }
+
+/* ── Table ── */
+.um-ground { flex: 1 0 auto; padding: 20px 24px 32px; }
+.um-wrap { overflow-x: auto; border-radius: 12px; }
+.ad-table { width: 100%; min-width: 680px; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid var(--strokes-card-default); border-radius: 12px; overflow: hidden; background: var(--backgrounds-table-default); }
+.ad-table th { text-align: left; padding: 18px 16px; background: var(--backgrounds-page-bg-3); font: 500 15px/20px var(--font-geist); letter-spacing: -0.4px; color: var(--text-primary); border-bottom: 1px solid var(--strokes-card-default); }
+.ad-table td { padding: 18px 16px; border-bottom: 1px solid var(--strokes-line-1); font: 400 15px/20px var(--font-geist); color: var(--text-secondary); vertical-align: middle; }
+.ad-table tr:last-child td { border-bottom: 0; }
+.ad-table th:nth-child(2) { width: 46%; } .ad-table th:nth-child(3) { width: 140px; } .ad-table th:nth-child(4) { width: 110px; }
+.ad-table th.act, .ad-table td.act { text-align: right; }
+.ad-table tbody tr:hover td { background: var(--backgrounds-page-bg-3); }
+.ad-table tbody tr.is-new td { animation: flash 2.4s ease-out; }
+@keyframes flash { 0%, 35% { background: var(--backgrounds-badge-green); } 100% { background: transparent; } }
+.ds-host { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font: 400 14px/20px var(--font-geist-mono); }
+.ds-ports { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--backgrounds-page-bg-3); border: 1px solid var(--strokes-line-1); white-space: nowrap; }
+.ds-pn { color: var(--text-primary); font: 400 13px/20px var(--font-geist-mono); font-variant-numeric: tabular-nums; }
+.ds-svc { color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+.um-acts { display: inline-flex; align-items: center; gap: 6px; }
+.um-ico { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.um-ico:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.um-empty td { padding: 40px 12px; text-align: center; color: var(--text-teritiary); }
+.um-empty .um-btn { margin-top: 8px; }
+
+/* ── Buttons ── */
+.um-btn { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent; white-space: nowrap; font: 500 13px/18px var(--font-geist); letter-spacing: -0.3px; }
+.um-btn--primary { background: var(--backgrounds-button-primary); color: var(--text-button-white); }
+.um-btn--primary:hover, .um-btn--danger:hover { filter: brightness(1.08); }
+.um-btn--ghost { border-color: var(--strokes-line-1); color: var(--text-primary); }
+.um-btn--ghost:hover, .um-btn--link:hover { background: var(--backgrounds-card-bg-4); }
+.um-btn--danger { background: var(--red-600); color: #fff; }
+.um-btn--link { height: 28px; padding: 0 8px; color: var(--text-coloured-blue); }
+
+/* ── Dialog ── */
+.um-modal { position: fixed; inset: 0; z-index: 600; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.um-modal__scrim { position: absolute; inset: 0; background: var(--scrim); animation: fade .18s ease; }
+.um-dialog { position: relative; width: min(460px, 100%); max-height: 100%; display: flex; flex-direction: column; border-radius: 14px; background: var(--backgrounds-page-bg-2); border: 1px solid var(--strokes-card-default); box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: rise .22s cubic-bezier(.22,.8,.3,1); }
+.um-dialog.is-wide { width: min(620px, 100%); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .um-dialog, .um-modal__scrim, .ad-table tbody tr.is-new td { animation: none; } }
+.um-dh { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--strokes-line-3); }
+.um-dh > div { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
+.um-dh h2 { margin: 0; font: 500 18px/24px var(--font-geist); letter-spacing: -0.7px; }
+.um-dh p { margin: 0; color: var(--text-secondary); font: 400 13px/18px var(--font-geist); }
+.um-x { width: 28px; height: 28px; flex: none; border-radius: 6px; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+.um-x:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.um-db { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.um-db > p { margin: 0; color: var(--text-secondary); font: 400 14px/20px var(--font-geist); }
+.um-df { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--strokes-line-3); }
+.um-sum { color: var(--text-teritiary); font: 400 13px/18px var(--font-geist); }
+.um-sum b { color: var(--text-secondary); font-weight: 500; }
+
+/* ── Host and port rows in the dialog ── */
+.ds-grid { display: grid; grid-template-columns: minmax(0, 1fr) 170px 32px; gap: 10px; align-items: start; }
+.ds-grid.is-edit { grid-template-columns: minmax(0, 1fr) 170px; }
+.ds-head { color: var(--text-teritiary); font: 500 12px/16px var(--font-geist); padding: 0 2px; }
+.ds-rows { display: flex; flex-direction: column; gap: 10px; }
+.ds-f { display: flex; flex-direction: column; gap: 4px; }
+.ds-lbl { color: var(--text-teritiary); font: 500 12px/16px var(--font-geist); }
+.um-in { height: 38px; width: 100%; display: flex; align-items: center; padding: 0 4px 0 12px; border-radius: 8px; background: var(--backgrounds-type-default-bg-1); border: 1px solid var(--strokes-type-default); transition: border-color .15s ease; }
+.um-in:focus-within { border-color: var(--strokes-type-focus); }
+.um-in.is-bad { border-color: var(--text-coloured-red); }
+.um-in input { flex: 1 1 auto; height: 100%; border: 0; outline: 0; background: none; color: var(--text-primary); font: 400 13px/20px var(--font-geist-mono); }
+.um-in input::placeholder { color: var(--text-teritiary); }
+.ds-err { color: var(--text-coloured-red); font: 400 12px/16px var(--font-geist); }
+.ds-err:empty { display: none; }
+.um-ib { width: 30px; height: 30px; margin-top: 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-teritiary); }
+.um-ib:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
+.um-ib:disabled { opacity: .35; cursor: not-allowed; background: none; }
+.ds-hint { margin: 0; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
+
+/* ── Toast ── */
+.um-toast { position: fixed; left: 50%; bottom: 24px; z-index: 800; transform: translate(-50%, 12px); opacity: 0; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--text-primary); color: var(--backgrounds-page-bg-1); box-shadow: 0 10px 30px rgba(0,0,0,.35); font: 500 13px/18px var(--font-geist); transition: opacity .2s ease, transform .2s ease; pointer-events: none; }
+.um-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.um-toast svg { flex: none; }
+
+@media (min-width: 521px) { .ds-row .ds-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+@media (max-width: 520px) { .ds-head { display: none; } .ds-grid { grid-template-columns: minmax(0, 1fr) 100px 32px; } .ds-grid.is-edit { grid-template-columns: minmax(0, 1fr) 100px; } }
+@media (max-width: 760px) {
+  .ad { flex-direction: column; height: 100%; }
+  .ad-side { width: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 12px; overflow-x: auto; }
+  .ad-brand__t, .ad-sp, .ad-portal, .ad-top { display: none; }
+  .ad-nav, .ad-sub { flex-direction: row; gap: 4px; padding: 0; }
+  .ad-item { width: auto; white-space: nowrap; }
+  .ad-main { margin: 0 8px 8px; min-height: 0; }
+  .um-top { padding: 12px; } .um-ground { padding: 12px 12px 24px; }
+  .um-bar { flex-wrap: wrap; } .ad-search { flex: 1 1 100%; order: 3; width: auto; }
+}
+</style>
+</head>
+<body>
+<div class="ad">
+  <aside class="ad-side" aria-label="Platform">
+    <div class="ad-brand">
+      <span class="ad-logo"><svg width="20" height="18" viewBox="0 0 20 17.64" fill="none" aria-hidden="true"><path d="M10.83 17.64H0l5.35-9.64.43.75c.92 1.58 1.69 2.96 2.44 4.3.72 1.29 1.4 2.51 2.18 3.86l.43.73Zm-9.17-.98h7.47c-.61-1.07-1.18-2.08-1.77-3.14-.63-1.12-1.27-2.26-2-3.53l-3.7 6.67Z" fill="#FAB518"/><path d="M20 17.64H9.14l.42-.74c.71-1.24 1.38-2.43 2.08-3.7.77-1.39 1.56-2.82 2.5-4.46l.43-.74.42.75c.88 1.54 1.64 2.9 2.39 4.24.72 1.29 1.43 2.54 2.2 3.92l.42.73Zm-9.17-.98h7.49c-.62-1.1-1.2-2.13-1.8-3.19-.62-1.11-1.26-2.24-1.96-3.49-.76 1.33-1.42 2.53-2.07 3.7-.56 1.01-1.1 1.98-1.66 2.98Z" fill="#EC3225"/><path d="M15.43 9.48H4.53l.41-.73C5.69 7.42 6.41 6.19 7.17 4.88 7.94 3.57 8.73 2.22 9.56.74L9.97 0l.44.74c.83 1.42 1.58 2.75 2.31 4.03.71 1.27 1.46 2.59 2.28 3.98l.43.73Zm-9.22-.98h7.5c-.65-1.13-1.26-2.21-1.85-3.26-.6-1.05-1.21-2.13-1.87-3.27-.68 1.2-1.34 2.32-1.98 3.41-.62 1.06-1.21 2.07-1.8 3.12Z" fill="#098BCB"/></svg></span>
+      <span class="ad-brand__t"><b>cogentiq</b><small>Admin</small></span>
+    </div>
+    <nav class="ad-nav">
+      <button class="ad-top" type="button"><span class="tile orange"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13V8m5 5V3m5 10V6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="lbl">Dashboard</span></button>
+      <div>
+        <button class="ad-top" type="button"><span class="tile purple"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8 13.4 5v6L8 14.2 2.6 11V5L8 1.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/></svg></span><span class="lbl">Manage</span>
+          <svg class="chev" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 10 4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ad-sub">
+          <button class="ad-item" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 13.5a4.5 4.5 0 0 1 9 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Users</button>
+          <button class="ad-item" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5" cy="6" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="11" cy="6" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 13a3.5 3.5 0 0 1 7 0M7.5 13a3.5 3.5 0 0 1 7 0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>Workspace</button>
+          <button class="ad-item" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 13.5a4.5 4.5 0 0 1 6.5-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" stroke="currentColor" stroke-width="1.2"/></svg>Roles</button>
+          <button class="ad-item" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 6.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6.5M1.75 3.5l1-1.75h10.5l1 1.75v1a2 2 0 0 1-4 0 2 2 0 0 1-4.25 0 2 2 0 0 1-4.25 0v-1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.5 14v-3.5h3V14" stroke="currentColor" stroke-width="1.3"/></svg>Marketplace</button>
+          <button class="ad-item is-on" type="button" aria-current="page"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="12" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><circle cx="4.75" cy="4.75" r=".8" fill="currentColor"/><circle cx="4.75" cy="11.25" r=".8" fill="currentColor"/></svg>Destinations</button>
+        </div>
+      </div>
+    </nav>
+    <span class="ad-sp"></span>
+    <button class="ad-portal" type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="3.5" cy="8" r="1.6" stroke="currentColor" stroke-width="1.2"/><circle cx="12.5" cy="3.5" r="1.6" stroke="currentColor" stroke-width="1.2"/><circle cx="12.5" cy="12.5" r="1.6" stroke="currentColor" stroke-width="1.2"/><path d="M5.1 8h3m0-4.5h2.9M8 12.5h2.9M8 3.5v9" stroke="currentColor" stroke-width="1.2"/></svg>Builder portal
+      <svg class="ext" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M12 9.5V13a.5.5 0 0 1-.5.5h-8A.5.5 0 0 1 3 13V5a.5.5 0 0 1 .5-.5H7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </aside>
+
+  <main class="ad-main">
+    <header class="ad-head">
+      <h1>Destinations</h1>
+      <span class="ad-sp"></span>
+      <button class="ad-icon" type="button" title="Notifications" aria-label="Notifications"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8.5a5 5 0 0 1 10 0v3.3l1.5 2.7h-13L5 11.8V8.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 16.5a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+      <span class="ad-avatar" aria-hidden="true">S</span>
+    </header>
+    <div class="ad-body">
+      <div class="um-top">
+        <div class="um-bar">
+          <span class="um-count" id="dsCount"></span>
+          <span class="um-sp"></span>
+          <label class="ad-search" for="dsQ"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.5 8.33a5.83 5.83 0 1 0 11.67 0 5.83 5.83 0 0 0-11.67 0Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 17.5l-5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Search hosts or ports</span><input id="dsQ" type="search" placeholder="Search hosts or ports" autocomplete="off" /></label>
+          <button type="button" class="ad-btn" data-ds-add><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4.17v11.66M4.17 10h11.66" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Add destination</button>
+        </div>
+      </div>
+      <div class="um-ground"><div class="um-wrap"><table class="ad-table" id="dsTable"></table></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+{
+  /* ── Destinations: the hosts the platform can connect to, each with its ports. ── */
+  const $ = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lc = s => String(s || '').trim().toLowerCase();
+  const num = (a, b) => a - b;
+  const IC = {
+    plus: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4.17v11.66M4.17 10h11.66" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    x: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15 5 5 15M5 5l10 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    edit: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5 15.5 7.5 7 16H4v-3l8.5-8.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    del: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.33 5.83h13.34M4.17 5.83 5 15.83a1.67 1.67 0 0 0 1.67 1.67h6.66A1.67 1.67 0 0 0 15 15.83l.83-10M7.5 5.83v-2.5a.83.83 0 0 1 .83-.83h3.34a.83.83 0 0 1 .83.83v2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    ok: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#14AE5C"/><path d="m7.08 10.42 1.67 1.66 4.17-4.16" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  const SVC = { 21: 'FTP', 22: 'SSH', 25: 'SMTP', 80: 'HTTP', 443: 'HTTPS', 465: 'SMTPS', 587: 'SMTP', 636: 'LDAPS', 1433: 'SQL Server', 1521: 'Oracle', 3306: 'MySQL', 5432: 'PostgreSQL', 5671: 'AMQPS', 6379: 'Redis', 8080: 'HTTP', 8200: 'Vault', 8443: 'HTTPS', 9092: 'Kafka', 9093: 'Kafka TLS', 9200: 'Elasticsearch', 27017: 'MongoDB' };
+  const DAY = 86400000;
+  let did = 0, drid = 0;
+
+  /* Sample destinations */
+  let DEST = [
+    ['api.openai.com', [443], 2], ['fractal.sharepoint.com', [443, 80], 6], ['vault.fractal.internal', [8200, 8201], 9],
+    ['10.20.4.15', [5432], 14], ['kafka-01.data.fractal.ai', [9092, 9093, 9094], 21], ['smtp.office365.com', [587, 465, 25], 33],
+    ['redis.cache.fractal.internal', [6379], 40]
+  ].map(d => ({ id: ++did, host: d[0], ports: d[1].slice().sort(num), at: Date.now() - d[2] * DAY }));
+  const DF = { q: '', flash: {} };
+  let DST = null, modal = null;
+
+  /* Keep added rows across a reload of the page in the viewer. */
+  const hot = window.claude && window.claude.hot;
+  try {
+    if (hot) {
+      hot.snapshot(() => ({ dest: DEST, did }));
+      hot.ready(d => { if (d && Array.isArray(d.dest)) { DEST = d.dest; did = Math.max(did, d.did || 0); refresh(); } });
+    }
+  } catch (err) {}
+
+  const byId = id => DEST.find(d => d.id === +id) || null;
+  const dDate = t => { const x = new Date(t), n = new Date(); return x.toDateString() === n.toDateString() ? 'Today' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const portList = s => String(s).split(/[\s,;]+/).filter(Boolean);
+  function validHost(h) {
+    if (!h || h.length > 253) return false;
+    const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (v4) return v4.slice(1).every(x => +x <= 255);
+    if (h.includes(':')) return /^[0-9a-f:.]+$/i.test(h) && h.split(':').length > 2;
+    return /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(h) && !/^\d+$/.test(h.split('.').pop());
+  }
+  function visible() {
+    const q = lc(DF.q);
+    return DEST.filter(d => !q || lc(d.host).includes(q) || d.ports.some(p => String(p).includes(q) || lc(SVC[p]).includes(q)));
+  }
+
+  /* ── The list ── */
+  function refresh() {
+    const t = $('dsTable'), c = $('dsCount');
+    const rows = visible(), n = DEST.length, np = rows.reduce((s, d) => s + d.ports.length, 0);
+    c.innerHTML = (DF.q ? '<b>' + rows.length + '</b> of ' + n + ' destinations' : '<b>' + n + '</b> ' + (n === 1 ? 'destination' : 'destinations')) + ' · ' + np + ' port' + (np === 1 ? '' : 's');
+    t.innerHTML = '<thead><tr><th>Host</th><th>Ports</th><th>Added</th><th class="act">Actions</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(d =>
+        '<tr class="' + (DF.flash[d.id] ? 'is-new' : '') + '">' +
+          '<td><span class="ds-host" title="' + E(d.host) + '">' + E(d.host) + '</span></td>' +
+          '<td><span class="ds-ports">' + d.ports.map(p => '<span class="ds-chip"><span class="ds-pn">' + E(p) + '</span>' + (SVC[p] ? '<small class="ds-svc">' + SVC[p] + '</small>' : '') + '</span>').join('') + '</span></td>' +
+          '<td>' + dDate(d.at) + '</td>' +
+          '<td class="act"><span class="um-acts"><button type="button" class="um-ico" data-ds-edit="' + d.id + '" title="Edit" aria-label="Edit ' + E(d.host) + '">' + IC.edit + '</button>' +
+          '<button type="button" class="um-ico" data-ds-rm="' + d.id + '" title="Remove" aria-label="Remove ' + E(d.host) + '">' + IC.del + '</button></span></td></tr>'
+      ).join('') : '<tr class="um-empty"><td colspan="4">' + (n
+        ? 'No destination matches “' + E(DF.q) + '”.<br><button type="button" class="um-btn um-btn--ghost" data-ds-reset>Show all destinations</button>'
+        : 'No destinations yet. Add the first host the platform can connect to.<br><button type="button" class="um-btn um-btn--primary" data-ds-add>' + IC.plus + 'Add destination</button>') + '</td></tr>') +
+      '</tbody>';
+    const fl = Object.keys(DF.flash); if (fl.length) setTimeout(() => fl.forEach(k => delete DF.flash[k]), 2500);
+  }
+
+  /* ── Toast ── */
+  let toastT;
+  function toast(msg) {
+    let el = $('dsToast');
+    if (!el) { el = document.createElement('div'); el.id = 'dsToast'; el.className = 'um-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+    el.innerHTML = IC.ok + '<span>' + E(msg) + '</span>';
+    requestAnimationFrame(() => el.classList.add('is-on'));
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('is-on'), 3600);
+  }
+
+  /* ── Dialogs ── */
+  function openModal(html, wide) {
+    closeModal(true);
+    modal = document.createElement('div'); modal.className = 'um-modal';
+    modal.innerHTML = '<div class="um-modal__scrim" data-close></div><div class="um-dialog' + (wide ? ' is-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="dlgT">' + html + '</div>';
+    modal._return = document.activeElement;
+    document.body.appendChild(modal);
+  }
+  function closeModal(silent) {
+    if (!modal) return;
+    const back = modal._return; modal.remove(); modal = null; DST = null;
+    if (!silent && back && document.contains(back)) back.focus({ preventScroll: true });
+  }
+  const head = (title, sub) => '<div class="um-dh"><div><h2 id="dlgT">' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><button type="button" class="um-x" data-close aria-label="Close">' + IC.x + '</button></div>';
+
+  /* ── Add or edit ── */
+  const dRow = (h, p) => ({ id: ++drid, host: h || '', port: p || '', err: {} });
+  const dRowById = id => DST.rows.find(r => r.id === +id) || null;
+  function openDest(d) {
+    DST = { edit: d ? d.id : 0, rows: [dRow(d ? d.host : '', d ? d.ports.join(', ') : '')] };
+    openModal(head(d ? 'Edit destination' : 'Add destinations', d
+        ? 'Change ' + E(d.host) + ' or its ports. Separate several ports with commas.'
+        : 'Add the hosts the platform can connect to, with their ports. Each host is one row in the list. Ports for a host that is already listed are added to its row.') +
+      '<form id="dsForm" class="um-db" novalidate></form>' +
+      '<div class="um-df"><span class="um-sum" id="dsSum"></span><span class="um-sp"></span><button type="button" class="um-btn um-btn--ghost" data-close>Cancel</button>' +
+      '<button type="submit" form="dsForm" class="um-btn um-btn--primary" id="dsSave"></button></div>', true);
+    paintForm();
+    $('dsH-' + DST.rows[0].id).focus();
+  }
+  function rowHTML(r) {
+    const ed = DST.edit;
+    return '<div class="ds-grid ds-row' + (ed ? ' is-edit' : '') + '">' +
+      '<div class="ds-f"><label class="ds-lbl" for="dsH-' + r.id + '">Host</label><div class="um-in' + (r.err.host ? ' is-bad' : '') + '"><input id="dsH-' + r.id + '" data-ds-host="' + r.id + '" value="' + E(r.host) + '" placeholder="api.example.com or 10.0.0.12" autocomplete="off" autocapitalize="off" spellcheck="false"></div><small class="ds-err" id="dsHe-' + r.id + '">' + E(r.err.host || '') + '</small></div>' +
+      '<div class="ds-f"><label class="ds-lbl" for="dsP-' + r.id + '">Ports</label><div class="um-in' + (r.err.port ? ' is-bad' : '') + '"><input id="dsP-' + r.id + '" data-ds-port="' + r.id + '" value="' + E(r.port) + '" placeholder="443, 8443" inputmode="numeric" autocomplete="off" spellcheck="false"></div><small class="ds-err" id="dsPe-' + r.id + '">' + E(r.err.port || '') + '</small></div>' +
+      (ed ? '' : '<button type="button" class="um-ib" data-ds-del="' + r.id + '" aria-label="Remove this row"' + (DST.rows.length < 2 ? ' disabled' : '') + '>' + IC.x + '</button>') + '</div>';
+  }
+  function paintForm() {
+    const f = $('dsForm'); if (!f || !DST) return;
+    const ed = DST.edit;
+    f.innerHTML = '<div class="ds-grid ds-head' + (ed ? ' is-edit' : '') + '" aria-hidden="true"><span>Host</span><span>Ports</span>' + (ed ? '' : '<span></span>') + '</div>' +
+      '<div class="ds-rows">' + DST.rows.map(rowHTML).join('') + '</div>' +
+      (ed ? '' : '<p class="ds-hint">Separate several ports for one host with commas. You can also paste an address like host:port.</p>' +
+        '<div><button type="button" class="um-btn um-btn--link" data-ds-more>' + IC.plus + 'Add another host</button></div>');
+    paintSum();
+  }
+  function paintSum() {
+    if (!DST || !$('dsSum')) return;
+    let hosts = 0, n = 0;
+    DST.rows.forEach(r => { if (r.host.trim()) { hosts++; n += portList(r.port).length || (/:\d+\/?$/.test(r.host.trim()) ? 1 : 0); } });
+    $('dsSum').innerHTML = DST.edit ? '' : hosts ? '<b>' + hosts + '</b> host' + (hosts === 1 ? '' : 's') + ' · <b>' + n + '</b> port' + (n === 1 ? '' : 's') : 'Add a host and its ports';
+    $('dsSave').textContent = DST.edit ? 'Save' : hosts > 1 ? 'Add ' + hosts + ' destinations' : 'Add destination';
+  }
+  function setErr(r, field, msg) {
+    r.err[field] = msg || '';
+    const box = $((field === 'host' ? 'dsH-' : 'dsP-') + r.id), err = $((field === 'host' ? 'dsHe-' : 'dsPe-') + r.id);
+    if (box) box.parentNode.classList.toggle('is-bad', !!msg);
+    if (err) err.textContent = msg || '';
+  }
+  function save() {
+    const out = {}, order = [];
+    let bad = null, keep = DST.rows.filter(r => r.host.trim() || r.port.trim());
+    if (!keep.length) keep = [DST.rows[0]];
+    keep.forEach(r => {
+      r.err = {};
+      let h = r.host.trim(), p = r.port.trim(), m;
+      h = h.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/[\/?#].*$/, '');
+      if ((m = h.match(/^\[([^\]]+)\](?::(\d+))?$/))) { h = m[1]; if (m[2] && !p) p = m[2]; }
+      else if ((m = h.match(/^([^:]+):(\d+)$/))) { h = m[1]; if (!p) p = m[2]; }
+      h = h.toLowerCase(); r.host = h; r.port = p;
+      if (!h) r.err.host = 'Enter a host name or IP address.';
+      else if (!validHost(h)) r.err.host = 'Use a host name like api.example.com, or an IP address.';
+      const ps = portList(p);
+      if (!ps.length) r.err.port = 'Enter at least one port.';
+      else if (ps.some(x => !/^\d+$/.test(x) || +x < 1 || +x > 65535)) r.err.port = 'Ports are whole numbers from 1 to 65535.';
+      if (!r.err.host && !r.err.port) {
+        const nums = ps.map(Number), twice = nums.find((x, i) => nums.indexOf(x) !== i);
+        const other = DEST.find(d => d.id !== DST.edit && lc(d.host) === h);
+        const had = other ? nums.filter(x => other.ports.includes(x)) : [];
+        const inList = out[h] ? nums.filter(x => out[h].includes(x)) : [];
+        if (twice) r.err.port = 'Port ' + twice + ' is in the list twice.';
+        else if (other && DST.edit) r.err.host = h + ' is already a destination. Edit that row instead.';
+        else if (had.length) r.err.port = (had.length === 1 ? 'Port ' + had[0] + ' is' : 'Ports ' + had.join(', ') + ' are') + ' already on ' + h + '.';
+        else if (inList.length) r.err.port = 'Port ' + inList[0] + ' for this host is already in the list.';
+        else { if (!out[h]) { out[h] = []; order.push(h); } out[h] = out[h].concat(nums); }
+      }
+      if ((r.err.host || r.err.port) && !bad) bad = r;
+    });
+    if (bad) {
+      DST.rows = keep; paintForm();
+      const f = $((bad.err.host ? 'dsH-' : 'dsP-') + bad.id); if (f) f.focus();
+      return;
+    }
+    if (DST.edit) {
+      const d = byId(DST.edit);
+      if (d) { d.host = order[0]; d.ports = out[order[0]].sort(num); DF.flash[d.id] = 1; }
+      closeModal(); refresh();
+      if (d) toast(d.host + ' saved');
+      return;
+    }
+    const now = Date.now(); let merged = 0;
+    order.slice().reverse().forEach(h => {
+      const ex = DEST.find(d => lc(d.host) === h);
+      if (ex) { ex.ports = ex.ports.concat(out[h]).sort(num); DF.flash[ex.id] = 1; merged++; }
+      else { const nd = { id: ++did, host: h, ports: out[h].sort(num), at: now }; DEST.unshift(nd); DF.flash[nd.id] = 1; }
+    });
+    closeModal();
+    DF.q = ''; $('dsQ').value = '';
+    refresh();
+    toast(order.length === 1 ? (merged ? 'Added port' + (out[order[0]].length === 1 ? ' ' : 's ') + out[order[0]].join(', ') + ' to ' + order[0] : 'Added ' + order[0]) : 'Saved ' + order.length + ' destinations');
+  }
+
+  /* ── Remove ── */
+  function confirmRemove(d) {
+    const np = d.ports.length;
+    openModal(head('Remove ' + E(d.host) + '?') +
+      '<div class="um-db"><p>The platform will no longer be able to connect to ' + E(d.host) + ' on ' + (np === 1 ? 'port ' : 'ports ') + E(d.ports.join(', ')) + '. You can add it again later.</p></div>' +
+      '<div class="um-df"><span class="um-sp"></span><button type="button" class="um-btn um-btn--ghost" data-close>Cancel</button>' +
+      '<button type="button" class="um-btn um-btn--danger" data-ds-confirm-rm="' + d.id + '">Remove destination</button></div>');
+    modal.querySelector('[data-ds-confirm-rm]').focus();
+  }
+
+  /* ── Events ── */
+  document.addEventListener('click', e => {
+    const t = e.target; let x, d;
+    if (t.closest('[data-close]')) return closeModal();
+    if (t.closest('[data-ds-add]')) return openDest();
+    if (t.closest('[data-ds-reset]')) { DF.q = ''; $('dsQ').value = ''; return refresh(); }
+    if ((x = t.closest('[data-ds-edit]'))) { d = byId(x.dataset.dsEdit); return d && openDest(d); }
+    if ((x = t.closest('[data-ds-rm]'))) { d = byId(x.dataset.dsRm); return d && confirmRemove(d); }
+    if ((x = t.closest('[data-ds-confirm-rm]'))) {
+      d = byId(x.dataset.dsConfirmRm);
+      if (d) DEST.splice(DEST.indexOf(d), 1);
+      closeModal(); refresh();
+      if (d) toast(d.host + ' was removed');
+      return;
+    }
+    if (!DST) return;
+    if (t.closest('[data-ds-more]')) { const nr = dRow(); DST.rows.push(nr); paintForm(); return $('dsH-' + nr.id).focus(); }
+    if ((x = t.closest('[data-ds-del]'))) { const id = +x.dataset.dsDel; DST.rows = DST.rows.filter(r => r.id !== id); return paintForm(); }
+  });
+  document.addEventListener('input', e => {
+    const t = e.target; let r;
+    if (t.id === 'dsQ') { DF.q = t.value; return refresh(); }
+    if (!DST) return;
+    if (t.dataset.dsHost) { r = dRowById(t.dataset.dsHost); if (r) { r.host = t.value; if (r.err.host) setErr(r, 'host', ''); } return paintSum(); }
+    if (t.dataset.dsPort) { r = dRowById(t.dataset.dsPort); if (r) { r.port = t.value; if (r.err.port) setErr(r, 'port', ''); } return paintSum(); }
+  });
+  document.addEventListener('submit', e => { if (e.target.id === 'dsForm') { e.preventDefault(); save(); } });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal) { closeModal(); return; }
+    if (e.key === 'Tab' && modal) {
+      const f = modal.querySelectorAll('button:not(:disabled), input'), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  refresh();
+}
+</script>
+</body>
+</html>
