@@ -201,6 +201,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .um-ib { width: 30px; height: 30px; margin-top: 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-teritiary); }
 .um-ib:hover { background: var(--backgrounds-card-bg-4); color: var(--text-primary); }
 .um-ib:disabled { opacity: .35; cursor: not-allowed; background: none; }
+.ds-hint code { font: 400 12px/16px var(--font-geist-mono); color: var(--text-secondary); }
+.ds-chip.is-range { border-style: dashed; }
 .ds-hint { margin: 0; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
 
 /* ── Toast ── */
@@ -290,9 +292,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   /* Sample destinations */
   let DEST = [
     ['api.openai.com', [443], 2], ['fractal.sharepoint.com', [443, 80], 6], ['vault.fractal.internal', [8200, 8201], 9],
-    ['10.20.4.15', [5432], 14], ['kafka-01.data.fractal.ai', [9092, 9093, 9094], 21], ['smtp.office365.com', [587, 465, 25], 33],
-    ['redis.cache.fractal.internal', [6379], 40]
-  ].map(d => ({ id: ++did, host: d[0], ports: d[1].slice().sort(num), at: Date.now() - d[2] * DAY }));
+    ['10.20.4.15', [5432, [6000, 6010]], 14], ['kafka-01.data.fractal.ai', [[9092, 9094]], 21], ['smtp.office365.com', [587, 465, 25], 33],
+    ['redis.cache.fractal.internal', [6379], 40], ['grpc.models.fractal.ai', [443, [50051, 50060]], 45]
+  ].map(d => ({ id: ++did, host: d[0], ports: d[1].slice().sort(byLo), at: Date.now() - d[2] * DAY }));
   const DF = { q: '', flash: {} };
   let DST = null, modal = null;
 
@@ -307,7 +309,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
   const byId = id => DEST.find(d => d.id === +id) || null;
   const dDate = t => { const x = new Date(t), n = new Date(); return x.toDateString() === n.toDateString() ? 'Today' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
-  const portList = s => String(s).split(/[\s,;]+/).filter(Boolean);
+  const portList = s => String(s).replace(/\s*[-–—]\s*/g, '-').split(/[\s,;]+/).filter(Boolean);
+  /* A port is a number; a range is [from, to]. */
+  function lo(p) { return Array.isArray(p) ? p[0] : p; }
+  function hi(p) { return Array.isArray(p) ? p[1] : p; }
+  const size = p => hi(p) - lo(p) + 1;
+  const fmt = p => Array.isArray(p) ? p[0] + '–' + p[1] : String(p);
+  const fmtIn = p => Array.isArray(p) ? p[0] + '-' + p[1] : String(p);
+  const overlap = (a, b) => lo(a) <= hi(b) && lo(b) <= hi(a);
+  function byLo(a, b) { return lo(a) - lo(b) || hi(a) - hi(b); }
+  const count = list => list.reduce((s, p) => s + size(p), 0);
+  function parsePorts(str) {
+    const items = [];
+    for (const t of portList(str)) {
+      const m = t.match(/^(\d+)(?:-(\d+))?$/);
+      if (!m) return { err: '“' + t + '” is not a port or a range. Write ports like 443 and ranges like 8000-8100.' };
+      const a = +m[1], b = m[2] ? +m[2] : a;
+      if (a < 1 || a > 65535 || b < 1 || b > 65535) return { err: 'Ports are whole numbers from 1 to 65535.' };
+      if (b < a) return { err: 'In ' + t + ', put the lower port first.' };
+      items.push(a === b ? a : [a, b]);
+    }
+    return { items };
+  }
   function validHost(h) {
     if (!h || h.length > 253) return false;
     const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
@@ -317,19 +340,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   }
   function visible() {
     const q = lc(DF.q);
-    return DEST.filter(d => !q || lc(d.host).includes(q) || d.ports.some(p => String(p).includes(q) || lc(SVC[p]).includes(q)));
+    const n = /^\d+$/.test(q) ? +q : 0;
+    return DEST.filter(d => !q || lc(d.host).includes(q) || d.ports.some(p => fmtIn(p).includes(q) || fmt(p).includes(q) || (n && n >= lo(p) && n <= hi(p)) || (!Array.isArray(p) && lc(SVC[p]).includes(q))));
   }
 
   /* ── The list ── */
   function refresh() {
     const t = $('dsTable'), c = $('dsCount');
-    const rows = visible(), n = DEST.length, np = rows.reduce((s, d) => s + d.ports.length, 0);
+    const rows = visible(), n = DEST.length, np = rows.reduce((s, d) => s + count(d.ports), 0);
     c.innerHTML = (DF.q ? '<b>' + rows.length + '</b> of ' + n + ' destinations' : '<b>' + n + '</b> ' + (n === 1 ? 'destination' : 'destinations')) + ' · ' + np + ' port' + (np === 1 ? '' : 's');
     t.innerHTML = '<thead><tr><th>Host</th><th>Ports</th><th>Added</th><th class="act">Actions</th></tr></thead><tbody>' +
       (rows.length ? rows.map(d =>
         '<tr class="' + (DF.flash[d.id] ? 'is-new' : '') + '">' +
           '<td><span class="ds-host" title="' + E(d.host) + '">' + E(d.host) + '</span></td>' +
-          '<td><span class="ds-ports">' + d.ports.map(p => '<span class="ds-chip"><span class="ds-pn">' + E(p) + '</span>' + (SVC[p] ? '<small class="ds-svc">' + SVC[p] + '</small>' : '') + '</span>').join('') + '</span></td>' +
+          '<td><span class="ds-ports">' + d.ports.map(p => '<span class="ds-chip' + (Array.isArray(p) ? ' is-range' : '') + '"><span class="ds-pn">' + E(fmt(p)) + '</span>' + (Array.isArray(p) ? '<small class="ds-svc">' + size(p) + ' ports</small>' : SVC[p] ? '<small class="ds-svc">' + SVC[p] + '</small>' : '') + '</span>').join('') + '</span></td>' +
           '<td>' + dDate(d.at) + '</td>' +
           '<td class="act"><span class="um-acts"><button type="button" class="um-ico" data-ds-edit="' + d.id + '" title="Edit" aria-label="Edit ' + E(d.host) + '">' + IC.edit + '</button>' +
           '<button type="button" class="um-ico" data-ds-rm="' + d.id + '" title="Remove" aria-label="Remove ' + E(d.host) + '">' + IC.del + '</button></span></td></tr>'
@@ -369,9 +393,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   const dRow = (h, p) => ({ id: ++drid, host: h || '', port: p || '', err: {} });
   const dRowById = id => DST.rows.find(r => r.id === +id) || null;
   function openDest(d) {
-    DST = { edit: d ? d.id : 0, rows: [dRow(d ? d.host : '', d ? d.ports.join(', ') : '')] };
+    DST = { edit: d ? d.id : 0, rows: [dRow(d ? d.host : '', d ? d.ports.map(fmtIn).join(', ') : '')] };
     openModal(head(d ? 'Edit destination' : 'Add destinations', d
-        ? 'Change ' + E(d.host) + ' or its ports. Separate several ports with commas.'
+        ? 'Change ' + E(d.host) + ' or its ports. Separate several ports with commas, and write a range as 8000-8100.'
         : 'Add the hosts the platform can connect to, with their ports. Each host is one row in the list. Ports for a host that is already listed are added to its row.') +
       '<form id="dsForm" class="um-db" novalidate></form>' +
       '<div class="um-df"><span class="um-sum" id="dsSum"></span><span class="um-sp"></span><button type="button" class="um-btn um-btn--ghost" data-close>Cancel</button>' +
@@ -383,7 +407,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     const ed = DST.edit;
     return '<div class="ds-grid ds-row' + (ed ? ' is-edit' : '') + '">' +
       '<div class="ds-f"><label class="ds-lbl" for="dsH-' + r.id + '">Host</label><div class="um-in' + (r.err.host ? ' is-bad' : '') + '"><input id="dsH-' + r.id + '" data-ds-host="' + r.id + '" value="' + E(r.host) + '" placeholder="api.example.com or 10.0.0.12" autocomplete="off" autocapitalize="off" spellcheck="false"></div><small class="ds-err" id="dsHe-' + r.id + '">' + E(r.err.host || '') + '</small></div>' +
-      '<div class="ds-f"><label class="ds-lbl" for="dsP-' + r.id + '">Ports</label><div class="um-in' + (r.err.port ? ' is-bad' : '') + '"><input id="dsP-' + r.id + '" data-ds-port="' + r.id + '" value="' + E(r.port) + '" placeholder="443, 8443" inputmode="numeric" autocomplete="off" spellcheck="false"></div><small class="ds-err" id="dsPe-' + r.id + '">' + E(r.err.port || '') + '</small></div>' +
+      '<div class="ds-f"><label class="ds-lbl" for="dsP-' + r.id + '">Ports</label><div class="um-in' + (r.err.port ? ' is-bad' : '') + '"><input id="dsP-' + r.id + '" data-ds-port="' + r.id + '" value="' + E(r.port) + '" placeholder="443, 8000-8100" autocomplete="off" spellcheck="false"></div><small class="ds-err" id="dsPe-' + r.id + '">' + E(r.err.port || '') + '</small></div>' +
       (ed ? '' : '<button type="button" class="um-ib" data-ds-del="' + r.id + '" aria-label="Remove this row"' + (DST.rows.length < 2 ? ' disabled' : '') + '>' + IC.x + '</button>') + '</div>';
   }
   function paintForm() {
@@ -391,14 +415,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     const ed = DST.edit;
     f.innerHTML = '<div class="ds-grid ds-head' + (ed ? ' is-edit' : '') + '" aria-hidden="true"><span>Host</span><span>Ports</span>' + (ed ? '' : '<span></span>') + '</div>' +
       '<div class="ds-rows">' + DST.rows.map(rowHTML).join('') + '</div>' +
-      (ed ? '' : '<p class="ds-hint">Separate several ports for one host with commas. You can also paste an address like host:port.</p>' +
+      (ed ? '' : '<p class="ds-hint">Separate several ports with commas and write a range as 8000-8100, for example <code>443, 8000-8100</code>. You can also paste an address like host:port.</p>' +
         '<div><button type="button" class="um-btn um-btn--link" data-ds-more>' + IC.plus + 'Add another host</button></div>');
     paintSum();
   }
   function paintSum() {
     if (!DST || !$('dsSum')) return;
     let hosts = 0, n = 0;
-    DST.rows.forEach(r => { if (r.host.trim()) { hosts++; n += portList(r.port).length || (/:\d+\/?$/.test(r.host.trim()) ? 1 : 0); } });
+    DST.rows.forEach(r => { if (r.host.trim()) { hosts++; const pr = parsePorts(r.port); n += (pr.items ? count(pr.items) : portList(r.port).length) || (/:\d+\/?$/.test(r.host.trim()) ? 1 : 0); } });
     $('dsSum').innerHTML = DST.edit ? '' : hosts ? '<b>' + hosts + '</b> host' + (hosts === 1 ? '' : 's') + ' · <b>' + n + '</b> port' + (n === 1 ? '' : 's') : 'Add a host and its ports';
     $('dsSave').textContent = DST.edit ? 'Save' : hosts > 1 ? 'Add ' + hosts + ' destinations' : 'Add destination';
   }
@@ -421,19 +445,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
       h = h.toLowerCase(); r.host = h; r.port = p;
       if (!h) r.err.host = 'Enter a host name or IP address.';
       else if (!validHost(h)) r.err.host = 'Use a host name like api.example.com, or an IP address.';
-      const ps = portList(p);
-      if (!ps.length) r.err.port = 'Enter at least one port.';
-      else if (ps.some(x => !/^\d+$/.test(x) || +x < 1 || +x > 65535)) r.err.port = 'Ports are whole numbers from 1 to 65535.';
+      const pr = parsePorts(p);
+      if (pr.err) r.err.port = pr.err;
+      else if (!pr.items.length) r.err.port = 'Enter at least one port or range.';
       if (!r.err.host && !r.err.port) {
-        const nums = ps.map(Number), twice = nums.find((x, i) => nums.indexOf(x) !== i);
+        const its = pr.items, clash = (list, x) => list.find(y => overlap(x, y));
+        const what = (x, c) => (Array.isArray(x) || Array.isArray(c)) ? fmt(x) + ' overlaps ' + fmt(c) : 'Port ' + fmt(x) + ' is';
         const other = DEST.find(d => d.id !== DST.edit && lc(d.host) === h);
-        const had = other ? nums.filter(x => other.ports.includes(x)) : [];
-        const inList = out[h] ? nums.filter(x => out[h].includes(x)) : [];
-        if (twice) r.err.port = 'Port ' + twice + ' is in the list twice.';
-        else if (other && DST.edit) r.err.host = h + ' is already a destination. Edit that row instead.';
-        else if (had.length) r.err.port = (had.length === 1 ? 'Port ' + had[0] + ' is' : 'Ports ' + had.join(', ') + ' are') + ' already on ' + h + '.';
-        else if (inList.length) r.err.port = 'Port ' + inList[0] + ' for this host is already in the list.';
-        else { if (!out[h]) { out[h] = []; order.push(h); } out[h] = out[h].concat(nums); }
+        let msg = '';
+        its.forEach((x, i) => { const c = !msg && clash(its.slice(0, i), x); if (c) msg = Array.isArray(x) || Array.isArray(c) ? fmt(x) + ' overlaps ' + fmt(c) + ' in this list.' : 'Port ' + fmt(x) + ' is in the list twice.'; });
+        if (!msg && other && DST.edit) r.err.host = h + ' is already a destination. Edit that row instead.';
+        else {
+          if (!msg && other) its.forEach(x => { const c = !msg && clash(other.ports, x); if (c) msg = what(x, c) + (Array.isArray(x) || Array.isArray(c) ? ', already on ' : ' already on ') + h + '.'; });
+          if (!msg && out[h]) its.forEach(x => { const c = !msg && clash(out[h], x); if (c) msg = what(x, c) + (Array.isArray(x) || Array.isArray(c) ? ' for this host, already in the list.' : ' already in the list for this host.'); });
+          if (msg) r.err.port = msg;
+          else { if (!out[h]) { out[h] = []; order.push(h); } out[h] = out[h].concat(its); }
+        }
       }
       if ((r.err.host || r.err.port) && !bad) bad = r;
     });
@@ -444,7 +471,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     }
     if (DST.edit) {
       const d = byId(DST.edit);
-      if (d) { d.host = order[0]; d.ports = out[order[0]].sort(num); DF.flash[d.id] = 1; }
+      if (d) { d.host = order[0]; d.ports = out[order[0]].sort(byLo); DF.flash[d.id] = 1; }
       closeModal(); refresh();
       if (d) toast(d.host + ' saved');
       return;
@@ -452,20 +479,20 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     const now = Date.now(); let merged = 0;
     order.slice().reverse().forEach(h => {
       const ex = DEST.find(d => lc(d.host) === h);
-      if (ex) { ex.ports = ex.ports.concat(out[h]).sort(num); DF.flash[ex.id] = 1; merged++; }
-      else { const nd = { id: ++did, host: h, ports: out[h].sort(num), at: now }; DEST.unshift(nd); DF.flash[nd.id] = 1; }
+      if (ex) { ex.ports = ex.ports.concat(out[h]).sort(byLo); DF.flash[ex.id] = 1; merged++; }
+      else { const nd = { id: ++did, host: h, ports: out[h].sort(byLo), at: now }; DEST.unshift(nd); DF.flash[nd.id] = 1; }
     });
     closeModal();
     DF.q = ''; $('dsQ').value = '';
     refresh();
-    toast(order.length === 1 ? (merged ? 'Added port' + (out[order[0]].length === 1 ? ' ' : 's ') + out[order[0]].join(', ') + ' to ' + order[0] : 'Added ' + order[0]) : 'Saved ' + order.length + ' destinations');
+    toast(order.length === 1 ? (merged ? 'Added ' + (count(out[order[0]]) === 1 ? 'port ' : 'ports ') + out[order[0]].map(fmt).join(', ') + ' to ' + order[0] : 'Added ' + order[0]) : 'Saved ' + order.length + ' destinations');
   }
 
   /* ── Remove ── */
   function confirmRemove(d) {
-    const np = d.ports.length;
+    const np = count(d.ports);
     openModal(head('Remove ' + E(d.host) + '?') +
-      '<div class="um-db"><p>The platform will no longer be able to connect to ' + E(d.host) + ' on ' + (np === 1 ? 'port ' : 'ports ') + E(d.ports.join(', ')) + '. You can add it again later.</p></div>' +
+      '<div class="um-db"><p>The platform will no longer be able to connect to ' + E(d.host) + ' on ' + (np === 1 ? 'port ' : 'ports ') + E(d.ports.map(fmt).join(', ')) + '. You can add it again later.</p></div>' +
       '<div class="um-df"><span class="um-sp"></span><button type="button" class="um-btn um-btn--ghost" data-close>Cancel</button>' +
       '<button type="button" class="um-btn um-btn--danger" data-ds-confirm-rm="' + d.id + '">Remove destination</button></div>');
     modal.querySelector('[data-ds-confirm-rm]').focus();
