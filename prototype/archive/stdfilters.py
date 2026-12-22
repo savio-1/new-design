@@ -68,6 +68,86 @@ def drafts(s, page):
     return s
 
 
+TOOLS_TABLE_JS = r"""
+/* Tools table: Tool · Tool type · Tags · Created by · Last updated · Actions, with row selection */
+const TOOL_TAGS = { 'TL-07': ['Productivity'], 'TL-15': ['Marketing'], 'TL-11': ['Messaging'], 'TL-08': ['Support'], 'TL-04': ['Data', 'Analytics'], 'TL-12': ['Sales'], 'TL-06': ['Productivity', 'Email'], 'TL-20': ['Research'], 'TL-21': ['Data'], 'TL-90': ['Operations'], 'TL-91': ['Data'] };
+const TLX_TAGS = ['Finance', 'Legal', 'Sales', 'Meetings', 'Support', 'Research', 'Compliance', 'Compliance', 'HR', 'Security', 'IT', 'Finance', 'Sales', 'Compliance', 'Support', 'Sales', 'Support', 'Finance', 'Support', 'Data', 'Finance', 'Marketing', 'Marketing', 'Marketing', 'Content', 'Engineering', 'Engineering', 'Engineering', 'Finance', 'Travel', 'Security', 'Learning'];
+const toolTags = id => TOOL_TAGS[id] || (m => m ? [TLX_TAGS[+m[1]] || 'General'] : [])(/^TLX-(\d+)-/.exec(id));
+const tlDate = x => { const d = new Date(x); return isNaN(d) ? esc(x || '') : `${d.getDate()} ${d.toLocaleString('en-GB', { month: 'short' })}, ${d.getFullYear()}`; };
+const TL_HUES = ['var(--indigo-500)', '#0ea5e9', '#16a34a', '#d97706', '#db2777', '#7c3aed'];
+const tlAvatar = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<span class="cq-avatar" style="background:${TL_HUES[h % TL_HUES.length]}" aria-hidden="true">${esc((n || '?')[0].toUpperCase())}</span>`; };
+LP.sel = new Set(); LP.vis = [];
+const lpCb = (sel, on, label, mixed) => `<label class="vx-check lp-cb${on ? ' is-checked' : ''}" data-lpsel="${sel}"><input type="checkbox"${on ? ' checked' : ''} aria-label="${esc(label)}"><span class="cq-checkbox${on ? ' is-checked' : ''}${mixed ? ' is-mixed' : ''}">${CHK}</span></label>`;
+function lpHeadTool() {
+  const n = LP.vis.filter(k => LP.sel.has(k)).length, all = n && n === LP.vis.length;
+  const cb = lpCb('*', !!n, all ? 'Clear selection' : 'Select all tools', n && !all);
+  if (n) return `<div class="lp-row lp-head lp-trow is-selecting">${cb}<span class="lp-bulk"><span>${n} selected</span><button class="cq-btn cq-btn--ghost cq-btn--sm" data-lpbulk="archive">Archive</button><button class="cq-btn cq-btn--ghost cq-btn--sm" data-lpbulk="clear">Clear selection</button></span></div>`;
+  return `<div class="lp-row lp-head lp-trow">${cb}<span>Tool</span><span>Tool type</span><span>Tags</span><span>Created by</span><span>Last updated</span><span class="lp-act">Actions</span></div>`;
+}
+function lpRowTool(e) {
+  const kind = 'tool', l = latest(kind, e.id), d = e.draft, first = vers(kind, e.id)[0], key = K(kind, e.id), on = LP.sel.has(key);
+  return `<div class="lp-row lp-trow${d ? ' has-draft' : ''}${on ? ' is-checked-row' : ''}" data-lpkey="${key}" role="button" tabindex="0">
+    ${lpCb(key, on, 'Select ' + l.cfg.name)}
+    <span class="vu-src">${logoOf(kind, e.id)}<span class="nm"><span class="lp-nmrow"><b class="cq-body1-med">${esc(l.cfg.name)}</b><span class="vu-tag" title="Workspace version">${esc(l.tag)}</span>${window.CQMkt ? CQMkt.tag(key) : ''}${d ? CQDraft(d.tag) : ''}</span><span class="cq-caption-reg">${esc(l.cfg.desc || '')}</span></span></span>
+    <span><span class="lp-ttype cq-body2-reg">${esc((TTYPE[l.cfg.ttype] || 'Custom tool').replace(/ tool$/, ''))}</span></span>
+    <span class="lp-ttags">${toolTags(e.id).map(t => `<span class="cq-tag">${esc(t)}</span>`).join('')}</span>
+    <span class="lp-tby">${tlAvatar(first.by)}<span class="cq-body2-reg cq-truncate">${esc(first.by)}</span></span>
+    <span class="lp-tupd cq-body2-reg">${tlDate(d ? d.savedAt : l.date)}</span>
+    <span class="lp-act"><button class="cq-icon-btn cq-icon-btn--sm lp-more" data-lpmore="${key}" aria-label="More actions for ${esc(l.cfg.name)}" aria-haspopup="menu">${DOTS}</button></span>
+  </div>`;
+}
+function lpSelClick(t) {
+  const sl = t.closest('[data-lpsel]'), bk = t.closest('[data-lpbulk]');
+  if (sl) {
+    const k = sl.dataset.lpsel;
+    if (k === '*') { const n = LP.vis.filter(x => LP.sel.has(x)).length; LP.sel = n === LP.vis.length ? new Set() : new Set(LP.vis); }
+    else LP.sel.has(k) ? LP.sel.delete(k) : LP.sel.add(k);
+    renderList(); return true;
+  }
+  if (bk) {
+    const keys = LP.vis.filter(x => LP.sel.has(x)); LP.sel = new Set();
+    if (bk.dataset.lpbulk === 'archive' && window.CQArchive) { keys.forEach(k => CQArchive.archive('tool', k, 'bulk')); if (keys.length > 1) toast(`Archived ${keys.length} tools.`); }
+    renderList(); return true;
+  }
+  return false;
+}
+"""
+
+TOOLS_TABLE_CSS = """
+.lp-table > .lp-trow { grid-template-columns: 20px minmax(260px, 2.2fr) 120px minmax(150px, 1.1fr) minmax(160px, 1fr) 130px 64px; gap: 16px; }
+.lp-trow .lp-act { justify-self: end; justify-content: flex-end; }
+.lp-trow .lp-cb { justify-self: start; }
+.lp-trow.is-selecting .lp-bulk { grid-column: 2 / -1; display: flex; align-items: center; gap: 8px; }
+.lp-trow.is-selecting .lp-bulk > span { margin-right: 8px; }
+.lp-table > .lp-row.is-checked-row { background: var(--backgrounds-table-hover); }
+.lp-ttype { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--strokes-line-1); background: var(--backgrounds-page-bg-3); color: var(--text-secondary); white-space: nowrap; }
+.lp-ttags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.lp-tby { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-primary); }
+.lp-tupd { color: var(--text-secondary); white-space: nowrap; }
+.cq-checkbox.is-mixed { background: var(--backgrounds-checkbox-focus); border-color: var(--backgrounds-checkbox-focus); }
+.cq-checkbox.is-mixed > svg { display: none !important; }
+.cq-checkbox.is-mixed::after { content: ''; width: 8px; height: 2px; border-radius: 1px; background: var(--white); }
+"""
+
+
+def tools_table(s, sub, page):
+    if page != 'tools':
+        return s
+    s = sub(s, "function lpRow(e) {\n", TOOLS_TABLE_JS + "function lpRow(e) {\n  if (LP.kind === 'tool') return lpRowTool(e);\n", page)
+    s = sub(s, "const lpHead = () => `", "const lpHead = () => LP.kind === 'tool' ? lpHeadTool() : `", page)
+    s = sub(s, "    const tb = e.target.closest('[data-lptab]');", "    if (lpSelClick(e.target)) { e.preventDefault(); e.stopPropagation(); return; }\n    const tb = e.target.closest('[data-lptab]');", page)
+    s = sub(s, "days: CQFB.days(latest(kind, e.id).date) }) && (!LP.q || nameOf(kind, e.id).toLowerCase().includes(LP.q)));\n",
+            "days: CQFB.days(latest(kind, e.id).date) }) && (!LP.q || nameOf(kind, e.id).toLowerCase().includes(LP.q)));\n  LP.vis = list.map(e => K(kind, e.id)); LP.sel = new Set([...LP.sel].filter(k => LP.vis.includes(k)));\n", page)
+    # Tags filter
+    s = sub(s, "      people: () => [...new Set(LP.fbItems.map(e => vers(kind, e.id)[0].by))].sort(), onChange: renderList });",
+            "      tags: kind === 'tool' ? () => [...new Set(LP.fbItems.flatMap(e => toolTags(e.id)))].sort() : null,\n"
+            "      people: () => [...new Set(LP.fbItems.map(e => vers(kind, e.id)[0].by))].sort(), onChange: renderList });", page)
+    s = sub(s, "fb.match({ type: latest(kind, e.id).cfg.ttype, st: CQFB.st(K(kind, e.id), !!e.draft), by:",
+            "fb.match({ type: latest(kind, e.id).cfg.ttype, tags: kind === 'tool' ? toolTags(e.id) : [], st: CQFB.st(K(kind, e.id), !!e.draft), by:", page)
+    s = s.replace('<style id="cqFbarCss">', '<style id="cqFbarCss">' + TOOLS_TABLE_CSS, 1)
+    return s
+
+
 def lx_list(s, sub, page):
     """Tools (the shared LX list): Type and Status replace Created by and Status; Sort stays."""
     if 'function renderListBar()' not in s:
@@ -298,6 +378,7 @@ def apply(s, p, sub, before_last, D):
     s = ap_head(s, sub, p)
     s = drafts(s, p)
     s = lx_list(s, sub, p)
+    s = tools_table(s, sub, p)
     if p == 'agents':
         s = agents(s, sub)
     elif p == 'assistants':
