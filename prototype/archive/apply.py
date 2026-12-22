@@ -109,6 +109,7 @@ def agents(s):
             "  icon: k => { const e = L.ent('agent', k.slice(6)); return e ? tile(e, 32) : ''; },\n"
             "  refresh: render, el: k => root.querySelector(`[data-agkey=\"${k}\"]`),\n"
             "  search: '#agQ', bar: () => ({ el: root.querySelector('.agl-tools'), before: root.querySelector('.agl-tools .lp-views') }), hint: () => root.querySelector('.agl-grid, .agl-table-wrap, .agl-empty'),\n"
+            "  open: k => openPanel(k),\n"
             "  close: k => { if (panel && selKey === k) panel.close(); } });\n"
             "L.host.listKind = 'agent';\nL.host.onSync = render;\nrender();", p)
     return s
@@ -173,6 +174,7 @@ def assistants(s):
             "  icon: id => logo(32, AS[id] && (AS[id].status === 'offline' || AS[id].status === 'draft'), id),\n"
             "  refresh: () => renderList(), el: id => root.querySelector(`[data-ascard=\"${id}\"]`),\n"
             "  search: '#asQ', bar: () => root.querySelector('.as-land .agl-tools'), hint: () => root.querySelector('.as-land .agl-grid, .as-land .as-empty'),\n"
+            "  open: id => openPanel(id),\n"
             "  close: id => { if (asP && st.sel === id) asP.close(); } });\n"
             "seed();\nrenderList();\n/* for tests and demos", p)
     return s
@@ -205,6 +207,7 @@ if (window.CQArchive) CQArchive.register({ type: 'automation', noun: 'automation
   refresh: renderAutos,
   el: n => { const i = AUTOS.findIndex(x => x.name === n); return document.querySelector(`#auGrid [data-i="${i}"], #auRows [data-i="${i}"]`); },
   search: '#auQ', bar: () => { const e = document.querySelector('#paneAutomations .au-filters__end'); return e && { el: e, before: e.firstElementChild }; }, hint: () => ['auGrid', 'auTable', 'auEmpty'].map(id => document.getElementById(id)).find(e => e && !e.hidden),
+  open: n => { const i = AUTOS.findIndex(x => x.name === n); if (i >= 0) openPanel(i); },
   close: n => { if (open.kind === 'auto' && AUTOS[open.i] && AUTOS[open.i].name === n) closePanel(); } });
 </script>
 """, p)
@@ -214,6 +217,8 @@ if (window.CQArchive) CQArchive.register({ type: 'automation', noun: 'automation
 # ── Tools (the shared LX list page) ──
 def tools(s):
     p = 'tools'
+    s = sub(s, "window.LX = { host, cascade, lineage, mountListPage,",
+            "window.LX = { apOpen, apClose: k => { if (apP && apKey === k) apP.close(); }, host, cascade, lineage, mountListPage,", p)
     s = sub(s, "LX.mountListPage(document.getElementById('pgRoot'), 'tool', { bar: true });",
             "LX.mountListPage(document.getElementById('pgRoot'), 'tool', { bar: true });\n"
             "(function () {\n"
@@ -225,7 +230,8 @@ def tools(s):
             "    info: k => { const l = LX.latest('tool', k.slice(5)); return l && { name: l.cfg.name, ver: l.tag, desc: l.cfg.desc || '' }; },\n"
             "    refresh: () => { if (LX.host.onSync) LX.host.onSync(); },\n"
             "    el: k => document.querySelector(`#pgRoot [data-lpkey=\"${k}\"]`),\n"
-            "    search: '#lpQ', bar: () => document.querySelector('#pgRoot .lp-toolbar'), hint: () => document.querySelector('#pgRoot .lp-table') });\n"
+            "    search: '#lpQ', bar: () => document.querySelector('#pgRoot .lp-toolbar'), hint: () => document.querySelector('#pgRoot .lp-table'),\n"
+            "    open: k => LX.apOpen(k), close: k => LX.apClose(k) });\n"
             "})();", p)
     return s
 
@@ -242,6 +248,7 @@ if (window.CQArchive) CQArchive.register({ type: 'integration', noun: 'integrati
   icon: id => { const it = liveById(id); return it ? `<span class="cq-logo-tile cq-logo-tile--sm">${mark(it.lg)}</span>` : ''; },
   refresh: renderTable, el: id => document.querySelector(`#tableWrap [data-id="${id}"]`),
   search: '#liveQ', bar: () => document.getElementById('liveToolbar'), hint: () => document.getElementById('tableWrap'),
+  open: id => openPanel(id),
   close: id => { if (liveState.selected === id) closePanel(); } });
 </script>
 """, p)
@@ -263,6 +270,7 @@ if (window.CQArchive) CQArchive.register({ type: 'model', noun: 'model', plural:
   refresh: renderCards,
   el: n => { const i = MODELS.findIndex(x => x.lxId === n); return document.querySelector(state.view === 'grid' ? `#cardArea [data-index="${i}"]` : `#tableBody [data-index="${i}"]`); },
   search: '#modelSearch', bar: () => { const r = document.querySelector('.filter-row'); return r && { el: r, before: r.children.length > 1 ? r.lastElementChild : null }; }, hint: () => document.getElementById(state.view === 'grid' ? 'cardArea' : 'tableArea'),
+  open: n => { const i = MODELS.findIndex(x => x.lxId === n); if (i >= 0) openPanel(i); },
   close: n => { if (state.selected != null && MODELS[state.selected] && MODELS[state.selected].lxId === n) closePanel(); } });
 </script>
 """, p)
@@ -283,6 +291,7 @@ if (window.CQArchive) CQArchive.register({ type: 'skill', noun: 'skill', plural:
   refresh: render,
   el: n => { const i = SKILLS.findIndex(x => x.name === n); return document.querySelector(state.view === 'grid' ? `#skillsGrid [data-index="${i}"]` : `#tableBody [data-index="${i}"]`); },
   search: '#skillSearch', bar: () => { const r = document.querySelector('.filter-row'); return r && { el: r, before: r.children.length > 1 ? r.lastElementChild : null }; }, hint: () => document.getElementById(state.view === 'grid' ? 'skillsGrid' : 'tableArea'),
+  open: n => { const i = activeList().findIndex(x => x.name === n); if (i >= 0) openPanel(i); },
   close: n => { const s = state.selected != null && activeList()[state.selected]; if (s && s.name === n) closePanel(); } });
 </script>
 """, p)
@@ -305,6 +314,8 @@ if (window.CQArchive) CQArchive.register({ type: 'doc', noun: 'doc', plural: 'do
   icon: id => { const d = DOCS.find(x => x.id === id); return d ? tileHTML(d.type, 20) : ''; },
   refresh: render, el: id => document.querySelector(`.doc-card[data-doc="${id}"]`),
   search: '#docSearch', bar: () => document.getElementById('filterRow'), hint: () => document.getElementById('docsBody'),
+  open: id => openViewer(id), panel: () => document.getElementById('dvScrim'),
+  notePlace: p => { const m = p.firstElementChild; return m && m.firstElementChild ? m.firstElementChild.nextElementSibling || m.firstElementChild : null; },
   close: id => { if (draft.id === id) closeViewer(); } });
 </script>
 """, p)

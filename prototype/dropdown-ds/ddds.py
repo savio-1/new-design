@@ -412,4 +412,9 @@ ARM_CSS = """<style id="cqArmPills">
 .asb-val .as-chip { height: 28px; padding: 4px 8px; gap: 4px; border-radius: 80px; background: var(--backgrounds-button-tonal-2); font: 500 12px/16px var(--font-geist); }
 .asb-val .as-chip > svg, .asb-val .as-chip > span:first-child:not(:last-child), .asb-val .as-chip > img { flex: none; width: 20px; height: 20px; }
 .asb-val .as-more { min-width: 0; padding: 4px 8px; border-radius: 80px; background: var(--backgrounds-button-tonal-2); }
+/* list tables (Figma: Tools › Live tools): header Page/bg-3, 48px, Geist Medium 14/20 Text/Primary; rows Table/Default */
+.lp-table { background: var(--backgrounds-table-default); }
+.lp-table > .lp-row { background: var(--backgrounds-table-default); }
+.lp-table > .lp-row:hover { background: var(--backgrounds-table-hover); }
+.lp-table > .lp-head, .lp-table > .lp-head:hover { min-height: 48px; background: var(--backgrounds-page-bg-3); color: var(--text-primary); font: 500 14px/20px var(--font-geist); letter-spacing: -.28px; }
 </style>"""

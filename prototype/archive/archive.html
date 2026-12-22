@@ -67,6 +67,16 @@
 .cq-ar-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 2px; }
 .cq-ar-row { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 10px; transition: background .15s ease; }
 .cq-ar-row:hover { background: var(--backgrounds-hover); }
+.cq-ar-row.is-openable { cursor: pointer; }
+.cq-ar-row.is-openable:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: -2px; }
+.cq-ar-pnote { display: flex; align-items: center; gap: 10px; margin: 12px 20px 0; padding: 10px 10px 10px 12px; border-radius: 10px;
+  background: var(--backgrounds-card-bg-3, var(--backgrounds-card-bg-2)); border: 1px solid var(--strokes-card-default, var(--strokes-line-1));
+  color: var(--text-secondary); font: 400 12px/16px var(--font-geist); letter-spacing: -.24px; }
+.cq-ar-pnote > svg { flex: none; width: 18px; height: 18px; color: var(--text-teritiary); }
+.cq-ar-pnote > span { flex: 1; min-width: 0; }
+.cq-ar-pnote b { color: var(--text-primary); font-weight: 500; }
+.cq-ar-pnote .cq-ar-restore { flex: none; }
+.cq-ar-ptag { background: var(--backgrounds-badge-grey) !important; color: var(--text-secondary) !important; border-color: var(--strokes-line-1) !important; }
 .cq-ar-row.is-going { animation: cqArOut .22s var(--ease-out, ease) forwards; }
 .cq-ar-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--backgrounds-card-bg-4); color: var(--text-teritiary); }
 .cq-ar-ic svg { width: 16px; height: 16px; }
@@ -262,10 +272,12 @@
       scrim.addEventListener('click', closeDrawer);
       dr.addEventListener('click', function (e) {
         if (e.target.closest('.cq-ar-x')) return closeDrawer();
-        var b = e.target.closest('[data-arrestore]'); if (!b) return;
+        var b = e.target.closest('[data-arrestore]');
+        if (!b) { var o = e.target.closest('[data-aropen]'); if (o) openArchived(drType, o.dataset.aropen); return; }
         var row = b.closest('.cq-ar-row'), k = b.dataset.arrestore, t = drType;
         if (row && !matchMedia('(prefers-reduced-motion: reduce)').matches) { row.classList.add('is-going'); setTimeout(function () { restore(t, k); }, 200); } else restore(t, k);
       });
+      dr.addEventListener('keydown', function (e) { var o = e.target.closest && e.target.closest('[data-aropen]'); if (o && e.target === o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openArchived(drType, o.dataset.aropen); } });
       dr.addEventListener('input', function (e) { if (e.target.matches('.cq-ar-find input')) renderDrawer(true); });
       document.addEventListener('keydown', function (e) {
         if (!dr.classList.contains('is-open')) return;
@@ -295,7 +307,7 @@
     dr.querySelector('.cq-ar-find').hidden = !all.length;
     var L = dr.querySelector('.cq-ar-list');
     L.innerHTML = rows.length ? rows.map(function (r) {
-      return '<div class="cq-ar-row" role="listitem"><span class="cq-ar-ic">' + (a.icon ? a.icon(r.key) || IC.archive : IC.archive) + '</span>' +
+      return '<div class="cq-ar-row' + (a.open ? ' is-openable' : '') + '" role="listitem"' + (a.open ? ' data-aropen="' + esc(r.key) + '" tabindex="0" title="View details"' : '') + '><span class="cq-ar-ic">' + (a.icon ? a.icon(r.key) || IC.archive : IC.archive) + '</span>' +
         '<span class="cq-ar-txt"><span class="cq-ar-nm"><b>' + esc(r.name) + '</b>' + (r.ver ? '<i>' + esc(r.ver) + '</i>' : '') + '</span>' +
         (r.desc ? '<span class="cq-ar-ds">' + esc(r.desc) + '</span>' : '') +
         '<span class="cq-ar-meta">Archived ' + ago(r.at) + ' by ' + esc(r.by) + '</span></span>' +
@@ -305,6 +317,45 @@
       : '<div class="cq-ar-empty"><span class="cq-ar-ic">' + IC.archive + '</span><b>No archived ' + esc(a.plural) + '</b>Choose Archive from a ' + esc(a.noun) + '’s ⋯ menu to move it here. You can restore it any time.</div>';
     if (!typing && !all.length) dr.querySelector('.cq-ar-x').focus({ preventScroll: true });
   }
+  /* ── an archived item's details: the page's own panel, marked Archived, with Restore in place of its actions ── */
+  function openArchived(type, key) {
+    var a = AD[type]; if (!a || !a.open || !box(type)[key]) return;
+    /* after this click is done, so a page's click-outside handler doesn't shut the panel straight away */
+    closeDrawer();
+    setTimeout(function () { a.open(key); setTimeout(function () { markPanel(type, key); }, 40); }, 0);
+  }
+  function panelOf(a, key) {
+    if (a.panel) return a.panel(key);
+    var ps = [].slice.call(document.querySelectorAll('.ap-panel.is-open')); return ps[ps.length - 1] || null;
+  }
+  function markPanel(type, key) {
+    var a = AD[type], r = box(type)[key], p = a && r && panelOf(a, key); if (!p) return;
+    unmark(p);
+    var tags = p.querySelector('.ap-tags'); if (tags) tags.insertAdjacentHTML('beforeend', '<span class="ap-tag cq-ar-ptag" data-tone="grey">Archived</span>');
+    p.querySelectorAll('.ap-actions, [data-ar-hide]').forEach(function (x) { if (x.style.display !== 'none') { x.style.display = 'none'; x.setAttribute('data-ar-hid', ''); } });
+    var note = document.createElement('div'); note.className = 'cq-ar-pnote'; note.setAttribute('data-ar-note', '');
+    note.innerHTML = IC.archive + '<span><b>Archived ' + ago(r.at) + ' by ' + esc(r.by) + '.</b> It’s hidden from ' + esc(a.plural) + ' and can’t be picked in builders until you restore it.</span>' +
+      '<button type="button" class="cq-ar-restore" data-arprestore="' + esc(key) + '" data-artype="' + esc(type) + '">' + IC.restore + 'Restore</button>';
+    var head = p.querySelector('.ap-head'), at = a.notePlace ? a.notePlace(p) : null;
+    if (at) at.parentNode.insertBefore(note, at); else if (head) head.after(note); else p.insertBefore(note, p.firstChild);
+    /* the mark goes when the panel closes or shows something else */
+    var mo = new MutationObserver(function () {
+      var shut = !p.isConnected || p.getAttribute('aria-hidden') === 'true' || (p.classList.contains('ap-panel') && !p.classList.contains('is-open')) || (p.classList.contains('modal-scrim') && !p.classList.contains('is-open'));
+      if (shut || !note.isConnected) { mo.disconnect(); unmark(p); }
+    });
+    mo.observe(p, { attributes: true, attributeFilter: ['class', 'aria-hidden'], childList: true });
+  }
+  function unmark(p) {
+    p.querySelectorAll('[data-ar-note], .cq-ar-ptag').forEach(function (x) { x.remove(); });
+    p.querySelectorAll('[data-ar-hid]').forEach(function (x) { x.style.display = ''; x.removeAttribute('data-ar-hid'); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-arprestore]'); if (!b) return;
+    e.stopPropagation();
+    var t = b.dataset.artype, k = b.dataset.arprestore, a = AD[t];
+    restore(t, k); if (a && a.close) a.close(k, 'restore');
+  }, true);
+
   function closeDrawer() {
     if (!dr || !dr.classList.contains('is-open')) return;
     dr.classList.remove('is-open'); scrim.classList.remove('is-open');
