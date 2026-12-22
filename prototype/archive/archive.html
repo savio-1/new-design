@@ -120,6 +120,13 @@
 .cq-pa__none[hidden] { display: none; }
 .cq-pa__row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
 .cq-pa__row[hidden] { display: none; }
+.cq-pa__row.is-pick { width: 100%; border: 0; background: none; margin: 0; text-align: left; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.cq-pa__row.is-pick:hover { background: var(--backgrounds-dropdown-options, var(--backgrounds-hover)); }
+.cq-pa__row.is-pick:focus-visible { outline: 2px solid var(--text-coloured-blue); outline-offset: -2px; }
+.cq-pa__cb { flex: none; width: 16px; height: 16px; box-sizing: border-box; border-radius: 4px; display: grid; place-items: center; border: 1px solid var(--strokes-checkbox-default); background: var(--backgrounds-checkbox-default); color: transparent; }
+.cq-pa__row.is-on .cq-pa__cb { background: var(--backgrounds-checkbox-focus); border-color: var(--strokes-checkbox-focus); color: #fff; }
+.cq-pa__tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-coloured-blue); }
+.cq-pa__row.is-on .cq-pa__nm { color: var(--text-primary); }
 .cq-pa__ic { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--text-teritiary); opacity: .7; filter: grayscale(1); }
 .cq-pa__ic > * { max-width: 18px; max-height: 18px; }
 .cq-pa__ic svg, .cq-pa__ic img { width: 18px !important; height: 18px !important; }
@@ -214,14 +221,23 @@
      Off (the default) it is just the switch: no rows, no counts. On, it lists the archived
      items matching q; pickFilter() re-matches them in place while typing. */
   function paNone(q, plural) { return q ? 'No archived ' + plural + ' match “' + q + '”.' : ''; }
+  var PA_TICK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2 5 8.5 9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var PA_TICK20 = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m4.5 10.5 3.5 3.5 7.5-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function pick(o) {
-    var q = (o.q || '').trim().toLowerCase(), all = o.items || [], on = !!o.on;
+    var q = (o.q || '').trim().toLowerCase(), all = o.items || [], on = !!o.on, pickable = Array.isArray(o.sel), sel = o.sel || [];
     if (!all.length) return '';
     var n = 0, rows = on ? all.map(function (x) {
       var hit = !q || x.name.toLowerCase().indexOf(q) >= 0; n += hit;
-      return '<div class="cq-pa__row" data-pa-row data-name="' + esc(x.name.toLowerCase()) + '"' + (hit ? '' : ' hidden') + '><span class="cq-pa__ic">' + (x.icon || IC.archive) + '</span>'
+      var txt = '<span class="cq-pa__ic">' + (x.icon || IC.archive) + '</span>'
         + '<span class="cq-pa__txt"><span class="cq-pa__nm"><b>' + esc(x.name) + '</b>' + (x.ver ? '<span class="cq-vtag">' + esc(x.ver) + '</span>' : '') + '</span>'
-        + (x.desc ? '<span class="cq-pa__ds" title="' + esc(x.desc) + '">' + esc(x.desc) + '</span>' : '') + '</span></div>';
+        + (x.desc ? '<span class="cq-pa__ds" title="' + esc(x.desc) + '">' + esc(x.desc) + '</span>' : '') + '</span>';
+      var attrs = ' data-pa-row data-name="' + esc(x.name.toLowerCase()) + '"' + (hit ? '' : ' hidden');
+      if (!pickable) return '<div class="cq-pa__row"' + attrs + '>' + txt + '</div>';
+      /* selectable: a checkbox for multi-select pickers, a tick for single-select ones */
+      var on1 = sel.indexOf(x.v) >= 0;
+      return '<button type="button" class="cq-pa__row is-pick' + (on1 ? ' is-on' : '') + '"' + attrs + ' role="option" aria-selected="' + on1 + '" data-pa-pick="' + esc(x.v) + '">'
+        + (o.single ? '' : '<span class="cq-pa__cb" aria-hidden="true">' + PA_TICK + '</span>') + txt
+        + (o.single && on1 ? '<span class="cq-pa__tick" aria-hidden="true">' + PA_TICK20 + '</span>' : '') + '</button>';
     }).join('') : '';
     return '<div class="cq-pa" data-pa="' + esc(o.id) + '" data-plural="' + esc(o.plural) + '">'
       + '<button type="button" class="cq-pa__head" data-pa-tog role="switch" aria-checked="' + on + '">' + IC.archive + '<span class="cq-pa__lbl">Show archived ' + esc(o.plural) + '</span><span class="cq-pa__sw" aria-hidden="true"></span></button>'
