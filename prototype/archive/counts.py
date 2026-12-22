@@ -3,7 +3,7 @@ following search and filters. Tools and Integrations keep their Live | Templates
 count on the Live tab."""
 
 COUNT_CSS = """
-.cq-count-title { margin: 0; color: var(--text-primary); font: 500 18px/24px var(--font-geist); letter-spacing: -.72px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cq-count-title { margin: 0; color: var(--text-primary); font: 500 16px/24px var(--font-geist); letter-spacing: -.64px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cq-tabcount { margin-left: 4px; padding: 0 5px; border-radius: var(--radius-sm, 4px); background: var(--backgrounds-card-bg-4); color: var(--text-teritiary); font: 400 12px/16px var(--font-geist-mono, monospace); }
 """
 
