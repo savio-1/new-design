@@ -550,6 +550,8 @@
     h += `<meta name="viewport" content="${escAttr(viewport ? viewport.content : 'width=device-width, initial-scale=1')}">\n`;
     h += `<title>${escText(document.title)}</title>\n`;
     if (icon && icon.href) h += `<link rel="icon" href="${escAttr(ctx.assets.ref(icon.href))}">\n`;
+    // Stylesheets that could not be read are linked instead, so they still load when online.
+    for (const href of ctx.failedSheets || []) h += `<link rel="stylesheet" href="${escAttr(href)}">\n`;
     h += `<style id="uic-styles">\n${safeCssInStyle(extraCss)}</style>\n`;
     return h;
   }
@@ -592,6 +594,7 @@
     options = { ...DEFAULT_OPTIONS, ...(options || {}) };
     const ctx = newCtx(options, null);
     const { css, failed } = await collectCss(document, { assets: ctx.assets, keep: null });
+    ctx.failedSheets = failed;
     const out = [];
     serializeNode(document.body, ctx, out);
     let body = out.join('');
@@ -617,6 +620,7 @@
       await ctx.exact.init();
       try {
         ({ css, failed } = await collectCss(document, { assets: ctx.assets, keep: () => false })); // fonts & keyframes only
+        ctx.failedSheets = failed;
         serializeNode(target, ctx, out);
         css += rewriteCssUrls(ctx.exact.rules.join('\n'), document.baseURI, ctx.assets) + '\n';
       } finally {
@@ -648,6 +652,7 @@
     const kept = new Set([document.documentElement, ...chain, ...target.querySelectorAll('*')]);
     defs.forEach((d) => { kept.add(d); d.querySelectorAll('*').forEach((n) => kept.add(n)); });
     ({ css, failed } = await collectCss(document, { assets: ctx.assets, keep: makeKeep(kept) }));
+    ctx.failedSheets = failed;
 
     if (options.lockWidth !== false) {
       ctx.markRoot = true;
