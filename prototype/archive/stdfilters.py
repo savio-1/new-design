@@ -40,6 +40,15 @@ DRAFT_OLD_NOTE = 'Saved from Version updates to use newer versions. Open each dr
 def drafts(s, page):
     """Every draft chip becomes the one "Draft | v3" tag; a couple of sample drafts per kind so it's seen."""
     s = s.replace(DRAFT_OLD_NOTE, 'Not live yet. Open each draft to test it, then publish it as a new version.')
+    # a draft is marked by its tag alone: no outline, tint or banner of its own
+    for a, b in ((".agl-card.has-draft { border-color: var(--strokes-colour-blue); }", ""),
+                 (".agl-table .cq-row.has-draft { background: color-mix(in srgb, var(--backgrounds-badge-blue) 45%, transparent); }", ""),
+                 (".lp-card.has-draft { cursor: pointer; border-color: var(--strokes-colour-blue); }", ".lp-card.has-draft { cursor: pointer; }"),
+                 (".lp-row.has-draft { cursor: pointer; background: color-mix(in srgb, var(--backgrounds-badge-blue) 45%, transparent); }", ".lp-row.has-draft { cursor: pointer; }"),
+                 (".lp-row.has-draft:hover { background: var(--backgrounds-badge-blue); }", "")):
+        s = s.replace(a, b)
+    if 'id="cqFbarCss"' in s:
+        s = s.replace('<style id="cqFbarCss">', '<style id="cqFbarCss">\n.lp-callout:has(.lp-draft), .agl-note:has(.agl-draft) { display: none !important; }', 1)
     s = s.replace("${d ? `<span class=\"lp-draft\" title=\"Draft saved ${esc(d.savedAt || today())}\">Draft ${esc(d.tag || '')}</span>` : ''}",
                   "${d ? (window.CQDraft ? CQDraft(d.tag) : `<span class=\"lp-draft\">Draft ${esc(d.tag || '')}</span>`) : ''}")
     s = s.replace("${d ? `<span class=\"lp-draft\">Draft ${esc(d.tag)}</span>` : ''}",
