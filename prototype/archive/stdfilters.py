@@ -403,4 +403,6 @@ def apply(s, p, sub, before_last, D):
         s = skills(s, sub, before_last, ds_dropdown_css(src))
     from counts import counts
     s = counts(s, sub, p)
+    import vermenu
+    s = vermenu.apply(s, sub, p)
     return s
