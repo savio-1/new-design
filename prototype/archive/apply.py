@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import skillfiles  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dropdown-ds'))
 import ddds  # noqa: E402
+import stdfilters  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = sys.argv[1]
@@ -333,9 +334,10 @@ for f in sorted(os.listdir(D)):
     s = card_menu(s, p)
     s = lx_list(s, p)
     if p in ARCH_PAGES:
-        head = ARCH + (FBAR + (AS_CSS if p == 'assistants' else '') if p in ('agents', 'assistants') else '')
+        head = ARCH + (FBAR + (AS_CSS if p == 'assistants' else '') if p != 'doc-store' else '')
         s = head + s  # the pages are fragments that open on their token styles
         s = PAGE_FN[p](s)
+    s = stdfilters.apply(s, p, sub, before_last, D)
     if p in picker.AG_PAGES:
         s = picker.agents_builder(s, sub, p)
     if p == 'assistants':
