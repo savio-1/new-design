@@ -120,6 +120,7 @@ def agents_builder(s, sub, p):
     s = chip_vtag(s, sub, p)
     s = agent_model_combo(s, sub, p)
     s = agent_final_combo(s, sub, p)
+    s = canvas_arms(s, sub, p)
     return s + CSS
 
 
@@ -368,3 +369,47 @@ def agent_final_combo(s, sub, p):
     s = sub(s, "em.hidden = !!n; em.textContent = `Nothing matches “${e.target.value.trim()}”. Use New ${nn} to make it.`;",
             "em.hidden = !!n; em.textContent = id === 'agFinal' ? `None of the selected tools matches “${e.target.value.trim()}”.` : `Nothing matches “${e.target.value.trim()}”. Use New ${nn} to make it.`;", p)
     return s
+
+
+# ── Builder canvas arms (Figma: Assistant builder › Tools · 09) ──────────────
+# Card 44px, padding 8/12, gap 12, radius 12, Card/bg-2 on Card/Default-2. Inside: the first pick as a pill
+# (28px, padding 4/8, gap 4, radius 80, Button/Tonal-2, 20px icon, Geist Medium 12/16) and a "+N" pill.
+# No "Updated" tag or blue outline on the canvas when something changes.
+def canvas_arms(s, sub, p):
+    s = sub(s, """  const chips = list => `<span class="chips">${list.slice(0, 2).join('')}${list.length > 2 ? `<span class="ag-chip more">+${list.length - 2}</span>` : ''}</span>`;
+  const pinChip = key => { const x = splitK(key); return `<span class="ag-chip${changedPins(x.kind).includes(key) ? ' is-intg' : ''}">${esc(nameOf(x.kind, x.id))} ${esc(tagOf(x.kind, x.id, c.pins[key]))}</span>`; };""",
+            """  const chips = list => `<span class="chips">${list[0]}${list.length > 1 ? `<span class="ag-chip more">+${list.length - 1}</span>` : ''}</span>`;
+  const pinChip = key => { const x = splitK(key); return `<span class="ag-chip" title="${esc(nameOf(x.kind, x.id))}"><span class="ag-chip__ic">${logoOf(x.kind, x.id)}</span><span class="ag-chip__n">${esc(nameOf(x.kind, x.id))}</span></span>`; };
+  const nameChip = (s, a) => `<span class="ag-chip" title="${esc(s)}"><span class="ag-chip__ic" data-c="${a}">${agUse(ARMS[a].ic)}</span><span class="ag-chip__n">${esc(s)}</span></span>`;""", p)
+    s = sub(s, """  if (k === 'skills') return (c.skills || []).length ? chips(c.skills.map(s => `<span class="ag-chip">${esc(s)}</span>`)) : '';
+  if (k === 'guard') return (c.guards || []).length ? chips(c.guards.map(s => `<span class="ag-chip">${esc(s)}</span>`)) : '';""",
+            """  if (k === 'skills') return (c.skills || []).length ? chips(c.skills.map(s => nameChip(s, 'skills'))) : '';
+  if (k === 'guard') return (c.guards || []).length ? chips(c.guards.map(s => nameChip(s, 'guard'))) : '';""", p)
+    s = sub(s, "  const upd = (k === 'tools' && changedPins('tool').length) || (k === 'model' && changedPins('model').length);\n  return `<div class=\"ag-node",
+            "  const upd = false;\n  return `<div class=\"ag-node", p)
+    # the wires meet the taller card at its middle
+    s = sub(s, "const wires = ROW_Y.map(y => elbow(256, y + 45, 296, mid)).concat(ROW_Y.map(y => elbow(552, mid, 592, y + 45)));",
+            "const wires = ROW_Y.map(y => elbow(256, y + 49, 296, mid)).concat(ROW_Y.map(y => elbow(552, mid, 592, y + 49)));", p)
+    return s + ARM_CSS
+
+
+ARM_CSS = """<style id="cqArmPills">
+.ag-card { height: 44px; padding: 8px 12px; gap: 12px; border-radius: 12px; background: var(--backgrounds-card-bg-2); border-color: var(--strokes-card-default-2); }
+.ag-card .ag-add { width: 24px; height: 24px; border-radius: 6px; }
+.ag-card .chips { gap: 4px; }
+.ag-chip { height: 28px; max-width: 168px; box-sizing: border-box; padding: 4px 8px; gap: 4px; border: 0; border-radius: 80px; background: var(--backgrounds-button-tonal-2); color: var(--text-primary); font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; }
+.ag-chip.more { max-width: none; }
+.ag-chip__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-chip__ic { flex: none; width: 20px; height: 20px; display: grid; place-items: center; }
+.ag-chip__ic .lx-kic, .ag-chip__ic .cq-logo-tile { width: 20px !important; height: 20px !important; background: none !important; border: 0 !important; box-shadow: none !important; display: grid; place-items: center; }
+.ag-chip__ic svg, .ag-chip__ic img { width: 18px !important; height: 18px !important; }
+.ag-chip__ic[data-c="skills"] { color: var(--text-coloured-cyan); }
+.ag-chip__ic[data-c="guard"] { color: var(--text-coloured-red); }
+.ag-node.is-upd .ag-card { border-color: var(--strokes-card-default-2); }
+.ag-updtag { display: none; }
+.asb-pill { height: 44px; padding: 8px 12px; gap: 12px; border-radius: 12px; border-color: var(--strokes-card-default-2); }
+.asb-val { gap: 4px; }
+.asb-val .as-chip { height: 28px; padding: 4px 8px; gap: 4px; border-radius: 80px; background: var(--backgrounds-button-tonal-2); font: 500 12px/16px var(--font-geist); }
+.asb-val .as-chip > svg, .asb-val .as-chip > span:first-child:not(:last-child), .asb-val .as-chip > img { flex: none; width: 20px; height: 20px; }
+.asb-val .as-more { min-width: 0; padding: 4px 8px; border-radius: 80px; background: var(--backgrounds-button-tonal-2); }
+</style>"""
