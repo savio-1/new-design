@@ -405,4 +405,6 @@ def apply(s, p, sub, before_last, D):
     s = counts(s, sub, p)
     import vermenu
     s = vermenu.apply(s, sub, p)
+    import canvas
+    s = canvas.apply(s, sub, before_last, p)
     return s
