@@ -18,6 +18,9 @@
 .cq-fbar .cq-option .cq-avatar { width: 20px; height: 20px; font-size: 10px; }
 .cq-fbar .cq-option__ic { flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-secondary); }
 .cq-fbar .cq-option__ic img, .cq-fbar .cq-option__ic svg { max-width: 20px; max-height: 20px; }
+.cq-fbar .cq-option__ic--st svg { width: 16px; height: 16px; }
+.cq-fbar [data-v="market"] .cq-option__ic--st { color: var(--text-coloured-purple); }
+.cq-fbar [data-v="draft"] .cq-option__ic--st { color: var(--text-coloured-cyan); }
 .cq-fbar .cq-option__n { margin-left: auto; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist-mono, monospace); }
 .cq-fbar__sep { height: 1px; margin: 4px 0; background: var(--strokes-line-1, var(--strokes-card-default)); }
 .cq-fbar__clear { height: 32px; padding: 0 8px; border-radius: var(--radius-md, 8px); color: var(--text-coloured-blue); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
@@ -44,6 +47,13 @@
 .cq-mkt-src__v span { color: var(--text-teritiary); font: 400 12px/16px var(--font-geist); }
 .cq-mkt-src__v b { align-self: flex-start; padding: 0 6px; border-radius: 6px; background: var(--backgrounds-card-bg-4); color: var(--text-primary); font: 500 12px/18px var(--font-geist-mono, monospace); }
 .cq-mkt-src__v.is-mkt b { background: var(--backgrounds-badge-purple); color: var(--text-coloured-purple); }
+
+/* ── Draft: one split tag wherever an artifact has an unpublished version, beside its live version ── */
+.cq-dtag { flex: none; display: inline-flex; align-items: center; height: 20px; border-radius: 6px; border: 1px solid var(--strokes-colour-cyan); overflow: hidden;
+  background: var(--backgrounds-badge-cyan); color: var(--text-coloured-cyan); font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; white-space: nowrap; }
+.cq-dtag > span { padding: 0 6px; }
+.cq-dtag > i { align-self: stretch; width: 1px; background: var(--strokes-colour-cyan); }
+.cq-dtag > b { padding: 0 6px; font: 500 12px/16px var(--font-geist-mono, monospace); }
 </style>
 <script id="cqFbarJs">
 /* ── which artifacts came from the marketplace ──
@@ -85,12 +95,41 @@ window.CQMkt = (function () {
   };
 })();
 
+/* "Draft | v3": the version the draft will publish as */
+window.CQDraft = function (ver) {
+  var v = String(ver || 'v1').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  return '<span class="cq-dtag" title="Draft · ' + v + ' is not published yet"><span>Draft</span><i aria-hidden="true"></i><b>' + v + '</b></span>';
+};
+
+/* the draft tag for a details-panel key ("model:mh-3", "integration:growth-repo" …), when that page doesn't pass one */
+window.CQDraftOf = function (key) {
+  var i = key.indexOf(':'); if (i < 0) return '';
+  var kind = key.slice(0, i), id = key.slice(i + 1);
+  if (kind === 'integration' && window.ivDraftOf) return ivDraftOf(id);
+  var e = window.LX && LX.ent ? LX.ent(kind, id) : null;
+  return e && e.draft ? e.draft.tag || '' : '';
+};
+
 window.CQFB = function (o) {
   var S = { type: new Set(), st: new Set(), tags: new Set(), by: new Set(), when: 'any' };
   var WH = [['any', 'All time'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['1y', 'Last 12 months']];
   var MAX = { any: Infinity, '7d': 7, '30d': 30, '90d': 90, '1y': 366 };
   /* the Status options every page shares; a page adds its own run states ahead of them */
   var STATUS = (o.status || []).concat(o.status && o.status.length ? [null] : [], [['draft', 'Drafts'], ['market', 'From marketplace']]);
+  /* an icon beside each Status option: what the state looks like elsewhere on the page */
+  var sv = function (b) { return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>'; };
+  var dot = function (c) { return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5" fill="' + c + '"/></svg>'; };
+  var SICON = {
+    draft: sv('<path d="M10.5 2.5l3 3L6 13H3v-3z"/><path d="M9 4l3 3"/>'),
+    market: '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ds-t-building-store"/></svg>',
+    live: dot('var(--text-coloured-green)'), Active: dot('var(--text-coloured-green)'),
+    offline: dot('var(--text-teritiary)'),
+    Paused: sv('<path d="M6 4v8M10 4v8"/>'),
+    running: sv('<path d="M5 3.5v9l7-4.5z"/>'),
+    waiting: sv('<path d="M4.5 2.5h7M4.5 13.5h7M5 2.5c0 3 6 3.5 6 5.5s-6 2.5-6 5.5M11 2.5c0 3-6 3.5-6 5.5s6 2.5 6 5.5"/>'),
+    shared: sv('<path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M3 9v3.5h10V9"/>'),
+    official: sv('<path d="M8 2l1.6 3.6L13.5 6l-2.9 2.6.8 3.9L8 10.6l-3.4 1.9.8-3.9L2.5 6l3.9-.4z"/>')
+  };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ini = function (n) { return n === 'You' ? 'Y' : n.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); };
   var CHEV = '<svg class="cq-ic" width="20" height="20" viewBox="0 0 20 20"><use href="#ds-arrow-down"/></svg>';
@@ -124,7 +163,7 @@ window.CQFB = function (o) {
       btn.classList.toggle('has-count', S.when !== 'any');
     } else {
       var set = S[k], inp = box.querySelector('input'), typed = inp ? inp.value.trim() : '', q = typed.toLowerCase(), html;
-      if (k === 'st') html = STATUS.map(function (x) { return x ? check(set, x[0], x[1]) : '<div class="cq-fbar__sep" role="separator"></div>'; }).join('');
+      if (k === 'st') html = STATUS.map(function (x) { var ic = x && (x[2] || SICON[x[0]]); return x ? check(set, x[0], x[1], ic ? '<span class="cq-option__ic cq-option__ic--st">' + ic + '</span>' : '') : '<div class="cq-fbar__sep" role="separator"></div>'; }).join('');
       else if (k === 'type') {
         var ts = o.types().filter(function (t) { return t[1].toLowerCase().indexOf(q) >= 0; });
         html = ts.length ? ts.map(function (t) { return check(set, t[0], t[1], t[2] ? '<span class="cq-option__ic">' + t[2] + '</span>' : ''); }).join('') : '<p class="cq-pop__empty cq-body2-reg">No types match “' + esc(typed) + '”.</p>';

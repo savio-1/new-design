@@ -24,9 +24,38 @@ def ap_head(s, sub, page):
         return s
     s = sub(s, "    const tags = (o.tags || []).map(t => `<span class=\"ap-tag\" data-tone=\"${esc(t.tone || 'blue')}\">${esc(t.t)}</span>`).join('');\n",
             "    const mk = window.CQMkt && o.key ? CQMkt.of(o.key) : null;\n"
-            "    const tags = (o.tags || []).map(t => `<span class=\"ap-tag\" data-tone=\"${esc(t.tone || 'blue')}\">${esc(t.t)}</span>`).join('') + (mk ? CQMkt.ptag() : '');\n", page)
+            "    const dt = (o.tags || []).find(t => /^Draft\\b/i.test(t.t));\n"
+            "    const dr = o.draftTag && o.ver && !/^draft/i.test(o.ver) ? o.draftTag : dt ? (dt.t.replace(/^Draft\\s*/i, '') || 'v1') : (o.ver && /^draft/i.test(o.ver)) || (!o.ver && o.draft) ? ((o.ver || '').replace(/^draft\\s*/i, '') || o.draftTag || 'v1') : (window.CQDraftOf && o.key ? CQDraftOf(o.key) || '' : '');\n"
+            "    const tags = (o.tags || []).filter(t => t !== dt).map(t => `<span class=\"ap-tag\" data-tone=\"${esc(t.tone || 'blue')}\">${esc(t.t)}</span>`).join('') + (mk ? CQMkt.ptag() : '');\n", page)
     s = sub(s, "          ${o.desc ? `<p class=\"ap-desc\">${esc(o.desc)}</p>` : ''}\n        </div>\n      </div>\n      ${actions(o.title, BUILT(o))}",
             "          ${o.desc ? `<p class=\"ap-desc\">${esc(o.desc)}</p>` : ''}\n          ${mk ? CQMkt.strip(mk, o.ver) : ''}\n        </div>\n      </div>\n      ${actions(o.title, BUILT(o))}", page)
+    s = sub(s, "${o.ver ? `<span class=\"ap-ver${/^draft/i.test(o.ver) ? ' is-draft' : ''}\">${esc(o.ver)}</span>` : (o.draft ? '<span class=\"ap-ver is-draft\">Draft</span>' : '')}",
+            "${o.ver && !/^draft/i.test(o.ver) ? `<span class=\"ap-ver\">${esc(o.ver)}</span>` : ''}${dr ? (window.CQDraft ? CQDraft(dr) : `<span class=\"ap-ver is-draft\">Draft ${esc(dr)}</span>`) : ''}", page)
+    return s
+
+
+DRAFT_OLD_NOTE = 'Saved from Version updates to use newer versions. Open each draft to test it, then publish it as a new version.'
+
+
+def drafts(s, page):
+    """Every draft chip becomes the one "Draft | v3" tag; a couple of sample drafts per kind so it's seen."""
+    s = s.replace(DRAFT_OLD_NOTE, 'Not live yet. Open each draft to test it, then publish it as a new version.')
+    s = s.replace("${d ? `<span class=\"lp-draft\" title=\"Draft saved ${esc(d.savedAt || today())}\">Draft ${esc(d.tag || '')}</span>` : ''}",
+                  "${d ? (window.CQDraft ? CQDraft(d.tag) : `<span class=\"lp-draft\">Draft ${esc(d.tag || '')}</span>`) : ''}")
+    s = s.replace("${d ? `<span class=\"lp-draft\">Draft ${esc(d.tag)}</span>` : ''}",
+                  "${d ? (window.CQDraft ? CQDraft(d.tag) : `<span class=\"lp-draft\">Draft ${esc(d.tag)}</span>`) : ''}")
+    anchor = "  render() { if (cas) renderCas(); } };\n"
+    if s.count(anchor) == 1:
+        s = s.replace(anchor, anchor + """/* sample drafts: two per kind, the same on every page. Publishing or discarding one is shared as usual. */
+(function seedDrafts() {
+  const h = x => { let n = 0; for (let i = 0; i < x.length; i++) n = (n * 31 + x.charCodeAt(i)) >>> 0; return n; };
+  ['tool', 'agent', 'assistant'].forEach(kind => all(kind).slice().sort((a, b) => h(a.id + '#dr') - h(b.id + '#dr')).slice(0, 2).forEach(e => {
+    if (e.draft) return;
+    const l = latest(kind, e.id);
+    e.draft = { tag: 'v' + (l.v + 1), note: 'Work in progress', cfg: clone(l.cfg), step: 0, savedAt: 'Dec 18, 2026' };
+  }));
+})();
+""")
     return s
 
 
@@ -71,6 +100,7 @@ def agents(s, sub):
             "const FB = CQFB({ types: () => ['agent', 'orch', 'remote'].map(t => [t, TYPES[t].plural, TYPES[t].ic]), tags: () => uniq(live.flatMap(tagsOf)), people: () => uniq(live.map(e => fx(e).by)), onChange: render });", p)
     s = sub(s, "  st.tab = 'workspace'; st.type = 'remote'; st.q = '';", "  st.tab = 'workspace'; st.q = '';", p)
     s = sub(s, '<span class="agl-ver">${esc(l.tag)}</span>${d ? `', '<span class="agl-ver">${esc(l.tag)}</span>${CQMkt.tag(key)}${d ? `', p, 2)
+    s = sub(s, "${d ? `<span class=\"agl-draft\">Draft ${esc(d.tag)}</span>` : ''}", "${d ? CQDraft(d.tag) : ''}", p, 2)
     return s
 
 
@@ -84,6 +114,8 @@ def assistants(s, sub):
     s = sub(s, "let asLive = [];\n", "let asLive = [], asSeeded = false;\n", p)
     s = sub(s, "FB.match({ tags: asTags(a), by: a.by, days: asDays(a) })",
             "FB.match({ st: CQFB.st('assistant:' + a.id, a.status === 'draft' || !!(a.lx && L.ent('assistant', a.id) && L.ent('assistant', a.id).draft), [a.status]), tags: asTags(a), by: a.by, days: asDays(a) })", p)
+    s = sub(s, "<span class=\"agl-ver is-draft\" title=\"Draft · not published yet\">Draft ${esc(a.draftTag || 'v1')}</span>", "${CQDraft(a.draftTag || 'v1')}", p)
+    s = sub(s, "${d && ver ? `<span class=\"agl-draft\" title=\"A new version is saved as a draft\">Draft ${esc(d.tag)}</span>` : ''}", "${d && ver ? CQDraft(d.tag) : ''}", p)
     s = sub(s, '<span class="as-card__state">', "${CQMkt.tag('assistant:' + a.id)}<span class=\"as-card__state\">", p)
     return s
 
@@ -98,18 +130,20 @@ def automations(s, sub, before_last):
                "    a.lastN <= WHEN_MAX[auState.when] &&\n",
             "  return AUTOS.map((a, i) => ({ a, i })).filter(({ a, i }) =>\n"
             "    !auArch(a) &&\n"
-            "    (!window.AUFB || AUFB.match({ type: a.type, st: CQFB.st('auto:' + i, a.status === 'Draft', [a.status, ...(isRunning(a) ? ['running'] : []), ...(a.pending > 0 ? ['waiting'] : [])]), tags: a.tags, by: a.by, days: a.lastN / 1440 })) &&\n", p)
+            "    (!window.AUFB || AUFB.match({ type: a.type, st: CQFB.st('auto:' + i, a.status === 'Draft' || !!a.draftTag, [a.status, ...(isRunning(a) ? ['running'] : []), ...(a.pending > 0 ? ['waiting'] : [])]), tags: a.tags, by: a.by, days: a.lastN / 1440 })) &&\n", p)
     # the sidebar only holds the marketplace's categories now
     s = sub(s, "  $('sideAutos').hidden = market;\n  $('sideType').hidden = market;\n",
             "  $('sideAutos').hidden = true;\n  $('sideType').hidden = true;\n  $('sideAutos').parentNode.style.display = market ? '' : 'none';\n", p)
     s = sub(s, '      <span class="au-card__name cq-body1-med cq-truncate">${esc(a.name)}</span>\n',
-            '      <span class="au-card__nm"><span class="au-card__name cq-body1-med cq-truncate">${esc(a.name)}</span>${CQMkt.tag(\'auto:\' + i)}</span>\n', p)
+            '      <span class="au-card__nm"><span class="au-card__name cq-body1-med cq-truncate">${esc(a.name)}</span>${a.draftTag || a.status === \'Draft\' ? CQDraft(a.draftTag || \'v1\') : \'\'}${CQMkt.tag(\'auto:\' + i)}</span>\n', p)
     s = sub(s, '        <span class="cq-body2-med cq-truncate">${esc(a.name)}</span>\n        <span class="au-row__desc',
-            '        <span class="au-row__nm"><span class="cq-body2-med cq-truncate">${esc(a.name)}</span>${CQMkt.tag(\'auto:\' + i)}</span>\n        <span class="au-row__desc', p)
+            '        <span class="au-row__nm"><span class="cq-body2-med cq-truncate">${esc(a.name)}</span>${a.draftTag || a.status === \'Draft\' ? CQDraft(a.draftTag || \'v1\') : \'\'}${CQMkt.tag(\'auto:\' + i)}</span>\n        <span class="au-row__desc', p)
+    s = sub(s, "      title: a.name, ver: n ? a.version : 'Draft', desc: a.desc,", "      title: a.name, ver: n ? a.version : 'Draft', draftTag: a.draftTag, desc: a.desc,", p)
     s = before_last(s, '</body>', """<script>
 /* standard filters: Type (Job / Live) and Status join Tags, Created by and time */
 (function () {
   CQMkt.seed(AUTOS.map((a, i) => 'auto:' + i));
+  const live = AUTOS.filter(a => a.status === 'Active' && /^v\\d+$/.test(a.version || ''))[2]; if (live) live.draftTag = 'v' + (+live.version.slice(1) + 1);
   const ic = n => `<svg class="cq-ic" width="16" height="16" viewBox="0 0 16 16"><use href="#i-${n}"/></svg>`;
   window.AUFB = CQFB({ types: () => [['Job', 'Job', ic('clock')], ['Live', 'Live', ic('bolt')]],
     status: [['Active', 'Active'], ['Paused', 'Paused'], ['running', 'Running now'], ['waiting', 'Waiting for approval']],
@@ -130,9 +164,15 @@ def integrations(s, sub, before_last):
     p = 'integrations'
     s = sub(s, "    if (window.CQArchive && CQArchive.has('integration', it.id)) return false;\n",
             "    if (window.CQArchive && CQArchive.has('integration', it.id)) return false;\n"
-            "    if (window.IVFB && !IVFB.match({ type: it.lg, st: CQFB.st('integration:' + it.id, !!(typeof ENT !== 'undefined' && ENT[it.id] && ENT[it.id].draft)), tags: [subOf(it.sub).label], by: it.creator, days: CQFB.days(it.connected) })) return false;\n", p)
-    s = sub(s, "Draft ${esc(d.tag || '')}</span>` : ''}`);",
-            "Draft ${esc(d.tag || '')}</span>` : ''}${window.CQMkt ? CQMkt.tag('integration:' + it.id) : ''}`);", p)
+            "    if (window.IVFB && !IVFB.match({ type: it.lg, st: CQFB.st('integration:' + it.id, !!(window.ivDraftOf && ivDraftOf(it.id))), tags: [subOf(it.sub).label], by: it.creator, days: CQFB.days(it.connected) })) return false;\n", p)
+    s = sub(s, "LIVE.forEach(syncLive);\n",
+            "LIVE.forEach(syncLive);\n"
+            "/* a sample draft, so the Draft tag shows here too; and the filter's way to see drafts */\n"
+            "{ const di = LIVE.find(it => it.id === 'growth-repo') || LIVE[0];\n"
+            "  if (di && ENT[di.id] && !ENT[di.id].draft) { const l = latestOf(di.id); ENT[di.id].draft = { tag: 'v' + (l.v + 1), note: 'Work in progress', cfg: clone(l.cfg), step: 0, savedAt: 'Dec 18, 2026' }; } }\n"
+            "window.ivDraftOf = id => ENT[id] && ENT[id].draft ? ENT[id].draft.tag || 'v' + (latestOf(id).v + 1) : '';\n", p)
+    s = sub(s, "${d ? `<span class=\"cq-tag vx-drafttag\" title=\"A new version is saved as a draft\">Draft ${esc(d.tag || '')}</span>` : ''}`);",
+            "${d ? CQDraft(d.tag) : ''}${window.CQMkt ? CQMkt.tag('integration:' + it.id) : ''}`);", p)
     s = sub(s, '<span class="cq-badge vx-ver vx-ver--old">${esc(x.tag)}</span>',
             '<span class="cq-badge vx-ver vx-ver--old">${esc(x.tag)}</span>${window.CQMkt ? CQMkt.tag(\'integration:\' + it.id) : \'\'}', p)
     s = before_last(s, '</body>', """<script>
@@ -158,11 +198,13 @@ def model_hub(s, sub, before_last):
             "    if (window.CQArchive && CQArchive.has('model', m.lxId)) return false;\n"
             "    if (window.MHFB && !MHFB.match({ type: m.provider, st: CQFB.st('model:' + m.lxId, !!(window.LX && LX.ent('model', m.lxId) && LX.ent('model', m.lxId).draft)), tags: m.tags, by: m.author, days: CQFB.days(m.updatedAt) })) return false;\n", p)
     s = sub(s, "`$1<span class=\"mx-ver\">${esc(verOf(m))}</span>`);",
-            "`$1<span class=\"mx-ver\">${esc(verOf(m))}</span>${window.CQMkt ? CQMkt.tag('model:' + m.lxId) : ''}`);", p)
+            "`$1<span class=\"mx-ver\">${esc(verOf(m))}</span>${(e => e && e.draft ? CQDraft(e.draft.tag) : '')(L.ent('model', m.lxId))}${window.CQMkt ? CQMkt.tag('model:' + m.lxId) : ''}`);", p)
     s = before_last(s, '</body>', """<script>
 /* standard filters: Type (the provider) and Status join Tags, Created by and time; the provider sidebar goes */
 (function () {
   CQMkt.seed(MODELS.map(m => 'model:' + m.lxId));
+  /* two sample drafts, so the Draft tag shows here too */
+  [MODELS[2], MODELS[7]].forEach(m => { const e = m && LX.ent('model', m.lxId); if (e && !e.draft) { const l = LX.latest('model', m.lxId); e.draft = { tag: 'v' + (l.v + 1), note: 'Work in progress', cfg: JSON.parse(JSON.stringify(l.cfg)), step: 0, savedAt: 'Dec 18, 2026' }; } });
   const uniq = a => [...new Set(a)].sort((x, y) => x.localeCompare(y));
   window.MHFB = CQFB({ types: () => PROVIDERS.filter(p => p.id !== 'all' && MODELS.some(m => m.provider === p.id)).map(p => [p.id, p.name, logoHTML(p.logo, 16)]),
     tags: () => uniq(MODELS.flatMap(m => m.tags)), people: () => uniq(MODELS.map(m => m.author)), onChange: () => renderCards() });
@@ -191,6 +233,8 @@ def skills(s, sub, before_last, ds_css):
     s = before_last(s, '</body>', '<style id="cqFbarDs">' + ds_css + """
 .filter-left .cq-fbar .cq-body2-reg, .filter-left .cq-fbar .cq-dropdown { font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
 .skill-card .cq-mkt { margin-left: 6px; }
+.filter-left .cq-fbar .cq-pop { border-radius: var(--radius-lg, 12px); box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, .32)); }
+.filter-left .cq-fbar .cq-dropdown { border-radius: var(--radius-md, 8px); }
 </style>
 <script>
 /* standard filters: Type and Status join Created by and time.
@@ -243,6 +287,7 @@ def ds_dropdown_css(src):
 
 def apply(s, p, sub, before_last, D):
     s = ap_head(s, sub, p)
+    s = drafts(s, p)
     s = lx_list(s, sub, p)
     if p == 'agents':
         s = agents(s, sub)
