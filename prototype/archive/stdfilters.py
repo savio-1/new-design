@@ -401,4 +401,6 @@ def apply(s, p, sub, before_last, D):
     elif p == 'skills':
         src = open(os.path.join(D, 'integrations.html')).read()
         s = skills(s, sub, before_last, ds_dropdown_css(src))
+    from counts import counts
+    s = counts(s, sub, p)
     return s
