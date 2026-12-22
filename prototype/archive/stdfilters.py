@@ -40,6 +40,12 @@ DRAFT_OLD_NOTE = 'Saved from Version updates to use newer versions. Open each dr
 def drafts(s, page):
     """Every draft chip becomes the one "Draft | v3" tag; a couple of sample drafts per kind so it's seen."""
     s = s.replace(DRAFT_OLD_NOTE, 'Not live yet. Open each draft to test it, then publish it as a new version.')
+    # no "Open draft" button on cards or rows: the draft opens from the details panel or the ⋯ menu
+    for b in ('`<button class="cq-btn cq-btn--primary cq-btn--sm" data-agopen="${key}">Open draft</button>`',
+              '`<button class="cq-btn cq-btn--primary cq-btn--sm" data-asdraft="${esc(a.id)}">Open draft</button>`',
+              '`<button class="cq-btn cq-btn--primary cq-btn--sm" data-lpopen="${key}">Open draft</button>`',
+              '`<button class="cq-btn cq-btn--primary cq-btn--sm" data-lpopen="${K(kind, e.id)}">Open draft</button>`'):
+        s = s.replace(b, "''")
     # a draft is marked by its tag alone: no outline, tint or banner of its own
     for a, b in ((".agl-card.has-draft { border-color: var(--strokes-colour-blue); }", ""),
                  (".agl-table .cq-row.has-draft { background: color-mix(in srgb, var(--backgrounds-badge-blue) 45%, transparent); }", ""),
@@ -376,6 +382,9 @@ def ds_dropdown_css(src):
 
 def apply(s, p, sub, before_last, D):
     s = ap_head(s, sub, p)
+    # no light/dark toggle in the top bar (the theme follows Settings › Appearance)
+    if 'id="themeToggle"' in s:
+        s = '<style>#themeToggle { display: none !important; }</style>\n' + s  # the pages are fragments
     s = drafts(s, p)
     s = lx_list(s, sub, p)
     s = tools_table(s, sub, p)
