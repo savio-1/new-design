@@ -119,6 +119,7 @@ def agents_builder(s, sub, p):
     s = archived_agents(s, sub, p)
     s = chip_vtag(s, sub, p)
     s = agent_model_combo(s, sub, p)
+    s = agent_final_combo(s, sub, p)
     return s + CSS
 
 
@@ -308,7 +309,7 @@ def chip_vtag(s, sub, p):
 def agent_model_combo(s, sub, p):
     # comboHtml learns single-select: no checkbox, a tick at the end, the picked value in the closed field
     s = sub(s, """      <span class="cq-combo__ph">${esc(o.placeholder)}</span>""",
-            """      <span class="cq-combo__ph${o.value ? ' has-value' : ''}">${esc(o.value || o.placeholder)}</span>""", p)
+            """      <span class="cq-combo__ph${o.value ? ' has-value' : ''}">${esc(o.value || o.placeholder)}${o.value && o.valueTag ? `<span class="cq-vtag">${esc(o.valueTag)}</span>` : ''}</span>""", p)
     s = sub(s, """<div class="cq-combo__menu" role="listbox" aria-multiselectable="true">""",
             """<div class="cq-combo__menu" role="listbox" aria-multiselectable="${!o.single}">""", p)
     s = sub(s, """data-combo-opt="${esc(x.v)}"><span class="cq-combo__cb">${COMBO_TICK}</span>""",
@@ -319,7 +320,7 @@ def agent_model_combo(s, sub, p):
       <button class="ag-row${cur === K('model', m.id) ? ' is-on' : ''}" data-model="${m.id}">${esc(nameOf('model', m.id))}<span class="sub">${esc(latest('model', m.id).cfg.vendorModel)}</span>${tick}</button>`).join('')}</div>${agPa('model', '')}</div>""",
             """    const ms = all('model').filter(m => !agArchived('model', m.id) || cur === K('model', m.id));
     body.innerHTML = `<div class="ag-sec">${label('Select model', true)}${comboHtml('agModel', ms.map(m => ({ arch: agArchived('model', m.id), v: m.id, label: nameOf('model', m.id), ver: m.versions.length ? latest('model', m.id).tag : '', sub: latest('model', m.id).cfg.vendorModel, on: cur === K('model', m.id) })),
-        { single: true, value: cur ? nameOf('model', splitK(cur).id) : '', placeholder: 'Select a model', search: 'Search models', create: 'New model', noun: 'model', pa: () => agPa('model', (COMBO.agModel || {}).q) })}</div>""", p)
+        { single: true, value: cur ? nameOf('model', splitK(cur).id) : '', valueTag: cur ? (vers('model', splitK(cur).id).find(z => z.v === c.pins[cur]) || latest('model', splitK(cur).id)).tag : '', placeholder: 'Select a model', search: 'Search models', create: 'New model', noun: 'model', pa: () => agPa('model', (COMBO.agModel || {}).q) })}</div>""", p)
     s = sub(s, """  const cb = e.target.closest('[data-combo="agTools"]');""",
             """  const mc = e.target.closest('[data-combo="agModel"]');
   if (mc) {
@@ -330,6 +331,8 @@ def agent_model_combo(s, sub, p):
     return;
   }
   const cb = e.target.closest('[data-combo="agTools"]');""", p)
+    s = sub(s, """
+      ${cur ? `<div class="ag-sec">${label('Version')}${pinRow(ag, cur)}</div>` : ''}`;""", "`;", p)
     s = sub(s, "const nn = { agTools: 'tool', agSkills: 'skill', agGuards: 'guardrail' }[id] || 'tool';",
             "const nn = { agTools: 'tool', agSkills: 'skill', agGuards: 'guardrail', agModel: 'model' }[id] || 'tool';", p)
     # an archived model picked from Show archived closes the dropdown like any other pick
@@ -342,4 +345,26 @@ MODEL_CSS = """<script>var DD_TICK20 = '<svg width="20" height="20" viewBox="0 0
 <style id="cqAgModelCombo">
 .cq-combo__tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-left: auto; color: var(--text-coloured-blue); }
 .cq-combo__tag + .cq-combo__tick { margin-left: 0; }
+.cq-combo__ph .cq-vtag { margin-left: 8px; vertical-align: 1px; }
 </style>"""
+
+
+# ── Agent builder: "Use a tool's output as the final answer" is a dropdown like the others ──
+def agent_final_combo(s, sub, p):
+    s = sub(s, """      <button type="button" class="cq-btn cq-btn--primary cq-btn--sm cq-combo__new" data-combo-new>${COMBO_PLUS}${esc(o.create)}</button>""",
+            """      ${o.create ? `<button type="button" class="cq-btn cq-btn--primary cq-btn--sm cq-combo__new" data-combo-new>${COMBO_PLUS}${esc(o.create)}</button>` : ''}""", p)
+    s = sub(s, """        <div class="cq-control"><select data-f="finaltool"><option value="">Select</option>${mine.map(key => { const n = nameOf('tool', splitK(key).id); return `<option${c.finaltool === n ? ' selected' : ''}>${esc(n)}</option>`; }).join('')}</select>${CHEV}</div>""",
+            """        ${comboHtml('agFinal', [{ v: '', label: 'None', sub: 'Agent writes it', on: !c.finaltool }].concat(mine.map(key => { const id = splitK(key).id, n = nameOf('tool', id); return { v: id, label: n, ver: (vers('tool', id).find(z => z.v === c.pins[key]) || latest('tool', id)).tag, ic: ddTool(latest('tool', id).cfg.ttype, 18, true), on: c.finaltool === n }; })),
+          { single: true, value: c.finaltool || '', placeholder: 'Select', search: 'Search selected tools', noun: 'tool' })}""", p)
+    s = sub(s, """  const mc = e.target.closest('[data-combo="agModel"]');""",
+            """  const fc = e.target.closest('[data-combo="agFinal"]');
+  if (fc) {
+    const st = COMBO.agFinal, opt = e.target.closest('[data-combo-opt]');
+    if (opt) { const v = opt.dataset.comboOpt; c.finaltool = v ? nameOf('tool', v) : ''; st.open = false; st.q = ''; renderSide(); return agChanged(); }
+    if (e.target.closest('[data-combo-field]') && !st.open) { st.open = true; renderSide(); comboFocus('agFinal'); }
+    return;
+  }
+  const mc = e.target.closest('[data-combo="agModel"]');""", p)
+    s = sub(s, "em.hidden = !!n; em.textContent = `Nothing matches “${e.target.value.trim()}”. Use New ${nn} to make it.`;",
+            "em.hidden = !!n; em.textContent = id === 'agFinal' ? `None of the selected tools matches “${e.target.value.trim()}”.` : `Nothing matches “${e.target.value.trim()}”. Use New ${nn} to make it.`;", p)
+    return s
