@@ -23,6 +23,9 @@ AB_CSS = """<style id="cqCanvasCss">
 .canvas.node-dragging, .canvas.node-dragging * { cursor: grabbing !important; user-select: none; }
 .card-node, .node-start { transition: border-color .15s ease, box-shadow .15s ease !important; }
 .card-node:hover, .node-start:hover { transform: none; box-shadow: var(--elev-hover); }
+/* light mode: a subtle grey ground so white cards stand off it */
+:root[data-theme="light"] .canvas, :root[data-theme="light"] .builder-canvas { background-color: var(--grey-150, #f0f0f0); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .canvas, :root:not([data-theme="dark"]) .builder-canvas { background-color: var(--grey-150, #f0f0f0); } }
 /* view-only: blocks can still be hovered and moved; nothing else on them reacts until Edit */
 .frame.ae-view .stage .node { pointer-events: auto; }
 .frame.ae-view .stage .node-port, .frame.ae-view .stage .node button { display: none !important; }
@@ -119,6 +122,11 @@ AB_JS = r"""/* cq canvas: constant dots, block dragging */
 })();
 """
 
+LIGHT_AS = """<style id="cqCanvasLight">
+:root[data-mode="light"] .ag-canvas, :root[data-mode="light"] .asb-canvas { background-color: var(--grey-150, #f0f0f0); }
+</style>
+"""
+
 AB_END = "else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask for the shared state rather than wait for it */\n"
 TEMP_OLD = "  connecting.tempPath.setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`);"
 
@@ -135,6 +143,7 @@ def apply(s, sub, before_last, page):
         s = AB_CSS + s
         s = sub(s, AB_END, AB_END + AB_JS, page)
     if page in ('agents', 'assistants'):
+        s = LIGHT_AS + s
         s = s.replace("background-image: radial-gradient(circle, var(--strokes-canvas-dots) 1px, transparent 1.2px); background-size: 20px 20px;",
                       "background-image: %s; background-size: 22px 22px;" % DOTS_AS)
         s = s.replace("background-image: radial-gradient(var(--strokes-line-1) 1px, transparent 1px); background-size: 16px 16px;",
