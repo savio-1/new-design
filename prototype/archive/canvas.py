@@ -15,9 +15,7 @@ DOTS_AS = "radial-gradient(circle, var(--strokes-canvas-dots, var(--strokes-line
 AB_CSS = """<style id="cqCanvasCss">
 .dots { inset: 0 !important; transform: none !important; transition: none !important; pointer-events: none; background-image: %s !important; }
 .builder-canvas { background-image: %s !important; background-size: 22px 22px !important; }
-.wire-arrow { stroke: var(--canvas-dots); stroke-width: 1.25; stroke-linecap: round; transition: opacity .5s var(--ease), stroke .15s ease; }
-.wire-arrow.hot { stroke: var(--wire); }
-.wire-temp { stroke-width: 1.25; }
+#wires .wire-arrow { stroke: var(--canvas-dots); stroke-width: 1.25px; vector-effect: non-scaling-stroke; stroke-linecap: round; transition: opacity .5s var(--ease), stroke .15s ease; }
 .node { cursor: pointer; touch-action: none; }
 .node.is-dragging { transition: none !important; }
 .canvas.node-dragging, .canvas.node-dragging * { cursor: grabbing !important; user-select: none; }
