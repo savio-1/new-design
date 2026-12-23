@@ -23,6 +23,7 @@
 
   const host = document.createElement('uic-launcher');
   host.id = 'uic-launcher';
+  host.setAttribute('data-uic-ui', '');
   host.style.cssText = 'all:initial;position:fixed;top:16px;right:16px;z-index:2147483647;display:block;';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
@@ -45,14 +46,16 @@
     <button class="primary" data-a="pick">Pick a module <kbd>P</kbd></button>
     <button data-a="page">Capture whole page <kbd>W</kbd></button>
     <button data-a="tokens">Export design tokens <kbd>T</kbd></button>
+    <button data-a="explore">Explore whole module (auto) <kbd>E</kbd></button>
     <p>Files are saved to Downloads. Use the keys to keep the platform's open menus and modals open.</p>
   </div>`;
 
-  const keys = { p: 'pick', w: 'page', t: 'tokens', escape: 'close' };
+  const keys = { p: 'pick', w: 'page', t: 'tokens', e: 'explore', escape: 'close' };
   const go = (action) => {
     host.remove();
     removeEventListener('keydown', onKey, true);
-    if (action !== 'close') window.__uiCaptureRun(action, {});
+    if (action === 'explore') window.__uiCrawl.open();
+    else if (action !== 'close') window.__uiCaptureRun(action, {});
   };
   function onKey(e) {
     const a = keys[e.key.toLowerCase()];

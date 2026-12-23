@@ -6,10 +6,11 @@ const path = require('path');
 
 const here = __dirname;
 const capture = fs.readFileSync(path.join(here, '../ui-capture-extension/content/capture.js'), 'utf8');
+const crawler = fs.readFileSync(path.join(here, 'crawler.js'), 'utf8');
 const launcher = fs.readFileSync(path.join(here, 'launcher.js'), 'utf8');
 const marker = '/*__CAPTURE__*/';
 if (!launcher.includes(marker)) throw new Error('marker missing in launcher.js');
-const full = launcher.replace(marker, () => capture);
+const full = launcher.replace(marker, () => `${capture}\n${crawler}`);
 
 (async () => {
   let min = full;

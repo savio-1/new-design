@@ -101,7 +101,9 @@
 
   // Collects URLs while serializing; replaced with data: URLs at the end.
   class Assets {
-    constructor(embed) { this.embed = embed; this.list = []; this.map = new Map(); this.failed = 0; }
+    // store (optional): { put(url) => Promise<relative path | null> } writes assets to shared files
+    // instead of embedding them (used by the crawler so pages share one assets/ folder).
+    constructor(embed, store) { this.embed = embed; this.store = store || null; this.list = []; this.map = new Map(); this.failed = 0; }
     ref(url) {
       if (!this.embed || !url || /^(data|javascript|mailto|tel|about):/i.test(url) || url.startsWith('#')) return url;
       let t = this.map.get(url);
@@ -114,7 +116,7 @@
     }
     async resolve(str) {
       if (!this.list.length) return str;
-      const results = await pool(this.list, 6, fetchDataUrl);
+      const results = await pool(this.list, 6, this.store ? (u) => this.store.put(u) : fetchDataUrl);
       this.failed = results.filter((r) => !r).length;
       const re = new RegExp(`__UIC_ASSET_(\\d+)_${NONCE}__`, 'g');
       return str.replace(re, (_, i) => results[+i] || this.list[+i]);
@@ -444,7 +446,7 @@
     if (node.nodeType !== 1) return; // comments, processing instructions
     const el = node;
     const tag = el.localName;
-    if (el.id === HOST_ID || SKIP.has(tag)) return;
+    if (el.id === HOST_ID || el.hasAttribute('data-uic-ui') || SKIP.has(tag)) return;
     if (tag === 'link' && !/icon/i.test(el.rel || '')) return;
     if (tag === 'meta' && /content-security-policy|refresh/i.test(el.httpEquiv || '')) return;
     if (tag === 'source' && ctx.assets.embed && el.parentElement && el.parentElement.localName === 'picture') return;
@@ -580,7 +582,7 @@
     return {
       options,
       root,
-      assets: new Assets(options.embedAssets !== false),
+      assets: new Assets(options.embedAssets !== false, options.assetStore),
       shadows: [],
       sprites: new Set(),
       inShadow: false,
