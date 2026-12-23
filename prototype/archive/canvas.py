@@ -122,8 +122,31 @@ AB_JS = r"""/* cq canvas: constant dots, block dragging */
 
 LIGHT_AS = """<style id="cqCanvasLight">
 :root[data-mode="light"] .ag-canvas, :root[data-mode="light"] .asb-canvas { background-color: var(--grey-150, #f0f0f0); }
+svg.ag-wires path, svg.asb-wires path { stroke: var(--strokes-canvas-dots); stroke-width: 1.25px; opacity: 1; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+svg.asb-wires path.is-on { stroke: var(--strokes-type-focus); }
 </style>
 """
+
+# the same soft curves as the automation builder; these builders keep their fixed layout (no dragging)
+AG_ELBOW_OLD = """  const elbow = (x1, y1, x2, y2) => {
+    if (Math.abs(y1 - y2) < 2) return `M${x1} ${y1}L${x2} ${y2}`;
+    const mx = (x1 + x2) / 2, s = y2 > y1 ? 1 : -1;
+    return `M${x1} ${y1}L${mx - r} ${y1}Q${mx} ${y1} ${mx} ${y1 + r * s}L${mx} ${y2 - r * s}Q${mx} ${y2} ${mx + r} ${y2}L${x2} ${y2}`;
+  };
+"""
+AG_ELBOW_NEW = """  const elbow = (x1, y1, x2, y2) => {   /* leaves and arrives level, like the automation wires turned on their side */
+    if (Math.abs(y1 - y2) < 2) return `M${x1} ${y1}L${x2} ${y2}`;
+    const k = Math.max(24, Math.abs(x2 - x1) * 0.55);
+    return `M${x1} ${y1}C${x1 + k} ${y1} ${x2 - k} ${y2} ${x2} ${y2}`;
+  };
+"""
+AS_WIRE_OLD = """  ctx: 'M420 119 V270', model: 'M213 207 V224 Q213 240 229 240 H404 Q420 240 420 256 V270', de: 'M635 207 V224 Q635 240 619 240 H436 Q420 240 420 256 V270',
+  tools: 'M341 400 H406 Q420 400 420 386', skills: 'M508 401 H434 Q420 401 420 387', guards: 'M420 358 V499'
+"""
+AS_WIRE_NEW = """  ctx: 'M420 119 V270', model: 'M213 207 C213 241.7 420 235.3 420 270', de: 'M635 207 C635 241.7 420 235.3 420 270',
+  tools: 'M420 327 C420 385 380 400 341 400', skills: 'M420 327 C420 385 460 401 508 401', guards: 'M420 327 V499'
+"""
+AS_STUB_OLD = """ + `<path d="M420 327 V358" class="${on === 'guards' ? 'is-on' : ''}"/>`"""
 
 AB_END = "else { aeRender(); parent.postMessage({ cqThemeRequest: true }, '*'); }   /* ask for the shared state rather than wait for it */\n"
 TEMP_OLD = "  connecting.tempPath.setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`);"
@@ -142,6 +165,10 @@ def apply(s, sub, before_last, page):
         s = sub(s, AB_END, AB_END + AB_JS, page)
     if page in ('agents', 'assistants'):
         s = LIGHT_AS + s
+        assert s.count(AG_ELBOW_OLD) == 1, page; s = s.replace(AG_ELBOW_OLD, AG_ELBOW_NEW)
+        if page == 'assistants':
+            for o, n in ((AS_WIRE_OLD, AS_WIRE_NEW), (AS_STUB_OLD, '')):
+                assert s.count(o) == 1, o; s = s.replace(o, n)
         s = s.replace("background-image: radial-gradient(circle, var(--strokes-canvas-dots) 1px, transparent 1.2px); background-size: 20px 20px;",
                       "background-image: %s; background-size: 22px 22px;" % DOTS_AS)
         s = s.replace("background-image: radial-gradient(var(--strokes-line-1) 1px, transparent 1px); background-size: 16px 16px;",
