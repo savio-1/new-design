@@ -1,6 +1,8 @@
 <!-- ══ Filter bar (every list page) ════════════════════════════════════
-     One set of filters, in one order, on every page:
-       Type · Status · Tags · Created by · time range
+     One set of filters on every page, added one at a time from "+ Filter":
+       Type · Status · Tags · Created by · Last updated
+     Only the filters in use show, each as a chip (field | value | remove),
+     so the bar stays one short line on any screen.
      Type is what the page's artifacts are (agent / orchestrator / remote,
      a model's provider, a tool's kind …). Status is where each one stands
      (drafts, from the marketplace, plus a page's own run states). A page
@@ -10,6 +12,30 @@
      search survive the list redrawing behind it. -->
 <style id="cqFbarCss">
 .cq-fbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* only the filters in use show, each as one chip: field | value | remove. "+ Filter" adds one. */
+.cq-fbar .cq-fadd-wrap, .cq-fbar .cq-fchip { position: relative; }
+.cq-fbar.has-pop { position: relative; z-index: 60; }
+.cq-fbar .cq-fadd { gap: 6px; border: 1px dashed var(--strokes-checkbox-default, var(--strokes-type-default)); color: var(--text-secondary); }
+.cq-fbar .cq-fadd:hover { border-color: var(--strokes-type-hover, var(--strokes-checkbox-default)); color: var(--text-primary); }
+.cq-fbar .cq-fadd .cq-ic { color: inherit; }
+.cq-fbar .cq-fchip { display: inline-flex; align-items: stretch; gap: 0; padding: 0; cursor: default; overflow: visible; border: 1px solid var(--strokes-type-default, var(--strokes-line-1)); }
+.cq-fbar .cq-fchip.is-open, .cq-fbar .cq-fadd.is-open { border-color: var(--strokes-checkbox-focus); }
+.cq-fbar .cq-fchip > :not(.cq-pop) { display: flex; align-items: center; border: 0; background: none; font: inherit; letter-spacing: inherit; }
+.cq-fbar .cq-fchip__k { padding: 0 8px 0 10px; color: var(--text-secondary); border-right: 1px solid var(--strokes-line-1, var(--strokes-card-default)) !important; white-space: nowrap; }
+.cq-fbar .cq-fchip__v { gap: 4px; padding: 0 4px 0 8px; color: var(--text-primary); font-weight: 500; cursor: pointer; max-width: 220px; }
+.cq-fbar .cq-fchip__v > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-fbar .cq-fchip__v.is-empty { color: var(--text-teritiary); font-weight: 400; }
+.cq-fbar .cq-fchip__x { justify-content: center; width: 28px; padding: 0; color: var(--text-teritiary); cursor: pointer; border-left: 1px solid var(--strokes-line-1, var(--strokes-card-default)) !important; border-radius: 0 var(--radius-md, 8px) var(--radius-md, 8px) 0; }
+.cq-fbar .cq-fchip__v:hover, .cq-fbar .cq-fchip__x:hover { background: var(--backgrounds-hover, var(--backgrounds-card-bg-4)); color: var(--text-primary); }
+.cq-fbar .cq-fchip__x svg { width: 14px; height: 14px; }
+.cq-fbar .cq-pop { left: 0; top: calc(100% + 6px); }
+.cq-fbar .cq-pop.is-settled { animation: none !important; }   /* the list redraws behind an open menu: don't replay its entrance */
+/* admins only: see everything in the workspace, other people's drafts included */
+.cq-fbar .cq-fadmin__sep { width: 1px; height: 20px; margin: 0 2px; background: var(--strokes-line-1, var(--strokes-card-default)); }
+.cq-fbar .cq-fadmin { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: var(--radius-md, 8px); background: none; color: var(--text-secondary); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; cursor: pointer; white-space: nowrap; }
+.cq-fbar .cq-fadmin:hover { background: var(--backgrounds-hover, var(--backgrounds-card-bg-4)); }
+.cq-fbar .cq-fadmin[aria-checked="true"] { color: var(--text-primary); }
+.cq-fbar .cq-fadmin:focus-visible { outline: 2px solid var(--strokes-type-focus); outline-offset: 1px; }
 .cq-fbar .cq-pop { width: 260px; }
 .cq-fbar .cq-pop__head .cq-search { height: 32px; width: 100%; }
 .cq-fbar .cq-option { flex: none; height: 36px; padding: 0 12px; gap: 8px; }
@@ -23,7 +49,7 @@
 .cq-fbar [data-v="draft"] .cq-option__ic--st { color: var(--text-coloured-cyan); }
 .cq-fbar .cq-option__n { margin-left: auto; color: var(--text-teritiary); font: 400 12px/16px var(--font-geist-mono, monospace); }
 .cq-fbar__sep { height: 1px; margin: 4px 0; background: var(--strokes-line-1, var(--strokes-card-default)); }
-.cq-fbar__clear { height: 32px; padding: 0 8px; border-radius: var(--radius-md, 8px); color: var(--text-coloured-blue); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
+.cq-fbar__clear { height: 32px; border: 0; background: none; cursor: pointer; padding: 0 8px; border-radius: var(--radius-md, 8px); color: var(--text-coloured-blue); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; }
 .cq-fbar__clear:hover { background: var(--backgrounds-card-bg-4); }
 .cq-fbar__clear[hidden] { display: none; }
 .au-card__nm, .au-row__nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -102,12 +128,11 @@ window.CQDraftOf = function (key) {
 };
 
 window.CQFB = function (o) {
-  var S = { type: new Set(), st: new Set(), tags: new Set(), by: new Set(), when: 'any' };
+  var S = { type: new Set(), st: new Set(), tags: new Set(), by: new Set(), when: 'any', admin: CQFB.adminView() };
   var WH = [['any', 'All time'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['1y', 'Last 12 months']];
   var MAX = { any: Infinity, '7d': 7, '30d': 30, '90d': 90, '1y': 366 };
   /* the Status options every page shares; a page adds its own run states ahead of them */
   var STATUS = (o.status || []).concat(o.status && o.status.length ? [null] : [], [['draft', 'Drafts'], ['market', 'From marketplace']]);
-  /* an icon beside each Status option: what the state looks like elsewhere on the page */
   var sv = function (b) { return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>'; };
   var dot = function (c) { return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5" fill="' + c + '"/></svg>'; };
   var SICON = {
@@ -123,76 +148,127 @@ window.CQFB = function (o) {
   };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ini = function (n) { return n === 'You' ? 'Y' : n.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); };
-  var CHEV = '<svg class="cq-ic" width="20" height="20" viewBox="0 0 20 20"><use href="#ds-arrow-down"/></svg>';
-  var SRCH = '<svg class="cq-ic" width="20" height="20" viewBox="0 0 20 20"><use href="#ds-search"/></svg>';
+  var use = function (id, n) { return '<svg class="cq-ic" width="' + (n || 20) + '" height="' + (n || 20) + '" viewBox="0 0 ' + (id.indexOf('ds-t-') === 0 ? 24 : 20) + ' ' + (id.indexOf('ds-t-') === 0 ? 24 : 20) + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+  var CHEV = use('ds-arrow-down', 16), SRCH = use('ds-search');
   var TICK = '<svg class="cq-option__tick" width="16" height="16" viewBox="0 0 20 20"><use href="#ds-tick"/></svg>';
   var BOX = '<span class="cq-checkbox"><svg viewBox="0 0 20 20"><use href="#ds-tick"/></svg></span>';
   var KEYS = (o.types ? ['type'] : []).concat(['st'], o.tags ? ['tags'] : [], ['by', 'when']);
-  var grp = function (k, label, ph, badge) {
-    return '<div class="cq-filter-group" data-fb="' + k + '"><button type="button" class="cq-dropdown" aria-expanded="false" aria-haspopup="true"><span class="cq-fb-l">' + label + '</span>' +
-      (badge ? '<span class="cq-dropdown__badge">0</span>' : '') + CHEV + '</button><div class="cq-pop" role="dialog" aria-label="' + label + '">' +
-      (ph ? '<div class="cq-pop__head"><label class="cq-search">' + SRCH + '<input class="cq-body2-reg" type="search" placeholder="' + ph + '" aria-label="' + ph + '"></label></div>' : '') +
-      '<div class="cq-pop__list"></div></div></div>';
-  };
+  var LABEL = { type: o.typeLabel || 'Type', st: 'Status', tags: 'Tags', by: o.byLabel || 'Created by', when: 'Last updated' };
+  var FIC = { type: use('ds-t-layout-grid'), st: use('ds-done'), tags: use('ds-t-tag'), by: use('ds-user'), when: use('ds-calendar') };
+  var shown = [], mode = null, pending = null;   /* the chips in the order they were added; what the open menu shows */
   var el = document.createElement('div'); el.className = 'cq-fbar'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Filters');
-  var typeN = function () { return o.types ? o.types().length : 0; };
-  el.innerHTML = (o.types ? grp('type', o.typeLabel || 'Type', typeN() > 7 ? 'Search ' + (o.typeLabel || 'type').toLowerCase() + 's' : '', true) : '') +
-    grp('st', 'Status', '', true) +
-    (o.tags ? grp('tags', 'Tags', 'Search tags', true) : '') +
-    grp('by', o.byLabel || 'Created by', 'Search people', true) + grp('when', 'All time', '', false) +
-    '<button type="button" class="cq-fbar__clear" hidden>Clear filters</button>';
-  var g = function (k) { return el.querySelector('[data-fb="' + k + '"]'); };
+  el.innerHTML = '<div class="cq-fadd-wrap"><button type="button" class="cq-dropdown cq-fadd" aria-haspopup="true" aria-expanded="false">' + use('ds-plus', 16) + 'Filter</button></div>' +
+    '<button type="button" class="cq-fbar__clear" hidden>Clear</button>' +
+    (CQFB.isAdmin() ? '<span class="cq-fadmin__sep" aria-hidden="true"></span><button type="button" class="cq-fadmin" role="checkbox" aria-checked="' + S.admin + '" title="Admins only. On: everything in the workspace, including other people\'s drafts. Off: what a member sees.">' +
+      '<span class="cq-checkbox' + (S.admin ? ' is-checked' : '') + '"><svg viewBox="0 0 20 20"><use href="#ds-tick"/></svg></span>Admin view</button>' : '');
+  var addWrap = el.firstChild, clearBtn = el.querySelector('.cq-fbar__clear');
+  var pop = document.createElement('div'); pop.className = 'cq-pop'; pop.setAttribute('role', 'dialog');
+  pop.innerHTML = '<div class="cq-pop__head"><label class="cq-search">' + SRCH + '<input class="cq-body2-reg" type="search"></label></div><div class="cq-pop__list"></div>';
+  var inp = pop.querySelector('input'), list = pop.querySelector('.cq-pop__list'), head = pop.querySelector('.cq-pop__head');
+  var empty = function (k) { return k === 'when' ? S.when === 'any' : S[k].size === 0; };
+  var nameOf = function (k, v) {
+    if (k === 'type') { var t = o.types().filter(function (x) { return x[0] === v; })[0]; return t ? t[1] : v; }
+    if (k === 'st') { var x = STATUS.filter(function (y) { return y && y[0] === v; })[0]; return x ? x[1] : v; }
+    return v;
+  };
+  var summary = function (k) {
+    if (k === 'when') return S.when === 'any' ? '' : WH.filter(function (w) { return w[0] === S.when; })[0][1];
+    var vs = Array.from(S[k]); return vs.length ? nameOf(k, vs[0]) + (vs.length > 1 ? ' +' + (vs.length - 1) : '') : '';
+  };
+  var chipOf = function (k) { return el.querySelector('.cq-fchip[data-fb="' + k + '"]'); };
+  /* chips follow the state; the open menu stays where it is */
+  function draw() {
+    [].forEach.call(el.querySelectorAll('.cq-fchip'), function (c) { if (shown.indexOf(c.dataset.fb) < 0) { if (c.contains(pop)) el.appendChild(pop); c.remove(); } });
+    shown.forEach(function (k) {
+      var c = chipOf(k);
+      if (!c) {
+        c = document.createElement('div'); c.className = 'cq-dropdown cq-fchip'; c.dataset.fb = k;
+        c.innerHTML = '<span class="cq-fchip__k">' + esc(LABEL[k]) + '</span><button type="button" class="cq-fchip__v" aria-haspopup="true" aria-expanded="false"><span></span>' + CHEV + '</button>' +
+          '<button type="button" class="cq-fchip__x" aria-label="Remove the ' + esc(LABEL[k]) + ' filter">' + use('ds-close', 14) + '</button>';
+        el.insertBefore(c, addWrap);
+      }
+      var sm = summary(k), v = c.querySelector('.cq-fchip__v');
+      v.firstChild.textContent = sm || 'Any'; v.classList.toggle('is-empty', !sm);
+      v.setAttribute('aria-label', LABEL[k] + ': ' + (sm || 'any') + '. Change');
+    });
+    clearBtn.hidden = !api.active();
+  }
   var check = function (set, v, label, extra) {
     return '<button type="button" class="cq-option' + (set.has(v) ? ' is-checked' : '') + '" data-v="' + esc(v) + '" role="menuitemcheckbox" aria-checked="' + set.has(v) + '">' + BOX + (extra || '') + '<span class="cq-option__label">' + esc(label) + '</span></button>';
   };
-  function paint(k) {
-    var box = g(k); if (!box) return;
-    var list = box.querySelector('.cq-pop__list'), btn = box.querySelector('.cq-dropdown');
-    if (k === 'when') {
-      list.innerHTML = WH.map(function (w) { return '<button type="button" class="cq-option' + (S.when === w[0] ? ' is-picked' : '') + '" data-v="' + w[0] + '"><span class="cq-option__label">' + w[1] + '</span>' + TICK + '</button>'; }).join('');
-      box.querySelector('.cq-fb-l').textContent = WH.filter(function (w) { return w[0] === S.when; })[0][1];
-      btn.classList.toggle('has-count', S.when !== 'any');
+  function paint() {
+    var typed = inp.value.trim(), q = typed.toLowerCase(), k = mode, html;
+    if (k === 'fields') {
+      var fs = KEYS.filter(function (f) { return LABEL[f].toLowerCase().indexOf(q) >= 0; });
+      html = fs.length ? fs.map(function (f) {
+        var n = f === 'when' ? (S.when === 'any' ? 0 : 1) : S[f].size;
+        return '<button type="button" class="cq-option" data-field="' + f + '"><span class="cq-option__ic">' + FIC[f] + '</span><span class="cq-option__label">' + esc(LABEL[f]) + '</span>' + (n ? '<span class="cq-option__n">' + n + '</span>' : '') + '</button>';
+      }).join('') : '<p class="cq-pop__empty cq-body2-reg">No filters match “' + esc(typed) + '”.</p>';
+    } else if (k === 'when') {
+      html = WH.slice(1).map(function (w) { return '<button type="button" class="cq-option' + (S.when === w[0] ? ' is-picked' : '') + '" data-v="' + w[0] + '"><span class="cq-option__label">' + w[1] + '</span>' + TICK + '</button>'; }).join('');
+    } else if (k === 'st') {
+      html = STATUS.map(function (x) { var ic = x && (x[2] || SICON[x[0]]); return x ? check(S.st, x[0], x[1], ic ? '<span class="cq-option__ic cq-option__ic--st">' + ic + '</span>' : '') : '<div class="cq-fbar__sep" role="separator"></div>'; }).join('');
+    } else if (k === 'type') {
+      var ts = o.types().filter(function (t) { return t[1].toLowerCase().indexOf(q) >= 0; });
+      html = ts.length ? ts.map(function (t) { return check(S.type, t[0], t[1], t[2] ? '<span class="cq-option__ic">' + t[2] + '</span>' : ''); }).join('') : '<p class="cq-pop__empty cq-body2-reg">No types match “' + esc(typed) + '”.</p>';
     } else {
-      var set = S[k], inp = box.querySelector('input'), typed = inp ? inp.value.trim() : '', q = typed.toLowerCase(), html;
-      if (k === 'st') html = STATUS.map(function (x) { var ic = x && (x[2] || SICON[x[0]]); return x ? check(set, x[0], x[1], ic ? '<span class="cq-option__ic cq-option__ic--st">' + ic + '</span>' : '') : '<div class="cq-fbar__sep" role="separator"></div>'; }).join('');
-      else if (k === 'type') {
-        var ts = o.types().filter(function (t) { return t[1].toLowerCase().indexOf(q) >= 0; });
-        html = ts.length ? ts.map(function (t) { return check(set, t[0], t[1], t[2] ? '<span class="cq-option__ic">' + t[2] + '</span>' : ''); }).join('') : '<p class="cq-pop__empty cq-body2-reg">No types match “' + esc(typed) + '”.</p>';
-      } else {
-        var rows = (k === 'tags' ? o.tags() : o.people()).filter(function (v) { return v.toLowerCase().indexOf(q) >= 0; });
-        html = rows.length ? rows.map(function (v) { return check(set, v, v, k === 'by' ? '<span class="cq-avatar">' + esc(ini(v)) + '</span>' : ''); }).join('')
-          : '<p class="cq-pop__empty cq-body2-reg">No ' + (k === 'tags' ? 'tags' : 'people') + ' match “' + esc(typed) + '”.</p>';
-      }
-      list.innerHTML = html;
-      box.querySelector('.cq-dropdown__badge').textContent = set.size;
-      btn.classList.toggle('has-count', set.size > 0);
+      var rows = (k === 'tags' ? o.tags() : o.people()).filter(function (v) { return v.toLowerCase().indexOf(q) >= 0; });
+      html = rows.length ? rows.map(function (v) { return check(S[k], v, v, k === 'by' ? '<span class="cq-avatar">' + esc(ini(v)) + '</span>' : ''); }).join('')
+        : '<p class="cq-pop__empty cq-body2-reg">No ' + (k === 'tags' ? 'tags' : 'people') + ' match “' + esc(typed) + '”.</p>';
     }
-    el.querySelector('.cq-fbar__clear').hidden = !api.active();
+    list.innerHTML = html;
   }
-  function close() { [].forEach.call(el.querySelectorAll('.cq-filter-group'), function (b) { b.querySelector('.cq-pop').classList.remove('is-open'); var d = b.querySelector('.cq-dropdown'); d.classList.remove('is-open'); d.setAttribute('aria-expanded', 'false'); }); }
+  var anchorOf = function (k) { return k === 'fields' ? addWrap.firstChild : chipOf(k).querySelector('.cq-fchip__v'); };
+  function open(k) {
+    close(true); mode = k;
+    var ph = k === 'fields' ? 'Filter by…' : k === 'tags' ? 'Search tags' : k === 'by' ? 'Search people' : k === 'type' && o.types().length > 7 ? 'Search ' + LABEL.type.toLowerCase() + 's' : '';
+    head.style.display = ph ? '' : 'none'; inp.value = ''; inp.placeholder = ph; inp.setAttribute('aria-label', ph || LABEL[k]);
+    pop.setAttribute('aria-label', k === 'fields' ? 'Add a filter' : LABEL[k]);
+    var a = anchorOf(k); (k === 'fields' ? addWrap : chipOf(k)).appendChild(pop);
+    paint(); pop.classList.remove('is-settled'); pop.classList.add('is-open'); el.classList.add('has-pop'); setTimeout(function () { pop.classList.add('is-settled'); }, 220); a.setAttribute('aria-expanded', 'true');
+    if (k !== 'fields') chipOf(k).classList.add('is-open'); else a.classList.add('is-open');
+    if (ph) inp.focus(); else { var f = list.querySelector('button'); if (f) f.focus(); }
+  }
+  /* closing a chip that was just added and left empty takes it away again */
+  function close(keep) {
+    if (!mode) return;
+    var a = mode === 'fields' || chipOf(mode) ? anchorOf(mode) : null;
+    if (a) { a.setAttribute('aria-expanded', 'false'); a.classList.remove('is-open'); }
+    [].forEach.call(el.querySelectorAll('.cq-fchip.is-open'), function (c) { c.classList.remove('is-open'); });
+    pop.classList.remove('is-open'); el.classList.remove('has-pop'); mode = null;
+    if (pending && empty(pending)) { shown = shown.filter(function (k) { return k !== pending; }); }
+    pending = null; el.appendChild(pop); if (!keep) draw();
+  }
   el.addEventListener('click', function (e) {
     e.stopPropagation();
     if (e.target.closest('.cq-fbar__clear')) { api.clear(); return o.onChange(); }
-    var dd = e.target.closest('.cq-dropdown');
-    if (dd) {
-      var box = dd.parentNode, was = dd.classList.contains('is-open'); close(); if (was) return;
-      paint(box.dataset.fb); box.querySelector('.cq-pop').classList.add('is-open'); dd.classList.add('is-open'); dd.setAttribute('aria-expanded', 'true');
-      var i = box.querySelector('input'); if (i) i.focus(); return;
-    }
-    var opt = e.target.closest('[data-v]'); if (!opt) return;
-    var k = opt.closest('[data-fb]').dataset.fb, v = opt.dataset.v;
-    if (k === 'when') { S.when = v; close(); } else { S[k].has(v) ? S[k].delete(v) : S[k].add(v); }
-    paint(k); o.onChange();
+    var ad = e.target.closest('.cq-fadmin');
+    if (ad) { if (mode) close(); S.admin = !S.admin; CQFB.adminView(S.admin); ad.setAttribute('aria-checked', S.admin); ad.firstChild.classList.toggle('is-checked', S.admin); return o.onChange(); }
+    if (e.target.closest('.cq-fadd')) { if (mode === 'fields') close(); else open('fields'); return; }
+    var x = e.target.closest('.cq-fchip__x');
+    if (x) { var rk = x.parentNode.dataset.fb; if (mode) close(true); if (rk === 'when') S.when = 'any'; else S[rk].clear(); shown = shown.filter(function (k) { return k !== rk; }); draw(); addWrap.firstChild.focus(); return o.onChange(); }
+    var cv = e.target.closest('.cq-fchip__v');
+    if (cv) { var ck = cv.parentNode.dataset.fb; if (mode === ck) close(); else open(ck); return; }
+    var fd = e.target.closest('[data-field]');
+    if (fd) { var fk = fd.dataset.field; close(true); if (shown.indexOf(fk) < 0) { shown.push(fk); pending = fk; } draw(); open(fk); return; }
+    var opt = e.target.closest('[data-v]'); if (!opt || !mode) return;
+    var k = mode, v = opt.dataset.v;
+    if (k === 'when') { S.when = v; pending = null; close(); var wv = chipOf('when'); if (wv) wv.querySelector('.cq-fchip__v').focus(); }
+    else { S[k].has(v) ? S[k].delete(v) : S[k].add(v); paint(); var again = list.querySelector('[data-v="' + (window.CSS && CSS.escape ? CSS.escape(v) : v) + '"]'); if (again) again.focus(); }
+    draw(); o.onChange();
   });
-  el.addEventListener('input', function (e) { var b = e.target.closest('[data-fb]'); if (b) paint(b.dataset.fb); });
+  el.addEventListener('input', function (e) { if (e.target === inp) paint(); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var f = list.querySelector('[data-field], [data-v]'); if (f) { e.preventDefault(); f.click(); } } });
   document.addEventListener('click', function (e) { if (!el.contains(e.target)) close(); });
-  document.addEventListener('keydown', function (e) { var x = el.querySelector('.cq-dropdown.is-open'); if (e.key === 'Escape' && x) { close(); x.focus(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mode) { var m = mode, back = m === 'fields' ? addWrap.firstChild : chipOf(m) && chipOf(m).querySelector('.cq-fchip__v'); close(); if (back && back.isConnected) back.focus(); else addWrap.firstChild.focus(); } });
   var api = {
     el: el, state: S,
     active: function () { return S.type.size > 0 || S.st.size > 0 || S.tags.size > 0 || S.by.size > 0 || S.when !== 'any'; },
-    clear: function () { S.type.clear(); S.st.clear(); S.tags.clear(); S.by.clear(); S.when = 'any'; KEYS.forEach(paint); },
+    clear: function () { if (mode) close(true); S.type.clear(); S.st.clear(); S.tags.clear(); S.by.clear(); S.when = 'any'; shown = []; pending = null; draw(); },
     /* x: { type, st: ['draft', 'market', …], tags: [], by: 'name', days: days since it was last updated } */
     match: function (x) {
+      /* a member doesn't see other people's drafts until they're published; admin view does */
+      if (!S.admin && x.by && x.by !== 'You' && (x.st || []).indexOf('draft') >= 0) return false;
       return (!S.type.size || S.type.has(x.type)) &&
         (!S.st.size || (x.st || []).some(function (t) { return S.st.has(t); })) &&
         (!S.tags.size || (x.tags || []).some(function (t) { return S.tags.has(t); })) &&
@@ -202,8 +278,16 @@ window.CQFB = function (o) {
     /* a page that keeps its toolbar: put the bar in front of what's there */
     place: function (before) { if (before && el.nextSibling !== before) before.parentNode.insertBefore(el, before); }
   };
-  KEYS.forEach(paint);
+  el.appendChild(pop); draw();
   return api;
+};
+/* the signed-in person's role: admins get the Admin view checkbox (the prototype signs in as an admin) */
+window.CQFB.isAdmin = function () { return (window.CQRole || 'admin') === 'admin'; };
+/* admin view is one setting for every page: on unless an admin turns it off; a member never has it */
+window.CQFB.adminView = function (on) {
+  if (!CQFB.isAdmin()) return false;
+  try { if (on != null) localStorage.setItem('cq-admin-view', on ? '1' : '0'); return localStorage.getItem('cq-admin-view') !== '0'; }
+  catch (e) { if (on != null) CQFB._av = !!on; return CQFB._av !== false; }
 };
 /* days since a date like "Jun 21, 2026" (or a Date); unknown dates count as today */
 window.CQFB.days = function (d) { var t = d instanceof Date ? d.getTime() : Date.parse(d); return isNaN(t) ? 0 : Math.max(0, Math.floor((Date.now() - t) / 864e5)); };
