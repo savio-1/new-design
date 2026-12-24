@@ -54,6 +54,10 @@
 /* light mode: table headers in a grey clearly darker than the page, so they don't blend into it */
 :root[data-mode="light"] :is(.cq-thead, .ck-root .cq-thead, .lp-table > .lp-head, .lp-table > .lp-head:hover, .as-tr.is-head, .asl-r.is-head, .vx-crow--head) {
   background: var(--grey-300, #e0e0e0) !important; box-shadow: none; }
+/* how many items each filter value would show */
+.cq-fbar .cq-fcount { padding-left: 12px; font-variant-numeric: tabular-nums; }
+.cq-fbar .cq-fcount.is-zero { opacity: .55; }
+.cq-fbar .cq-fcount + .cq-option__tick { margin-left: 8px; }
 /* no "Update flow" picker on the list pages; updates follow the default flow */
 .cq-filter-group.vx-flow { display: none !important; }
 /* the tools table header matches the other tables: 32px, small secondary text */
@@ -235,20 +239,53 @@ window.CQFB = function (o) {
     badge.textContent = n; badge.hidden = !n; addBtn.classList.toggle('has-count', n > 0);
     addBtn.setAttribute('aria-label', n ? 'Filters, ' + n + ' applied' : 'Filters');
   }
-  var check = function (set, v, label, extra) {
-    return '<button type="button" class="cq-option' + (set.has(v) ? ' is-checked' : '') + '" data-v="' + esc(v) + '" role="menuitemcheckbox" aria-checked="' + set.has(v) + '">' + BOX + (extra || '') + '<span class="cq-option__label">' + esc(label) + '</span></button>';
+  /* how many items each value would show, given the other filters in use. The pages hand every
+     item they list to match(), so the last render's items are the ones counted. */
+  var pool = [], cur = null, sigs = null;
+  /* a page that draws its list twice in one pass (grid and table) hands each item over twice: count it once */
+  var once = function () {
+    var n = cur.length;
+    for (var L = 1; L <= n / 2; L++) {
+      if (n % L) continue;
+      for (var i = L; i < n && sigs[i] === sigs[i % L]; i++);
+      if (i === n) return cur.slice(0, L);
+    }
+    return cur;
+  };
+  var seen = function (x) {
+    if (!cur) { cur = []; sigs = []; setTimeout(function () { pool = once(); cur = sigs = null; recount(); }, 0); }
+    cur.push(x); sigs.push(JSON.stringify(x));
+  };
+  var ok = function (x, skip) {
+    if (!S.admin && x.by && x.by !== 'You' && (x.st || []).indexOf('draft') >= 0) return false;
+    return (skip === 'type' || !S.type.size || S.type.has(x.type)) &&
+      (skip === 'st' || !S.st.size || (x.st || []).some(function (t) { return S.st.has(t); })) &&
+      (skip === 'tags' || !S.tags.size || (x.tags || []).some(function (t) { return S.tags.has(t); })) &&
+      (skip === 'by' || !S.by.size || S.by.has(x.by)) && (skip === 'when' || (x.days == null ? 0 : x.days) <= MAX[S.when]);
+  };
+  var has = function (x, k, v) { return k === 'when' ? (x.days == null ? 0 : x.days) <= MAX[v] : k === 'type' || k === 'by' ? x[k] === v : (x[k] || []).indexOf(v) >= 0; };
+  var cnt = function (k, v) { var n = 0; for (var i = 0; i < pool.length; i++) if (ok(pool[i], k) && has(pool[i], k, v)) n++; return n; };
+  var N = function (k, v) { if (!pool.length) return ''; var n = cnt(k, v); return '<span class="cq-option__n cq-fcount' + (n ? '' : ' is-zero') + '" data-n aria-label="' + n + ' items">' + n + '</span>'; };
+  function recount() {
+    [[V.list, subK], [M.list, mode !== 'fields' ? mode : null]].forEach(function (p) {
+      if (!p[1]) return;
+      [].forEach.call(p[0].querySelectorAll('[data-v]'), function (b) { var c = b.querySelector('[data-n]'); if (!c) return; var n = cnt(p[1], b.dataset.v); c.textContent = n; c.classList.toggle('is-zero', !n); c.setAttribute('aria-label', n + ' items'); });
+    });
+  }
+  var check = function (set, v, label, extra, k) {
+    return '<button type="button" class="cq-option' + (set.has(v) ? ' is-checked' : '') + '" data-v="' + esc(v) + '" role="menuitemcheckbox" aria-checked="' + set.has(v) + '">' + BOX + (extra || '') + '<span class="cq-option__label">' + esc(label) + '</span>' + (k ? N(k, v) : '') + '</button>';
   };
   var phOf = function (k) { return k === 'tags' ? 'Search tags' : k === 'by' ? 'Search people' : k === 'type' && o.types().length > 7 ? 'Search ' + LABEL.type.toLowerCase() + 's' : ''; };
   function values(k, typed) {
     var q = typed.toLowerCase();
-    if (k === 'when') return WH.slice(1).map(function (w) { return '<button type="button" class="cq-option' + (S.when === w[0] ? ' is-picked' : '') + '" data-v="' + w[0] + '" role="menuitemradio" aria-checked="' + (S.when === w[0]) + '"><span class="cq-option__label">' + w[1] + '</span>' + TICK + '</button>'; }).join('');
-    if (k === 'st') return STATUS.map(function (x) { var ic = x && (x[2] || SICON[x[0]]); return x ? check(S.st, x[0], x[1], ic ? '<span class="cq-option__ic cq-option__ic--st">' + ic + '</span>' : '') : '<div class="cq-fbar__sep" role="separator"></div>'; }).join('');
+    if (k === 'when') return WH.slice(1).map(function (w) { return '<button type="button" class="cq-option' + (S.when === w[0] ? ' is-picked' : '') + '" data-v="' + w[0] + '" role="menuitemradio" aria-checked="' + (S.when === w[0]) + '"><span class="cq-option__label">' + w[1] + '</span>' + N('when', w[0]) + TICK + '</button>'; }).join('');
+    if (k === 'st') return STATUS.map(function (x) { var ic = x && (x[2] || SICON[x[0]]); return x ? check(S.st, x[0], x[1], ic ? '<span class="cq-option__ic cq-option__ic--st">' + ic + '</span>' : '', 'st') : '<div class="cq-fbar__sep" role="separator"></div>'; }).join('');
     if (k === 'type') {
       var ts = o.types().filter(function (t) { return t[1].toLowerCase().indexOf(q) >= 0; });
-      return ts.length ? ts.map(function (t) { return check(S.type, t[0], t[1], t[2] ? '<span class="cq-option__ic">' + t[2] + '</span>' : ''); }).join('') : '<p class="cq-pop__empty cq-body2-reg">No types match “' + esc(typed) + '”.</p>';
+      return ts.length ? ts.map(function (t) { return check(S.type, t[0], t[1], t[2] ? '<span class="cq-option__ic">' + t[2] + '</span>' : '', 'type'); }).join('') : '<p class="cq-pop__empty cq-body2-reg">No types match “' + esc(typed) + '”.</p>';
     }
     var rows = (k === 'tags' ? o.tags() : o.people()).filter(function (v) { return v.toLowerCase().indexOf(q) >= 0; });
-    return rows.length ? rows.map(function (v) { return check(S[k], v, v, k === 'by' ? '<span class="cq-avatar">' + esc(ini(v)) + '</span>' : ''); }).join('')
+    return rows.length ? rows.map(function (v) { return check(S[k], v, v, k === 'by' ? '<span class="cq-avatar">' + esc(ini(v)) + '</span>' : '', k); }).join('')
       : '<p class="cq-pop__empty cq-body2-reg">No ' + (k === 'tags' ? 'tags' : 'people') + ' match “' + esc(typed) + '”.</p>';
   }
   function paintM() {
@@ -351,14 +388,9 @@ window.CQFB = function (o) {
     active: function () { return S.type.size > 0 || S.st.size > 0 || S.tags.size > 0 || S.by.size > 0 || S.when !== 'any'; },
     clear: function () { if (mode) close(true); S.type.clear(); S.st.clear(); S.tags.clear(); S.by.clear(); S.when = 'any'; draw(); },
     /* x: { type, st: ['draft', 'market', …], tags: [], by: 'name', days: days since it was last updated } */
-    match: function (x) {
-      /* a member doesn't see other people's drafts until they're published; admin view does */
-      if (!S.admin && x.by && x.by !== 'You' && (x.st || []).indexOf('draft') >= 0) return false;
-      return (!S.type.size || S.type.has(x.type)) &&
-        (!S.st.size || (x.st || []).some(function (t) { return S.st.has(t); })) &&
-        (!S.tags.size || (x.tags || []).some(function (t) { return S.tags.has(t); })) &&
-        (!S.by.size || S.by.has(x.by)) && (x.days == null ? 0 : x.days) <= MAX[S.when];
-    },
+    /* a member doesn't see other people's drafts until they're published; admin view does */
+    match: function (x) { seen(x); return ok(x); },
+    counted: function () { return pool.length; },
     mount: function (slot) { if (slot) slot.replaceWith(el); },
     /* a page that keeps its toolbar: put the bar in front of what's there */
     place: function (before) { if (before && el.nextSibling !== before) before.parentNode.insertBefore(el, before); }
@@ -434,9 +466,12 @@ window.CQTone = function (t) { var h = [].reduce.call(String(t), function (a, c)
         var sig = shown.length + ':' + shown.map(function (r) { return (r.dataset && (r.dataset.lpkey || r.dataset.vxv || r.dataset.i || r.dataset.index || r.dataset.agkey)) || r.textContent.slice(0, 24); }).join('|');
         var s = st.get(t) || { page: 1, sig: '' };
         if (s.sig !== sig) { s.sig = sig; s.page = 1; }
-        s.n = Math.max(1, Math.ceil(shown.length / PER)); s.page = Math.min(s.page, s.n); st.set(t, s);
-        shown.forEach(function (r, i) { if (i < (s.page - 1) * PER || i >= s.page * PER) r.classList.add('cq-pg-off'); });
-        paint(t, s, shown.length);
+        /* an artifact's older versions are listed under it: they stay on its page and don't count */
+        var groups = [];
+        shown.forEach(function (r) { if (groups.length && (r.classList.contains('is-oldv') || (r.classList.contains('vx-vrow') && r.classList.contains('is-old')))) groups[groups.length - 1].push(r); else groups.push([r]); });
+        s.n = Math.max(1, Math.ceil(groups.length / PER)); s.page = Math.min(s.page, s.n); st.set(t, s);
+        groups.forEach(function (g, i) { if (i < (s.page - 1) * PER || i >= s.page * PER) g.forEach(function (r) { r.classList.add('cq-pg-off'); }); });
+        paint(t, s, groups.length);
       });
     } finally { if (obs) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'hidden', 'class'] }); }
   }

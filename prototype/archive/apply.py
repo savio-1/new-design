@@ -325,6 +325,15 @@ if (window.CQArchive) CQArchive.register({ type: 'doc', noun: 'doc', plural: 'do
     return s
 
 
+# Home: the two build cards stand off the page the way a raised surface does in the design
+# system: a white card, a hairline edge and the popover shadow (--shadow-pop), in both modes.
+HOME_OLD = """.hero-card { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+:root[data-mode="light"] .hero-card { box-shadow: none; }"""
+HOME_NEW = """.hero-card { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), var(--shadow-pop); }
+:root[data-mode="light"] .hero-card { border-color: var(--strokes-line-1); box-shadow: var(--shadow-pop); }
+.hero-cardwrap:is(:hover, :focus-within) .hero-card, :root[data-mode="light"] .hero-cardwrap:is(:hover, :focus-within) .hero-card { border-color: var(--blue-600); box-shadow: var(--shadow-modal), var(--shadow-pop); }"""
+
+
 PAGE_FN = {'agents': agents, 'assistants': assistants, 'automations': automations, 'tools': tools,
            'integrations': integrations, 'model-hub': model_hub, 'skills': skills, 'doc-store': doc_store}
 
@@ -349,5 +358,7 @@ for f in sorted(os.listdir(D)):
         s = ddds.agents_builder(s, sub, p)
     if p == 'skills':
         s = skillfiles.skills(s, sub)
+    if p == 'index':
+        s = sub(s, HOME_OLD, HOME_NEW, p)
     wr(p, s)
     print('patched', p)
