@@ -185,9 +185,8 @@ a:hover .arr svg,button:hover .arr svg{transform:translateX(110%)}a:hover .arr s
 
 /* perspectives */
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.pg a{display:block}.pg .art{aspect-ratio:4/5;border-radius:18px;padding:26px;color:#fff;display:flex;flex-direction:column}
-.pg .art canvas{transition:transform 1.2s var(--ease)}.pg a:hover canvas{transform:scale(1.06)}
-.pg .art::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(9,17,43,.5),rgba(9,17,43,.12) 75%)}
+.pg a{display:block}.pg .art{aspect-ratio:4/5;border-radius:18px;clip-path:inset(0 round 18px);padding:26px;color:#fff;display:flex;flex-direction:column}
+.pg .art canvas,.pg .art::after{border-radius:inherit}.pg .art::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(9,17,43,.5),rgba(9,17,43,.12) 75%)}
 .pg h3{position:relative;z-index:1;font-size:clamp(25px,2.35vw,34px);line-height:1.08;letter-spacing:-.05em;margin-top:10px}.pg .k{position:relative;z-index:1;font-size:15px;font-weight:500}
 .pg .tl{margin-top:8px}
 
@@ -416,18 +415,19 @@ $('#jr').innerHTML=JR.map((j,i)=>`<li style="--i:${i}"${i===3?' class="me"':''}>
 const ioS=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ioS.unobserve(e.target)}}),{threshold:.15});$$('.see').forEach(e=>ioS.observe(e));
 
 /* ---------- painterly art: one WebGL context paints every picture ---------- */
-/* stops run along d; m:2 adds glyph squares, only inside the ellipse b (centre x, y, radius x, y) */
+/* stops run along d; m:2 adds glyph squares, only inside a soft patch.
+   The patch rests at the ellipse b (centre x, y, radius x, y) and travels to the cursor when it enters */
 const ART={
  hero:{c:['#070d22','#0a1a4a','#0768cf','#f24822','#ffa629'],d:[.92,.1],o:-.2,m:2,b:[.64,.8,.2,.3],tall:{b:[.82,.925,.34,.045],o:-.52},s:1.1},
- connect:{c:['#14ae5c','#85e0a3','#35caf0','#0d99ff','#bde3ff'],d:[.15,.85],o:0,m:0,s:1.3},
+ connect:{c:['#14ae5c','#85e0a3','#35caf0','#0d99ff','#bde3ff'],d:[.15,.85],o:0,m:2,s:1.3},
  context:{c:['#ffafa3','#bb7fff','#5860ed','#0d99ff','#bde3ff'],d:[.2,.85],o:0,m:2,b:[.93,.9,.2,.34],s:1.2},
  build:{c:['#ffc470','#ff9a86','#0d99ff','#0768cf','#034ac1'],d:[-.15,.9],o:.08,m:2,b:[.88,.88,.3,.4],s:1.2},
- run:{c:['#dd5a0e','#ffa629','#ffc470','#80caff','#0d99ff'],d:[.1,.9],o:0,m:0,s:1.3},
+ run:{c:['#dd5a0e','#ffa629','#ffc470','#80caff','#0d99ff'],d:[.1,.9],o:0,m:2,s:1.3},
  govern:{c:['#0d193f','#454de0','#5860ed','#85a5f7','#ffafa3'],d:[.35,.75],o:-.05,m:2,b:[.86,.14,.34,.34],s:1.2},
  grow:{c:['#009951','#14ae5c','#a8d96a','#75d7f0','#0d99ff'],d:[.1,.9],o:0,m:2,b:[.85,.12,.5,.3],s:1.4},
  end:{c:['#ffa629','#f24822','#7a4be0','#0768cf','#034ac1'],d:[.05,.95],o:.06,m:2,b:[.1,.86,.24,.42],s:1}};
 const VS='#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}',FS=`#version 300 es
-precision highp float;out vec4 O;uniform vec2 R,D,M;uniform float T,S,F,P,Q;uniform int G;uniform vec3 C[5];uniform vec4 B;
+precision highp float;out vec4 O;uniform vec2 R,D,M;uniform float T,S,F,P,Q;uniform int G;uniform vec3 C[5];uniform vec4 B,N;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float b(vec2 p){float v=.09,a=.55;for(int i=0;i<2;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
@@ -437,7 +437,8 @@ void main(){vec2 u=gl_FragCoord.xy/R,p=u*vec2(R.x/R.y,1.)*S+F;float t=T*.045;
  float v=clamp(dot(u,D)+Q+(r-.47)*1.15,0.,1.);
  float x=v*4.;vec3 c=mix(C[0],C[1],smoothstep(0.,1.,x));c=mix(c,C[2],smoothstep(1.,2.,x));c=mix(c,C[3],smoothstep(2.,3.,x));c=mix(c,C[4],smoothstep(3.,4.,x));
  if(G==2){float z=7.*P;vec2 g=fract(gl_FragCoord.xy/z),id=floor(gl_FragCoord.xy/z);
-  float e=n(id*.115+t*3.)*.8+h(id)*.2-near*.2,area=1.-smoothstep(.35,1.,length((u-B.xy)/B.zw));
+  float e=n(id*.13+t*9.)*.78+h(id)*.22-near*.12,area=1.-smoothstep(.35,1.,length((u-B.xy)/B.zw));
+  vec2 o=max(max(N.xy-gl_FragCoord.xy,gl_FragCoord.xy-N.zw),0.);area*=mix(.0,1.,smoothstep(0.,46.*P,length(o))); /* N: box of small text to keep clear */
   c=mix(c,vec3(1),area*step(g.x,.44)*step(g.y,.44)*(e<.36?.72:e<.5?.32:.07));}
  O=vec4(c+(h(gl_FragCoord.xy+T)-.5)*.022,1);}`;
 const glc=document.createElement('canvas'),gl=glc.getContext('webgl2',{antialias:false,alpha:false});
@@ -445,19 +446,27 @@ let U=null;
 if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
   if(gl.getProgramParameter(pr,gl.LINK_STATUS)){gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);U=n=>gl.getUniformLocation(pr,n)}else console.warn(gl.getProgramInfoLog(pr))}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),arts=[];
+const REACH=210;
+function words(a){const t=a.el.closest('.hero')?$('.hero .lead'):a.el.querySelector(':scope>p,:scope>h3');if(!t)return[-1e4,-1e4,-9e3,-9e3];
+  const r=a.cv.getBoundingClientRect(),q=t.getBoundingClientRect(),m=6;return[(q.left-r.left-m)*a.d,(r.bottom-q.bottom-m)*a.d,(q.right-r.left+m)*a.d,(r.bottom-q.top+m)*a.d]}
+function patch(a,k){const home=k.b||[a.p?a.p[0]:.5,a.p?a.p[1]:.5,.0001,.0001];if(!a.p||a.hk!==k.b){a.p=[...home];a.hk=k.b}
+  const to=a.hot?[a.tx,a.ty,REACH/a.cv.clientWidth,REACH/a.cv.clientHeight]:home,e=still?1:a.hot?.16:.06;a.far=0;
+  for(let i=0;i<4;i++){const d=to[i]-a.p[i];a.p[i]+=d*e;a.far=Math.max(a.far,Math.abs(d))}return a.p}
 function paint(a,t){if(!U||!a.w)return;const {w,h,d}=a,k=h>w&&a.k.tall?{...a.k,...a.k.tall}:a.k;if(glc.width<w||glc.height<h){glc.width=Math.max(glc.width,w);glc.height=Math.max(glc.height,h)}
-  gl.viewport(0,0,w,h);gl.uniform2f(L.R,w,h);gl.uniform2f(L.D,...k.d);gl.uniform2f(L.M,a.x,a.y);gl.uniform1f(L.T,t);gl.uniform1f(L.S,k.s);gl.uniform1f(L.F,a.seed);gl.uniform1f(L.P,d);gl.uniform1f(L.Q,k.o);gl.uniform1i(L.G,k.m);gl.uniform4f(L.B,...(k.b||[0,0,1,1]));gl.uniform3fv(L.C,k.f);
+  gl.viewport(0,0,w,h);gl.uniform2f(L.R,w,h);gl.uniform2f(L.D,...k.d);gl.uniform2f(L.M,a.x,a.y);gl.uniform1f(L.T,t);gl.uniform1f(L.S,k.s);gl.uniform1f(L.F,a.seed);gl.uniform1f(L.P,d);gl.uniform1f(L.Q,k.o);gl.uniform1i(L.G,k.m);gl.uniform4f(L.N,...words(a));gl.uniform4f(L.B,...patch(a,k));gl.uniform3fv(L.C,k.f);
   gl.drawArrays(gl.TRIANGLES,0,3);a.g.drawImage(glc,0,glc.height-h,w,h,0,0,w,h)}
-const L={};if(U)for(const n of['R','D','M','T','S','F','P','Q','G','C','B'])L[n]=U(n);
+const L={};if(U)for(const n of['R','D','M','T','S','F','P','Q','G','C','B','N'])L[n]=U(n);
 const roA=new ResizeObserver(es=>es.forEach(e=>{const a=arts.find(o=>o.cv===e.target);fit(a)})),ioA=new IntersectionObserver(es=>es.forEach(e=>{const a=arts.find(o=>o.cv===e.target);a.see=e.isIntersecting;if(a.see&&!a.done)paint(a,a.t),a.done=1}),{rootMargin:'200px'});
 function fit(a){const d=Math.min(devicePixelRatio||1,1.5),w=Math.round(a.cv.clientWidth*d),h=Math.round(a.cv.clientHeight*d);if(!w||!h||(w===a.w&&h===a.h))return;a.w=a.cv.width=w;a.h=a.cv.height=h;a.d=d;a.done=0;if(a.see){paint(a,a.t);a.done=1}}
 $$('[data-art]').forEach((el,i)=>{const k=ART[el.dataset.art];k.f=new Float32Array(k.c.flatMap(rgb));el.style.setProperty('--fb',`linear-gradient(to top,${k.c})`);
   const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');el.prepend(cv);
   const a={el,cv,g:cv.getContext('2d'),k,seed:3.7*i+1.3,t:20+i*9,x:-2,y:-2,tx:-2,ty:-2,w:0,h:0};if(!U){cv.remove();return}arts.push(a);roA.observe(cv);ioA.observe(cv);
-  el.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();a.tx=(e.clientX-r.left)/r.width;a.ty=1-(e.clientY-r.top)/r.height;if(a.x<-1)a.x=a.tx,a.y=a.ty;a.hot=1});el.addEventListener('pointerleave',()=>a.hot=0)});
-if($('#hero'))$('#hero').addEventListener('pointermove',e=>{const a=arts[arts.findIndex(o=>o.el.parentNode.id==='hero')];if(a){a.tx=e.clientX/innerWidth;a.ty=1-e.clientY/a.cv.clientHeight;if(a.x<-1)a.x=a.tx,a.y=a.ty}});
+  const zone=el.closest('.hero')||el; /* the hero's words and cards sit above its picture, so listen on the whole hero */
+  zone.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect();a.tx=(e.clientX-r.left)/r.width;a.ty=1-(e.clientY-r.top)/r.height;if(a.x<-1)a.x=a.tx,a.y=a.ty;
+    if(!a.hot&&!k.b&&!(a.far>.004))a.p=[a.tx,a.ty,.0001,.0001];a.hot=1});
+  zone.addEventListener('pointerleave',()=>a.hot=0)});
 if(!still){let last=0;const loop=t=>{requestAnimationFrame(loop);if(t-last<32)return;const dt=Math.min(.1,(t-last)/1000);last=t;
-  for(const a of arts){const calm='calm'in a.el.dataset;if(!a.see||(calm&&!a.hot&&!a.el.classList.contains('on')))continue;a.t+=dt;a.x+=(a.tx-a.x)*.08;a.y+=(a.ty-a.y)*.08;paint(a,a.t)}};requestAnimationFrame(loop)}
+  for(const a of arts){const calm='calm'in a.el.dataset;if(!a.see||(calm&&!a.hot&&!(a.far>.004)&&!a.el.classList.contains('on')))continue;a.t+=dt;a.x+=(a.tx-a.x)*.08;a.y+=(a.ty-a.y)*.08;paint(a,a.t)}};requestAnimationFrame(loop)}
 
 /* ---------- nav ---------- */
 const nav=$('#nav'),wide=matchMedia('(min-width:961px)');let lastY=scrollY;
