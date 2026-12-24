@@ -23,6 +23,8 @@ import stdfilters  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = sys.argv[1]
 FBAR = open(os.path.join(HERE, 'fbar.html')).read()
+# it is copied into every list page, so drop its comments and blank lines to keep the bundle under 16 MB
+FBAR = re.sub(r'\n[ \t]*\n+', '\n', re.sub(r'/\*.*?\*/|<!--.*?-->', '', FBAR, flags=re.S))
 ARCH = open(os.path.join(HERE, 'archive.html')).read()
 ARCH_PAGES = ['agents', 'assistants', 'automations', 'tools', 'integrations', 'model-hub', 'skills', 'doc-store']
 
