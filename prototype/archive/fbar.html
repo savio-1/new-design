@@ -53,7 +53,27 @@
 .cq-fbar .cq-fsub.is-open { display: flex; }
 /* light mode: table headers in a grey clearly darker than the page, so they don't blend into it */
 :root[data-mode="light"] :is(.cq-thead, .ck-root .cq-thead, .lp-table > .lp-head, .lp-table > .lp-head:hover, .as-tr.is-head, .asl-r.is-head, .vx-crow--head) {
-  background: var(--grey-300, #e0e0e0) !important; box-shadow: none; }   /* the list redraws behind an open menu: don't replay its entrance */
+  background: var(--grey-300, #e0e0e0) !important; box-shadow: none; }
+/* no "Update flow" picker on the list pages; updates follow the default flow */
+.cq-filter-group.vx-flow { display: none !important; }
+/* the tools table header matches the other tables: 32px, small secondary text */
+.lp-table > .lp-row.lp-head, .lp-table > .lp-row.lp-head:hover { min-height: 32px; height: 32px; font: 500 12px/16px var(--font-geist); letter-spacing: -.24px; color: var(--text-secondary); }
+.lp-table > .lp-row.lp-head > :not(.lp-cb) { font: inherit; letter-spacing: inherit; color: inherit; }
+/* table views: ten rows a page, with a pager under the table */
+.cq-pg-off { display: none !important; }
+.cq-pg { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 12px 4px 4px; color: var(--text-secondary); font: 400 14px/20px var(--font-geist); letter-spacing: -.28px; }
+.cq-pg__sum b { color: var(--text-primary); font-weight: 500; }
+.cq-pg__nav { display: flex; align-items: center; gap: 4px; }
+.cq-pg__b { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius-md, 8px); background: none; color: var(--text-secondary); font: 500 14px/20px var(--font-geist); letter-spacing: -.28px; cursor: pointer; transition: background-color .12s ease, color .12s ease; }
+.cq-pg__b:hover:not(:disabled):not([aria-current]) { background: var(--backgrounds-seg-control-tabs-1, var(--backgrounds-card-bg-4)); color: var(--text-primary); }
+.cq-pg__b[aria-current] { border-color: var(--strokes-colour-blue); background: var(--backgrounds-badge-blue); color: var(--text-coloured-blue); cursor: default; }
+.cq-pg__b:disabled { opacity: .4; cursor: default; }
+.cq-pg__b:focus-visible, .cq-pg__go input:focus-visible { outline: 2px solid var(--strokes-type-focus); outline-offset: 1px; }
+.cq-pg__b svg { width: 16px; height: 16px; }
+.cq-pg__gap { min-width: 24px; text-align: center; color: var(--text-teritiary); }
+.cq-pg__go { display: flex; align-items: center; gap: 8px; margin-left: 12px; padding-left: 16px; border-left: 1px solid var(--strokes-line-1); white-space: nowrap; }
+.cq-pg__go input { width: 56px; height: 32px; padding: 0 8px; border: 1px solid var(--strokes-type-default, var(--strokes-line-1)); border-radius: var(--radius-md, 8px); background: var(--backgrounds-card-bg-2, transparent); color: var(--text-primary); font: 400 14px/20px var(--font-geist); text-align: center; -moz-appearance: textfield; }
+.cq-pg__go input::-webkit-inner-spin-button, .cq-pg__go input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }   /* the list redraws behind an open menu: don't replay its entrance */
 /* admins only: see everything in the workspace, other people's drafts included */
 .cq-fbar .cq-fadmin__sep { width: 1px; height: 20px; margin: 0 2px; background: var(--strokes-line-1, var(--strokes-card-default)); }
 .cq-fbar .cq-fadmin { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: var(--radius-md, 8px); background: none; color: var(--text-secondary); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; cursor: pointer; white-space: nowrap; }
@@ -354,6 +374,87 @@ window.CQFB.adminView = function (on) {
   try { if (on != null) localStorage.setItem('cq-admin-view', on ? '1' : '0'); return localStorage.getItem('cq-admin-view') !== '0'; }
   catch (e) { if (on != null) CQFB._av = !!on; return CQFB._av !== false; }
 };
+/* a tag's tone, the same everywhere: tags stay grey until their card or row is hovered */
+window.CQTone = function (t) { var h = [].reduce.call(String(t), function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7); return ['blue', 'indigo', 'green', 'cyan', 'light-green'][h % 5]; };
+
+/* Table views: ten rows a page. The pages draw their tables however they like; this
+   watches them, shows one page of the rows they leave visible, and puts a pager under
+   each table. A change in which rows are shown (filters, search, sort) goes back to page 1. */
+(function () {
+  if (window.CQPG) return;
+  var PER = 10;
+  var TABLES = '.agl-table, #auRows, .live-table, .lp-table, #tableBody';
+  var HEAD = /(^| )(cq-thead|lp-head|t-head|is-head|cq-pg)( |$)/;
+  var st = new WeakMap(), obs = null, queued = false;
+  var ic = function (d) { return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+  var PREV = ic('M10 3.5L5.5 8l4.5 4.5'), NEXT = ic('M6 3.5L10.5 8 6 12.5');
+  function pagesOf(cur, n) {
+    if (n <= 7) return Array.from({ length: n }, function (_, i) { return i + 1; });
+    var out = [1], lo = Math.max(2, cur - 1), hi = Math.min(n - 1, cur + 1);
+    if (cur <= 3) { lo = 2; hi = 4; } else if (cur >= n - 2) { lo = n - 3; hi = n - 1; }
+    if (lo > 2) out.push(0);
+    for (var i = lo; i <= hi; i++) out.push(i);
+    if (hi < n - 1) out.push(0);
+    out.push(n); return out;
+  }
+  function pager(t) {
+    var f = t.nextElementSibling;
+    if (f && f.classList.contains('cq-pg')) return f;
+    f = document.createElement('nav'); f.className = 'cq-pg'; f.setAttribute('aria-label', 'Pages');
+    f.addEventListener('click', function (e) { var b = e.target.closest('[data-pg]'); if (b && !b.disabled) go(t, +b.dataset.pg, true); });
+    f.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); jump(t, e.target); } });
+    f.addEventListener('change', function (e) { if (e.target.matches('input')) jump(t, e.target); });
+    t.after(f); return f;
+  }
+  function jump(t, inp) { var s = st.get(t); if (!s) return; var v = Math.round(+inp.value); if (!v) { inp.value = ''; return; } go(t, Math.min(Math.max(1, v), s.n), true); }
+  function go(t, page, focus) { var s = st.get(t); if (!s) return; s.page = page; run(true); if (focus) { var f = t.nextElementSibling, c = f && f.querySelector('[aria-current]'); if (c) c.focus(); var r = t.getBoundingClientRect(); if (r.top < 0) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+  function paint(t, s, total) {
+    var f = pager(t);
+    if (total <= PER) { f.hidden = true; return; }
+    var a = (s.page - 1) * PER + 1, b = Math.min(total, s.page * PER);
+    var btn = function (pg, label, extra) { return '<button type="button" class="cq-pg__b" data-pg="' + pg + '"' + (extra || '') + '>' + label + '</button>'; };
+    var html = '<span class="cq-pg__sum"><b>' + a + '–' + b + '</b> of ' + total + '</span>' +
+      '<div class="cq-pg__nav">' + btn(s.page - 1, PREV, ' aria-label="Previous page"' + (s.page === 1 ? ' disabled' : '')) +
+      pagesOf(s.page, s.n).map(function (p) { return p ? btn(p, p, p === s.page ? ' aria-current="page" aria-label="Page ' + p + ', current"' : ' aria-label="Page ' + p + '"') : '<span class="cq-pg__gap" aria-hidden="true">…</span>'; }).join('') +
+      btn(s.page + 1, NEXT, ' aria-label="Next page"' + (s.page === s.n ? ' disabled' : '')) +
+      '<label class="cq-pg__go">Go to page<input type="number" inputmode="numeric" min="1" max="' + s.n + '" placeholder="' + s.page + '" aria-label="Go to page, 1 to ' + s.n + '"></label></div>';
+    f.hidden = false;
+    var key = s.page + '/' + s.n + '/' + total;
+    if (f.dataset.key !== key) { f.dataset.key = key; f.innerHTML = html; }
+  }
+  function run() {
+    queued = false; if (obs) obs.disconnect();
+    try {
+      [].forEach.call(document.querySelectorAll(TABLES), function (t) {
+        if (!t.isConnected) return;
+        var rows = [].filter.call(t.children, function (c) { return !HEAD.test(c.className); });
+        rows.forEach(function (r) { r.classList.remove('cq-pg-off'); });
+        if (!t.getClientRects().length) { var f0 = t.nextElementSibling; if (f0 && f0.classList.contains('cq-pg')) f0.hidden = true; return; }
+        var shown = rows.filter(function (r) { return r.getClientRects().length; });
+        var sig = shown.length + ':' + shown.map(function (r) { return (r.dataset && (r.dataset.lpkey || r.dataset.vxv || r.dataset.i || r.dataset.index || r.dataset.agkey)) || r.textContent.slice(0, 24); }).join('|');
+        var s = st.get(t) || { page: 1, sig: '' };
+        if (s.sig !== sig) { s.sig = sig; s.page = 1; }
+        s.n = Math.max(1, Math.ceil(shown.length / PER)); s.page = Math.min(s.page, s.n); st.set(t, s);
+        shown.forEach(function (r, i) { if (i < (s.page - 1) * PER || i >= s.page * PER) r.classList.add('cq-pg-off'); });
+        paint(t, s, shown.length);
+      });
+    } finally { if (obs) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'hidden', 'class'] }); }
+  }
+  var later = function () { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  window.CQPG = { per: PER, refresh: later };
+  /* only changes in or around a table matter: its rows, or something that shows or hides it */
+  var start = function () { obs = new MutationObserver(function (recs) {
+      var ts = document.querySelectorAll(TABLES);
+      for (var i = 0; i < recs.length; i++) {
+        var n = recs[i].target; if (n.nodeType !== 1) n = n.parentElement; if (!n) continue;
+        for (var j = 0; j < ts.length; j++) if (n === ts[j] || n.contains(ts[j]) || n.parentElement === ts[j]) { later(); return; }
+        if (recs[i].type === 'childList') for (var k = 0; k < recs[i].addedNodes.length; k++) { var a = recs[i].addedNodes[k]; if (a.nodeType === 1 && (a.matches(TABLES) || a.querySelector(TABLES))) { later(); return; } }
+      }
+    }); run(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.addEventListener('resize', later);
+})();
+
 /* days since a date like "Jun 21, 2026" (or a Date); unknown dates count as today */
 window.CQFB.days = function (d) { var t = d instanceof Date ? d.getTime() : Date.parse(d); return isNaN(t) ? 0 : Math.max(0, Math.floor((Date.now() - t) / 864e5)); };
 /* the status flags an artifact carries: its own run states, then a draft, then where it came from */

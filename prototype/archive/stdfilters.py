@@ -92,11 +92,11 @@ function lpHeadTool() {
 }
 function lpRowTool(e) {
   const kind = 'tool', l = latest(kind, e.id), d = e.draft, first = vers(kind, e.id)[0], key = K(kind, e.id), on = LP.sel.has(key);
-  return `<div class="lp-row lp-trow${d ? ' has-draft' : ''}${on ? ' is-checked-row' : ''}" data-lpkey="${key}" role="button" tabindex="0">
+  return `<div class="lp-row lp-trow cq-tint${d ? ' has-draft' : ''}${on ? ' is-checked-row' : ''}" data-lpkey="${key}" role="button" tabindex="0">
     ${lpCb(key, on, 'Select ' + l.cfg.name)}
     <span class="vu-src">${logoOf(kind, e.id)}<span class="nm"><span class="lp-nmrow"><b class="cq-body1-med">${esc(l.cfg.name)}</b><span class="vu-tag" title="Workspace version">${esc(l.tag)}</span>${window.CQMkt ? CQMkt.tag(key) : ''}${d ? CQDraft(d.tag) : ''}</span><span class="cq-caption-reg">${esc(l.cfg.desc || '')}</span></span></span>
     <span><span class="lp-ttype cq-body2-reg">${esc((TTYPE[l.cfg.ttype] || 'Custom tool').replace(/ tool$/, ''))}</span></span>
-    <span class="lp-ttags">${toolTags(e.id).map(t => `<span class="cq-tag">${esc(t)}</span>`).join('')}</span>
+    <span class="lp-ttags">${toolTags(e.id).map(t => `<span class="cq-tag"${window.CQTone ? ` data-tone="${CQTone(t)}"` : ''}>${esc(t)}</span>`).join('')}</span>
     <span class="lp-tby">${tlAvatar(first.by)}<span class="cq-body2-reg cq-truncate">${esc(first.by)}</span></span>
     <span class="lp-tupd cq-body2-reg">${tlDate(d ? d.savedAt : l.date)}</span>
     <span class="lp-act"><button class="cq-icon-btn cq-icon-btn--sm lp-more" data-lpmore="${key}" aria-label="More actions for ${esc(l.cfg.name)}" aria-haspopup="menu">${DOTS}</button></span>
