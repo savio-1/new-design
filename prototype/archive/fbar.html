@@ -19,6 +19,10 @@
 .cq-fbar .cq-fadd { gap: 6px; color: var(--text-secondary); border: 1px solid var(--strokes-type-default, var(--strokes-line-1)); }
 .cq-fbar .cq-fadd:hover { color: var(--text-primary); }
 .cq-fbar .cq-fadd .cq-ic { color: inherit; }
+.cq-fbar .cq-fadd.has-count { color: var(--text-primary); }
+.cq-fbar .cq-fadd__n { margin-left: 2px; }
+.cq-fbar .cq-fadd__n[hidden] { display: none; }
+.cq-fbar .cq-fclear { color: var(--text-secondary); }
 .cq-fbar .cq-fchip { display: inline-flex; align-items: stretch; gap: 0; padding: 0; cursor: default; overflow: visible; border: 1px solid var(--strokes-type-default, var(--strokes-line-1)); }
 .cq-fbar .cq-fchip.is-open, .cq-fbar .cq-fadd.is-open { border-color: var(--strokes-checkbox-focus); }
 .cq-fbar .cq-fchip > :not(.cq-pop) { display: flex; align-items: center; border: 0; background: none; font: inherit; letter-spacing: inherit; }
@@ -37,13 +41,18 @@
 .cq-fbar .cq-pop .cq-option:hover .cq-option__ic, .cq-fbar .cq-pop .cq-option.is-active .cq-option__ic { color: var(--text-primary); }
 /* the field menu: each field opens its values beside it on hover */
 .cq-fbar .cq-fmenu { width: 220px; overflow: visible; }
-.cq-fbar .cq-fmenu .cq-pop__list { overflow: visible; max-height: none; }
+.cq-fbar .cq-fmenu > .cq-pop__list { overflow: visible; max-height: none; }
+/* long value lists (tags, people, many types) show about seven rows and scroll; the search stays put */
+.cq-fbar .cq-fsub > .cq-pop__list, .cq-fbar .cq-pop:not(.cq-fmenu) > .cq-pop__list { max-height: 266px; overflow-y: auto; overscroll-behavior: contain; }
 .cq-fbar .cq-ffield .cq-option__label { flex: 1; }
 .cq-fbar .cq-ffield .cq-option__n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--backgrounds-checkbox-focus); color: var(--white); font: 500 11px/18px var(--font-geist); text-align: center; }
 .cq-fbar .cq-ffield__go { color: var(--text-teritiary); flex: none; }
 .cq-fbar .cq-ffield.is-active .cq-ffield__go, .cq-fbar .cq-ffield:hover .cq-ffield__go { color: var(--text-primary); }
 .cq-fbar .cq-fsub { left: calc(100% + 4px); top: 0; width: 248px; }
-.cq-fbar .cq-fsub.is-open { display: flex; }   /* the list redraws behind an open menu: don't replay its entrance */
+.cq-fbar .cq-fsub.is-open { display: flex; }
+/* light mode: table headers sit on the white of the table, not a grey that nearly matches the page */
+:root[data-mode="light"] :is(.cq-thead, .ck-root .cq-thead, .lp-table > .lp-head, .lp-table > .lp-head:hover, .as-tr.is-head, .asl-r.is-head, .vx-crow--head) {
+  background: var(--backgrounds-table-default, #fff) !important; box-shadow: inset 0 -1px 0 var(--strokes-line-1); }   /* the list redraws behind an open menu: don't replay its entrance */
 /* admins only: see everything in the workspace, other people's drafts included */
 .cq-fbar .cq-fadmin__sep { width: 1px; height: 20px; margin: 0 2px; background: var(--strokes-line-1, var(--strokes-card-default)); }
 .cq-fbar .cq-fadmin { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 8px; border: 0; border-radius: var(--radius-md, 8px); background: none; color: var(--text-secondary); font: 400 14px/20px var(--font-geist); letter-spacing: -.56px; cursor: pointer; white-space: nowrap; }
@@ -92,6 +101,8 @@
 .cq-dtag > span { padding: 0 6px; }
 .cq-dtag > i { align-self: stretch; width: 1px; background: var(--strokes-colour-cyan); }
 .cq-dtag > b { padding: 0 6px; font: 500 12px/16px var(--font-geist-mono, monospace); }
+/* a draft's tag carries the version; the published one beside it would repeat it */
+:has(> .cq-dtag) > :is(.agl-ver, .vx-ver, .mx-ver, .vu-tag, .ap-ver:not(.is-draft)) { display: none !important; }
 </style>
 <script id="cqFbarJs">
 /* ── which artifacts came from the marketplace ──
@@ -120,8 +131,8 @@ window.CQMkt = (function () {
     of: of, seed: seed, icon: STORE,
     set: function (key, info) { SET[key] = info; SEEN[key] = 1; },
     /* the tag on a card or row: no marketplace version here, the workspace one sits beside it */
-    tag: function (key) { var m = of(key); return m ? '<span class="cq-mkt" title="Added from the marketplace · published by ' + esc(m.pub) + '">' + STORE + 'Marketplace</span>' : ''; },
-    ptag: function () { return '<span class="ap-tag cq-mkt-ptag">' + STORE + 'Marketplace</span>'; },
+    tag: function (key) { var m = of(key); return m ? '<span class="cq-mkt" title="Added from the marketplace · published by ' + esc(m.pub) + '">Marketplace</span>' : ''; },
+    ptag: function () { return '<span class="ap-tag cq-mkt-ptag">Marketplace</span>'; },
     /* the panel's source block: where it came from, and both version numbers side by side */
     strip: function (m, wver) {
       return '<div class="cq-mkt-src" title="Marketplace version ' + esc(m.mver) + ', published by ' + esc(m.pub) + '"><span class="cq-mkt-src__ic">' + STORE + '</span>' +
@@ -172,15 +183,13 @@ window.CQFB = function (o) {
   var BOX = '<span class="cq-checkbox"><svg viewBox="0 0 20 20"><use href="#ds-tick"/></svg></span>';
   var KEYS = (o.types ? ['type'] : []).concat(['st'], o.tags ? ['tags'] : [], ['by', 'when']);
   var LABEL = { type: o.typeLabel || 'Type', st: 'Status', tags: 'Tags', by: o.byLabel || 'Created by', when: 'Last updated' };
-  var FIC = { type: use('ds-t-layout-grid'), st: use('ds-done'), tags: use('ds-t-tag'), by: use('ds-user'), when: use('ds-calendar') };
-  /* shown: applied filters, as chips, in the order they were applied */
-  var shown = [], mode = null, subK = null, hoverT = 0;
+  var FIC = { type: use('ds-t-layout-grid'), st: '<svg class="cq-ic" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M7 10.2l2.1 2.1L13.2 8"/></svg>', tags: use('ds-t-tag'), by: use('ds-user'), when: use('ds-calendar') };
+  var mode = null, subK = null, hoverT = 0;
   var el = document.createElement('div'); el.className = 'cq-fbar'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Filters');
-  el.innerHTML = '<div class="cq-fadd-wrap"><button type="button" class="cq-dropdown cq-fadd" aria-haspopup="menu" aria-expanded="false">' + use('ds-plus', 16) + 'Filter</button></div>' +
-    '<button type="button" class="cq-fbar__clear" hidden>Clear</button>' +
+  el.innerHTML = '<div class="cq-fadd-wrap"><button type="button" class="cq-dropdown cq-fadd" aria-haspopup="menu" aria-expanded="false">' + use('ds-plus', 16) + 'Filter<span class="cq-dropdown__badge cq-fadd__n" hidden>0</span></button></div>' +
     (CQFB.isAdmin() ? '<span class="cq-fadmin__sep" aria-hidden="true"></span><button type="button" class="cq-fadmin" role="checkbox" aria-checked="' + S.admin + '" title="Admins only. On: everything in the workspace, including other people\'s drafts. Off: what a member sees.">' +
       '<span class="cq-checkbox' + (S.admin ? ' is-checked' : '') + '"><svg viewBox="0 0 20 20"><use href="#ds-tick"/></svg></span>Admin view</button>' : '');
-  var addWrap = el.firstChild, addBtn = addWrap.firstChild, clearBtn = el.querySelector('.cq-fbar__clear');
+  var addWrap = el.firstChild, addBtn = addWrap.firstChild, badge = addBtn.querySelector('.cq-fadd__n');
   var mkPop = function (cls) {
     var p = document.createElement('div'); p.className = 'cq-pop ' + cls; p.setAttribute('role', 'dialog');
     p.innerHTML = '<div class="cq-pop__head"><label class="cq-search">' + SRCH + '<input class="cq-body2-reg" type="search"></label></div><div class="cq-pop__list"></div>';
@@ -199,24 +208,11 @@ window.CQFB = function (o) {
     var vs = Array.from(S[k]); return vs.length ? nameOf(k, vs[0]) + (vs.length > 1 ? ' +' + (vs.length - 1) : '') : '';
   };
   var chipOf = function (k) { return el.querySelector('.cq-fchip[data-fb="' + k + '"]'); };
-  /* a chip shows once a filter has a value; it goes when the filter is emptied (not while its own list is open) */
+  /* applied filters live in the menu; the button shows how many are in use */
   function draw() {
-    KEYS.forEach(function (k) { if (!empty(k) && shown.indexOf(k) < 0) shown.push(k); });
-    shown = shown.filter(function (k) { return !empty(k) || mode === k; });
-    [].forEach.call(el.querySelectorAll('.cq-fchip'), function (c) { if (shown.indexOf(c.dataset.fb) < 0) { if (c.contains(M.el)) addWrap.appendChild(M.el); c.remove(); } });
-    shown.forEach(function (k) {
-      var c = chipOf(k);
-      if (!c) {
-        c = document.createElement('div'); c.className = 'cq-dropdown cq-fchip'; c.dataset.fb = k;
-        c.innerHTML = '<span class="cq-fchip__k">' + esc(LABEL[k]) + '</span><button type="button" class="cq-fchip__v" aria-haspopup="true" aria-expanded="false"><span></span>' + CHEV + '</button>' +
-          '<button type="button" class="cq-fchip__x" aria-label="Remove the ' + esc(LABEL[k]) + ' filter">' + use('ds-close', 14) + '</button>';
-        el.insertBefore(c, addWrap);
-      }
-      var sm = summary(k), v = c.querySelector('.cq-fchip__v');
-      v.firstChild.textContent = sm || 'Any'; v.classList.toggle('is-empty', !sm);
-      v.setAttribute('aria-label', LABEL[k] + ': ' + (sm || 'any') + '. Change');
-    });
-    clearBtn.hidden = !api.active();
+    var n = KEYS.filter(function (k) { return !empty(k); }).length;
+    badge.textContent = n; badge.hidden = !n; addBtn.classList.toggle('has-count', n > 0);
+    addBtn.setAttribute('aria-label', n ? 'Filter, ' + n + ' applied' : 'Filter');
   }
   var check = function (set, v, label, extra) {
     return '<button type="button" class="cq-option' + (set.has(v) ? ' is-checked' : '') + '" data-v="' + esc(v) + '" role="menuitemcheckbox" aria-checked="' + set.has(v) + '">' + BOX + (extra || '') + '<span class="cq-option__label">' + esc(label) + '</span></button>';
@@ -241,7 +237,8 @@ window.CQFB = function (o) {
     M.list.innerHTML = fs.length ? fs.map(function (f) {
       var n = f === 'when' ? (S.when === 'any' ? 0 : 1) : S[f].size;
       return '<button type="button" class="cq-option cq-ffield' + (f === subK ? ' is-active' : '') + '" data-field="' + f + '" role="menuitem" aria-haspopup="menu" aria-expanded="' + (f === subK) + '"><span class="cq-option__ic">' + FIC[f] + '</span><span class="cq-option__label">' + esc(LABEL[f]) + '</span>' + (n ? '<span class="cq-option__n">' + n + '</span>' : '') + GO + '</button>';
-    }).join('') : '<p class="cq-pop__empty cq-body2-reg">No filters match “' + esc(typed) + '”.</p>';
+    }).join('') + (api.active() && !q ? '<div class="cq-fbar__sep" role="separator"></div><button type="button" class="cq-option cq-fclear" data-clear>' + use('ds-close', 16) + '<span class="cq-option__label">Clear all filters</span></button>' : '')
+      : '<p class="cq-pop__empty cq-body2-reg">No filters match “' + esc(typed) + '”.</p>';
   }
   var paintV = function () { if (subK) V.list.innerHTML = values(subK, V.inp.value.trim()); };
   var setHead = function (P, ph, label) { P.head.style.display = ph ? '' : 'none'; P.inp.value = ''; P.inp.placeholder = ph; P.inp.setAttribute('aria-label', ph || label); };
@@ -284,12 +281,12 @@ window.CQFB = function (o) {
   function pick(k, v, list, repaint) {
     if (k === 'when') S.when = S.when === v ? 'any' : v; else S[k].has(v) ? S[k].delete(v) : S[k].add(v);
     repaint(); var again = list.querySelector('[data-v="' + (window.CSS && CSS.escape ? CSS.escape(v) : v) + '"]'); if (again) again.focus();
-    var n = M.list.querySelector('[data-field="' + k + '"]'); if (n && mode === 'fields') { var keep = subK; paintM(); subK = null; openSub(keep); }
+    if (mode === 'fields') { var keep = subK; paintM(); subK = null; openSub(keep); }
     draw(); o.onChange();
   }
   el.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (e.target.closest('.cq-fbar__clear')) { api.clear(); return o.onChange(); }
+    if (e.target.closest('[data-clear]')) { closeSub(); S.type.clear(); S.st.clear(); S.tags.clear(); S.by.clear(); S.when = 'any'; paintM(); draw(); addBtn.focus(); return o.onChange(); }
     var ad = e.target.closest('.cq-fadmin');
     if (ad) { if (mode) close(); S.admin = !S.admin; CQFB.adminView(S.admin); ad.setAttribute('aria-checked', S.admin); ad.firstChild.classList.toggle('is-checked', S.admin); return o.onChange(); }
     if (e.target.closest('.cq-fadd')) { if (mode === 'fields') close(); else open('fields'); return; }
@@ -331,7 +328,7 @@ window.CQFB = function (o) {
   var api = {
     el: el, state: S,
     active: function () { return S.type.size > 0 || S.st.size > 0 || S.tags.size > 0 || S.by.size > 0 || S.when !== 'any'; },
-    clear: function () { if (mode) close(true); S.type.clear(); S.st.clear(); S.tags.clear(); S.by.clear(); S.when = 'any'; shown = []; draw(); },
+    clear: function () { if (mode) close(true); S.type.clear(); S.st.clear(); S.tags.clear(); S.by.clear(); S.when = 'any'; draw(); },
     /* x: { type, st: ['draft', 'market', …], tags: [], by: 'name', days: days since it was last updated } */
     match: function (x) {
       /* a member doesn't see other people's drafts until they're published; admin view does */
