@@ -19,11 +19,14 @@ import skillfiles  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dropdown-ds'))
 import ddds  # noqa: E402
 import stdfilters  # noqa: E402
+import home  # noqa: E402
+import ctxfilters  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = sys.argv[1]
 FBAR = open(os.path.join(HERE, 'fbar.html')).read()
 # it is copied into every list page, so drop its comments and blank lines to keep the bundle under 16 MB
+FBKIT = open(os.path.join(HERE, 'fbkit.html')).read()
 FBAR = re.sub(r'\n[ \t]*\n+', '\n', re.sub(r'/\*.*?\*/|<!--.*?-->', '', FBAR, flags=re.S))
 ARCH = open(os.path.join(HERE, 'archive.html')).read()
 ARCH_PAGES = ['agents', 'assistants', 'automations', 'tools', 'integrations', 'model-hub', 'skills', 'doc-store']
@@ -325,15 +328,6 @@ if (window.CQArchive) CQArchive.register({ type: 'doc', noun: 'doc', plural: 'do
     return s
 
 
-# Home: the two build cards stand off the page the way a raised surface does in the design
-# system: a white card, a hairline edge and the popover shadow (--shadow-pop), in both modes.
-HOME_OLD = """.hero-card { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-:root[data-mode="light"] .hero-card { box-shadow: none; }"""
-HOME_NEW = """.hero-card { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), var(--shadow-pop); }
-:root[data-mode="light"] .hero-card { border-color: var(--strokes-line-1); box-shadow: var(--shadow-pop); }
-.hero-cardwrap:is(:hover, :focus-within) .hero-card, :root[data-mode="light"] .hero-cardwrap:is(:hover, :focus-within) .hero-card { border-color: var(--blue-600); box-shadow: var(--shadow-modal), var(--shadow-pop); }"""
-
-
 PAGE_FN = {'agents': agents, 'assistants': assistants, 'automations': automations, 'tools': tools,
            'integrations': integrations, 'model-hub': model_hub, 'skills': skills, 'doc-store': doc_store}
 
@@ -345,7 +339,7 @@ for f in sorted(os.listdir(D)):
     s = card_menu(s, p)
     s = lx_list(s, p)
     if p in ARCH_PAGES:
-        head = ARCH + (FBAR + (AS_CSS if p == 'assistants' else '') if p != 'doc-store' else '')
+        head = ARCH + (FBAR + (AS_CSS if p == 'assistants' else '') if p != 'doc-store' else '')  # doc-store gets it after its <title>
         s = head + s  # the pages are fragments that open on their token styles
         s = PAGE_FN[p](s)
     s = stdfilters.apply(s, p, sub, before_last, D)
@@ -359,6 +353,8 @@ for f in sorted(os.listdir(D)):
     if p == 'skills':
         s = skillfiles.skills(s, sub)
     if p == 'index':
-        s = sub(s, HOME_OLD, HOME_NEW, p)
+        s = home.apply(s, sub, p)
+    if p in ('doc-store', 'context'):
+        s = ctxfilters.apply(s, sub, p, FBKIT + FBAR)
     wr(p, s)
     print('patched', p)

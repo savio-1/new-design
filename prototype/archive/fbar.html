@@ -16,7 +16,7 @@
 /* only the filters in use show, each as one chip: field | value | remove. "+ Filter" adds one. */
 .cq-fbar .cq-fadd-wrap, .cq-fbar .cq-fchip { position: relative; }
 .cq-fbar.has-pop { position: relative; z-index: 60; }
-.cq-fbar .cq-fadd { gap: 6px; color: var(--text-secondary); border: 1px solid var(--strokes-type-default, var(--strokes-line-1)); }
+.cq-fbar .cq-fadd { gap: 6px; padding: 0 12px 0 10px;  /* the icon has ~2px of air inside its box: equal visible space each side */ color: var(--text-secondary); border: 1px solid var(--strokes-type-default, var(--strokes-line-1)); }
 .cq-fbar .cq-fadd:hover { color: var(--text-primary); }
 .cq-fbar .cq-fadd .cq-ic { color: inherit; }
 .cq-fbar .cq-fadd.has-count { color: var(--text-primary); }
@@ -58,6 +58,11 @@
 .cq-fbar .cq-fcount { padding-left: 12px; font-variant-numeric: tabular-nums; }
 .cq-fbar .cq-fcount.is-zero { opacity: .55; }
 .cq-fbar .cq-fcount + .cq-option__tick { margin-left: 8px; }
+/* a page that keeps its own filter row: the Filters button takes the place of its old dropdowns */
+.cq-has-fb .filter-left > .filter-group { display: none !important; }
+.cq-has-fb .filter-left { gap: 8px; }
+/* no "Group by" on the list pages */
+.cq-filter-group:has(> #groupByBtn), .filter-group:has(> #mxGroupDd) { display: none !important; }
 /* no "Update flow" picker on the list pages; updates follow the default flow */
 .cq-filter-group.vx-flow { display: none !important; }
 /* the tools table header matches the other tables: 32px, small secondary text */
@@ -126,6 +131,8 @@
 .cq-dtag > span { padding: 0 6px; }
 .cq-dtag > i { align-self: stretch; width: 1px; background: var(--strokes-colour-cyan); }
 .cq-dtag > b { padding: 0 6px; font: 500 12px/16px var(--font-geist-mono, monospace); }
+/* the version keeps the tag's colour, even inside a name that is styled bold */
+.cq-dtag > b, .nm .cq-dtag > b { color: inherit !important; font-weight: 500; }
 /* a draft's tag carries the version; the published one beside it would repeat it */
 :has(> .cq-dtag) > :is(.agl-ver, .vx-ver, .mx-ver, .vu-tag, .ap-ver:not(.is-draft)) { display: none !important; }
 </style>
@@ -186,7 +193,8 @@ window.CQFB = function (o) {
   var WH = [['any', 'All time'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['1y', 'Last 12 months']];
   var MAX = { any: Infinity, '7d': 7, '30d': 30, '90d': 90, '1y': 366 };
   /* the Status options every page shares; a page adds its own run states ahead of them */
-  var STATUS = (o.status || []).concat(o.status && o.status.length ? [null] : [], [['draft', 'Drafts'], ['market', 'From marketplace']]);
+  /* o.status: extra states ahead of the usual ones; false: no Status field; o.statusOnly: these states instead */
+  var STATUS = o.statusOnly || (o.status || []).concat(o.status && o.status.length ? [null] : [], [['draft', 'Drafts'], ['market', 'From marketplace']]);
   var sv = function (b) { return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>'; };
   var dot = function (c) { return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5" fill="' + c + '"/></svg>'; };
   var SICON = {
@@ -206,9 +214,9 @@ window.CQFB = function (o) {
   var CHEV = use('ds-arrow-down', 16), SRCH = use('ds-search'), GO = '<span class="cq-ffield__go">' + use('ds-arrow-right', 16) + '</span>';
   var TICK = '<svg class="cq-option__tick" width="16" height="16" viewBox="0 0 20 20"><use href="#ds-tick"/></svg>';
   var BOX = '<span class="cq-checkbox"><svg viewBox="0 0 20 20"><use href="#ds-tick"/></svg></span>';
-  var KEYS = (o.types ? ['type'] : []).concat(['st'], o.tags ? ['tags'] : [], ['by', 'when']);
+  var KEYS = (o.types ? ['type'] : []).concat(o.status === false ? [] : ['st'], o.tags ? ['tags'] : [], ['by', 'when']);
   var LABEL = { type: o.typeLabel || 'Type', st: 'Status', tags: 'Tags', by: o.byLabel || 'Created by', when: 'Last updated' };
-  var FIC = { type: use('ds-t-layout-grid'), st: '<svg class="cq-ic" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M7 10.2l2.1 2.1L13.2 8"/></svg>', tags: use('ds-t-tag'), by: use('ds-user'), when: use('ds-calendar') };
+  var FIC = { type: use('ds-t-stack-2'), st: '<svg class="cq-ic" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M7 10.2l2.1 2.1L13.2 8"/></svg>', tags: use('ds-t-tag'), by: use('ds-user'), when: use('ds-calendar') };
   var mode = null, subK = null, hoverT = 0;
   var el = document.createElement('div'); el.className = 'cq-fbar'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Filters');
   el.innerHTML = '<div class="cq-fadd-wrap"><button type="button" class="cq-dropdown cq-fadd" aria-haspopup="menu" aria-expanded="false">' + use('ds-filter', 16) + 'Filters<span class="cq-dropdown__badge cq-fadd__n" hidden>0</span></button></div>' +
