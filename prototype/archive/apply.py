@@ -21,6 +21,7 @@ import ddds  # noqa: E402
 import stdfilters  # noqa: E402
 import home  # noqa: E402
 import ctxfilters  # noqa: E402
+import wizhost  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = sys.argv[1]
@@ -356,5 +357,7 @@ for f in sorted(os.listdir(D)):
         s = home.apply(s, sub, p)
     if p in ('doc-store', 'context'):
         s = ctxfilters.apply(s, sub, p, FBKIT + FBAR)
+    if p == 'agents':
+        s = wizhost.apply(s, sub, p)
     wr(p, s)
     print('patched', p)
