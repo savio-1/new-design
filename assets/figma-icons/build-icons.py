@@ -57,7 +57,7 @@ def place(box, outer, inner):
     (vu, vv), (hu, hv) = inner
     dy = vv / 100 * h if vu == P else vv
     dx = hv / 100 * w if hu == P else hv
-    return round(x - dx, 5), round(y - dy, 5)
+    return round(x + dx, 5), round(y + dy, 5)
 
 def frag(path, outer, inner, box=16):
     """Every path in the fragment, moved as a group. A fragment can hold
